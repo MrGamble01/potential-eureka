@@ -748,6 +748,7 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">TETRIS</div>
+        <button type="button" id="tetris-nock" class="companion-btn" onclick="TetrisGame.cycleNock()" aria-label="Nock difficulty">Nock: Fair</button>
         <div class="game-subtitle">Clear lines before the stack reaches the top &middot; ← → move &middot; ↑ / X rotate &middot; ↓ soft drop &middot; Space hard drop &middot; C hold &middot; P pause</div>
       </div>
       <div class="tetris-layout">
@@ -794,6 +795,7 @@
         <button data-tkey="p" aria-label="Pause">&#10074;&#10074;</button>
         <button data-tkey="ArrowRight" data-repeat aria-label="Move right">&#9654;</button>
       </div>
+      <p id="tetris-nock-line" class="companion-line" hidden></p>
       <div class="game-controls" style="margin-top:12px">
         <button class="primary" onclick="TetrisGame.start()">New Game</button>
         <button onclick="TetrisGame.togglePause()">Pause</button>

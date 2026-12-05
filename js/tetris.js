@@ -39,6 +39,18 @@ const TetrisGame = (() => {
   let dailyRun = false;
   function drand() { return (typeof Daily !== 'undefined') ? Daily.rand('tetris') : Math.random(); }
 
+  // Nock is a local coach. He names one legal landing and never drops the piece.
+  // Every tier leaves a better landing on the board when one exists, so a
+  // player who trusts their own eye can beat the advice.
+  const NOCK_KEY = 'tetris-nock';
+  const NOCK_ORDER = ['quiet', 'fair', 'sharp'];
+  let nockTier = 'fair';
+  try {
+    const saved = localStorage.getItem(NOCK_KEY);
+    if (NOCK_ORDER.includes(saved)) nockTier = saved;
+  } catch {}
+  let nockMark = null;
+
   // 7-bag randomiser for fair piece distribution
   function drawFromBag() {
     if (bag.length === 0) {
@@ -95,6 +107,7 @@ const TetrisGame = (() => {
     bag = [];
 
     updateInfo();
+    syncNockBtn();
     draw();
     drawPreview(nextCtx, null);
     drawPreview(holdCtx, null);
@@ -155,6 +168,85 @@ const TetrisGame = (() => {
 
   // Line-clear payout. `comboN` is the combo AFTER this clear (1 = first
   // clear). A back-to-back Tetris is 1.5×, then the combo adds on top.
+  function landingScore(field, cols, rows, shape, x, y) {
+    const grid = field.map(row => row.slice());
+    for (let r = 0; r < shape.length; r++) {
+      for (let c = 0; c < shape[r].length; c++) {
+        if (!shape[r][c]) continue;
+        const ny = y + r, nx = x + c;
+        if (ny >= 0 && ny < rows && nx >= 0 && nx < cols) grid[ny][nx] = '#nock';
+      }
+    }
+    const full = [];
+    for (let r = 0; r < rows; r++) if (grid[r].every(Boolean)) full.push(r);
+    for (let i = full.length - 1; i >= 0; i--) {
+      grid.splice(full[i], 1);
+      grid.unshift(Array(cols).fill(null));
+    }
+    let holes = 0, height = 0;
+    for (let c = 0; c < cols; c++) {
+      let seen = false, colH = 0;
+      for (let r = 0; r < rows; r++) {
+        if (grid[r][c]) { seen = true; colH = rows - r; }
+        else if (seen) holes++;
+      }
+      height += colH;
+    }
+    return full.length * 1000 - holes * 40 - height;
+  }
+
+  // Rank every rotation and column that can enter from the top and rest.
+  // Quiet takes the worst of those. Fair takes the middle. Sharp takes the
+  // first one that is not the best. None of them writes onto the field.
+  function nockLook(field, cols, rows, shape, tier) {
+    if (!field || !shape || !shape.length) return null;
+    const rots = [shape];
+    for (let i = 0; i < 3; i++) rots.push(rotateMat(rots[i]));
+    const ranked = [];
+    for (let rot = 0; rot < rots.length; rot++) {
+      const s = rots[rot];
+      for (let x = -s[0].length; x < cols; x++) {
+        if (blocked(field, cols, rows, s, x, 0)) continue;
+        let y = 0;
+        while (!blocked(field, cols, rows, s, x, y + 1)) y++;
+        if (blocked(field, cols, rows, s, x, y)) continue;
+        ranked.push({ rot, x, y, score: landingScore(field, cols, rows, s, x, y) });
+      }
+    }
+    if (!ranked.length) return null;
+    ranked.sort((a, b) => b.score - a.score || a.x - b.x || a.rot - b.rot);
+    const best = ranked[0].score;
+    const worse = ranked.filter(p => p.score < best);
+    let pick = ranked[0];
+    if (worse.length) {
+      if (tier === 'sharp') pick = worse[0];
+      else if (tier === 'quiet') pick = worse[worse.length - 1];
+      else pick = worse[Math.floor(worse.length / 2)];
+    }
+    return { rot: pick.rot, x: pick.x, y: pick.y, score: pick.score, best };
+  }
+
+  function nockWords(pick, tier) {
+    if (!pick) return '';
+    const turn = pick.rot === 0 ? 'leave it as it is' : pick.rot === 1 ? 'give it one turn' : 'give it ' + pick.rot + ' turns';
+    if (tier === 'quiet') return 'Nock: ' + turn + ', if you are stuck.';
+    if (tier === 'sharp') return 'Nock: I would ' + turn + ', and I am not sure.';
+    return 'Nock: ' + turn + ', then drop.';
+  }
+
+  function syncNockBtn() {
+    const btn = document.getElementById('tetris-nock');
+    if (!btn) return;
+    btn.textContent = 'Nock: ' + nockTier.charAt(0).toUpperCase() + nockTier.slice(1);
+  }
+
+  function cycleNock() {
+    nockTier = NOCK_ORDER[(NOCK_ORDER.indexOf(nockTier) + 1) % NOCK_ORDER.length];
+    try { localStorage.setItem(NOCK_KEY, nockTier); } catch {}
+    syncNockBtn();
+    if (typeof draw === 'function') draw();
+  }
+
   function linePoints(cleared, lvl, comboN, backToBack) {
     let pts = [0, 100, 300, 500, 800][Math.min(cleared, 4)] * lvl;
     if (cleared === 4 && backToBack) pts = Math.round(pts * 1.5);
@@ -548,6 +640,25 @@ const TetrisGame = (() => {
     ctx.globalAlpha = 1;
 
     if (current && running) {
+      nockMark = nockLook(board, COLS, ROWS, current.shape, nockTier);
+      const nockLine = document.getElementById('tetris-nock-line');
+      if (nockLine) {
+        const text = nockWords(nockMark, nockTier);
+        if (nockLine.textContent !== text) nockLine.textContent = text;
+        nockLine.hidden = !text;
+      }
+      if (nockMark) {
+        let shape = current.shape;
+        for (let i = 0; i < nockMark.rot; i++) shape = rotateMat(shape);
+        ctx.strokeStyle = '#7ee0ff';
+        ctx.lineWidth = 2;
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (!shape[r][c] || nockMark.y + r < 0) continue;
+            ctx.strokeRect((nockMark.x + c) * CELL + 2, (nockMark.y + r) * CELL + 2, CELL - 4, CELL - 4);
+          }
+        }
+      }
       // Ghost
       const gy = ghostRow();
       for (let r = 0; r < current.shape.length; r++) {
@@ -673,7 +784,7 @@ const TetrisGame = (() => {
   }
 
   return {
-    init, start, destroy, togglePause,
-    rules: { cols: COLS, rows: ROWS, pieces: PIECES, rotate: rotateMat, blocked, linePoints },
+    init, start, destroy, togglePause, cycleNock,
+    rules: { cols: COLS, rows: ROWS, pieces: PIECES, rotate: rotateMat, blocked, linePoints, nockLook },
   };
 })();
