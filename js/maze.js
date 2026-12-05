@@ -18,7 +18,16 @@ const MazeGame = (() => {
   let solveRun = 0;  // monotonic token — invalidates stale solve coroutines
 
   // --- game state ---
-  let player, goal, gems, level, score, best, collected;
+  let player, goal, gems, level, score, best, collected, scout;
+  let scoutLevel = 'fair';
+  // Wisp walks ahead on the open path and lights a small pocket in the
+  // dark. The reach is a few cells, never the whole solve, and Wisp
+  // does not pick up gems or step on the exit.
+  const SCOUT = {
+    quiet: { id: 'quiet', reach: 3, sight: 1.15 },
+    fair: { id: 'fair', reach: 6, sight: 1.7 },
+    sharp: { id: 'sharp', reach: 9, sight: 2.3 },
+  };
   let elapsed, playing, won, fog, visionR;
   let golds = 0;   // P7: lifetime gold medals (beat par), persisted
   try { golds = Math.max(0, parseInt(localStorage.getItem('maze-golds') || '0', 10) || 0); } catch {}
@@ -45,6 +54,15 @@ const MazeGame = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     best = Utils.highScore.load('maze-best');
+    scoutLevel = loadScout();
+    const scoutSel = document.getElementById('maze-scout');
+    if (scoutSel) {
+      scoutSel.value = scoutLevel;
+      if (!scoutSel.dataset.bound) {
+        scoutSel.dataset.bound = '1';
+        scoutSel.addEventListener('change', () => setScout(scoutSel.value));
+      }
+    }
 
     document.addEventListener('keydown', Utils.whenViewActive('view-maze', onKey));
     bindSwipe();
@@ -81,6 +99,79 @@ const MazeGame = (() => {
     carved[1][0] = 0;                          // entrance
     carved[rowCount - 2][colCount - 1] = 0;    // exit
     return carved;
+  }
+
+  function scoutCell(grid, from, gemList, goalCell, reach) {
+    const stay = { r: from.r, c: from.c };
+    if (!grid || !grid.length || !reach || reach < 1) return stay;
+    const rowsN = grid.length;
+    const colsN = grid[0].length;
+    const key = (r, c) => r + ',' + c;
+    const startKey = key(from.r, from.c);
+    const gemsHere = new Set((gemList || []).map((g) => key(g.r, g.c)));
+    const dist = new Map([[startKey, 0]]);
+    const prev = new Map([[startKey, null]]);
+    const queue = [stay];
+    let found = null;
+    while (queue.length) {
+      const cur = queue.shift();
+      const here = key(cur.r, cur.c);
+      const steps = dist.get(here);
+      const isStart = cur.r === from.r && cur.c === from.c;
+      if (!isStart && (gemsHere.has(here) || (cur.r === goalCell.r && cur.c === goalCell.c))) {
+        found = cur;
+        break;
+      }
+      if (steps >= rowsN * colsN) continue;
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < dirs.length; i++) {
+        const nr = cur.r + dirs[i][0];
+        const nc = cur.c + dirs[i][1];
+        if (nr < 0 || nc < 0 || nr >= rowsN || nc >= colsN) continue;
+        if (grid[nr][nc] !== 0) continue;
+        const nk = key(nr, nc);
+        if (dist.has(nk)) continue;
+        dist.set(nk, steps + 1);
+        prev.set(nk, here);
+        queue.push({ r: nr, c: nc });
+      }
+    }
+    if (!found) return stay;
+    const path = [];
+    let cursor = key(found.r, found.c);
+    while (cursor) {
+      const parts = cursor.split(',');
+      path.push({ r: Number(parts[0]), c: Number(parts[1]) });
+      cursor = prev.get(cursor);
+    }
+    path.reverse();
+    let step = Math.min(reach, path.length - 1);
+    while (step > 0 && path[step].r === goalCell.r && path[step].c === goalCell.c) step -= 1;
+    return path[step];
+  }
+
+  function loadScout() {
+    try {
+      const saved = localStorage.getItem('maze-scout');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setScout(levelId) {
+    if (!SCOUT[levelId]) return;
+    scoutLevel = levelId;
+    try { localStorage.setItem('maze-scout', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('maze-scout');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    if (grid && player) placeScout();
+    updateStatus();
+    draw();
+  }
+
+  function placeScout() {
+    const level = SCOUT[scoutLevel] || SCOUT.fair;
+    scout = scoutCell(grid, player, gems, goal, level.reach);
   }
 
   function generateGrid() {
@@ -175,6 +266,7 @@ const MazeGame = (() => {
     elapsed = 0;
     playing = true; won = false;
     bump = 0; winFlash = 0; sparks = [];
+    placeScout();
   }
 
   // ---- INPUT ----
@@ -192,6 +284,7 @@ const MazeGame = (() => {
     if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) return;
     if (grid[nr][nc] !== 0) { bump = 8; sfx('move'); return; }
     player.r = nr; player.c = nc;
+    placeScout();
 
     // Gem?
     for (let i = gems.length - 1; i >= 0; i--) {
@@ -475,14 +568,30 @@ const MazeGame = (() => {
     }
     ctx.globalAlpha = 1;
 
-    // Fog of war (higher levels) — darken cells beyond the runner's vision.
+    if (!solving && scout && (scout.r !== player.r || scout.c !== player.c)) {
+      const cx = scout.c * CELL + CELL / 2;
+      const cy = scout.r * CELL + CELL / 2;
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#7ee0ff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Fog of war (higher levels). The runner's lamp, and a smaller
+    // one around Wisp, are punched out of a dark sheet.
     if (fog && !solving) {
-      const pc = player.c * CELL + CELL / 2, pr = player.r * CELL + CELL / 2;
-      const grad = ctx.createRadialGradient(pc, pr, visionR * CELL * 0.4, pc, pr, visionR * CELL);
-      grad.addColorStop(0, 'rgba(13,17,23,0)');
-      grad.addColorStop(1, 'rgba(13,17,23,0.97)');
-      ctx.fillStyle = grad;
+      ctx.save();
+      ctx.fillStyle = 'rgba(13,17,23,0.97)';
       ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'destination-out';
+      punchLight(player.c, player.r, visionR);
+      if (scout) punchLight(scout.c, scout.r, (SCOUT[scoutLevel] || SCOUT.fair).sight);
+      ctx.restore();
     }
 
     // Win flash sweep
@@ -490,6 +599,19 @@ const MazeGame = (() => {
       ctx.fillStyle = 'rgba(63,185,80,' + (winFlash / 40 * 0.25) + ')';
       ctx.fillRect(0, 0, W, H);
     }
+  }
+
+  function punchLight(col, row, radius) {
+    const cx = col * CELL + CELL / 2;
+    const cy = row * CELL + CELL / 2;
+    const outer = Math.max(CELL, radius * CELL);
+    const grad = ctx.createRadialGradient(cx, cy, outer * 0.35, cx, cy, outer);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, outer, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function fmtTime(ms) {
@@ -507,7 +629,8 @@ const MazeGame = (() => {
       '💎 ' + collected + '/' + (collected + gems.length) +
       ' &nbsp;·&nbsp; ⏱ par ' + parSecs() + 's' +
       (golds > 0 ? ' &nbsp;·&nbsp; 🥇 ' + golds : '') +
-      (fog ? ' &nbsp;·&nbsp; <span style="color:#F778BA">🔦 dark</span>' : '');
+      (fog ? ' &nbsp;·&nbsp; <span style="color:#F778BA">🔦 dark</span>' : '') +
+      ' &nbsp;·&nbsp; <span style="color:#7ee0ff">Wisp</span>';
   }
 
   // The status bar shows live time via this cheap ticker so we don't rebuild
@@ -543,5 +666,8 @@ const MazeGame = (() => {
     if (typeof Daily !== 'undefined') Daily.disarm('maze');
   }
 
-  return { init, generate, newGame, solve, destroy, rules: { carve: carveMaze, parFor, cols: COLS, rows: ROWS, clockGap, nextAdvance } };
+  return {
+    init, generate, newGame, solve, destroy, setScout,
+    rules: { carve: carveMaze, parFor, cols: COLS, rows: ROWS, scoutCell, scout: SCOUT, clockGap, nextAdvance },
+  };
 })();
