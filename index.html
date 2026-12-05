@@ -935,7 +935,9 @@
          (366 - 6*4) / 7 is 48px. A short landscape phone undoes this
          below so the board still fits. */
       @media(max-width:480px){
-        .w5-tile{width:44px;height:44px;font-size:22px}
+        .w5-tile{width:34px;height:34px;font-size:18px}
+        #word5-rival{min-height:0;font-size:12px;margin:0}
+        #view-word5 .w5-wrap{gap:4px}
         #word5-kb{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;justify-content:center}
         .w5-kb-row{display:contents}
         .w5-key,.w5-key-wide{
@@ -950,6 +952,12 @@
       @media (max-width: 1024px) and (min-height: 640px) {
         #view-word5 .game-info button { box-sizing: border-box; min-height: 44px; min-width: 44px; padding: 8px 14px; }
       }
+      @media (min-width: 700px) and (max-height: 860px) {
+        .w5-tile{width:44px;height:44px;font-size:22px}
+        #word5-grid{gap:4px}
+        .w5-row{gap:4px}
+        #view-word5 .w5-wrap{gap:8px}
+      }
       @media(max-height:520px){
         .w5-tile{width:28px;height:28px;font-size:14px}
         #word5-kb{display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px}
@@ -958,22 +966,37 @@
         .w5-key-wide{max-width:64px;flex:1.5}
         #view-word5 .w5-wrap{gap:6px}
         #view-word5 .game-info button{min-height:0;padding:4px 12px}
+        #view-word5 .game-container{height:calc(100dvh - 72px);max-height:calc(100dvh - 72px)}
+        #view-word5 .game-subtitle{display:none}
+        #word5-msg{min-height:0}
+        #view-word5 .w5-wrap{display:grid;grid-template-columns:auto minmax(240px,420px);justify-content:center;align-items:center;column-gap:16px}
+        #word5-msg,#word5-rival{grid-column:1 / -1}
+        #word5-kb{width:auto;max-width:420px}
+        .w5-key-wide{max-width:72px;flex:1.6}
       }
+      #word5-rival{margin:0;min-height:18px;font-size:13px;line-height:1.35;font-weight:600;color:#7ee0ff;text-align:center}
+      #view-word5 .game-info select{min-height:44px;max-width:100%}
     </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">WORD FIVE</div>
-        <div class="game-subtitle">Guess the five-letter word in six tries &middot; green = right spot, gold = wrong spot &middot; type or tap the keys &middot; Enter submits, Backspace deletes</div>
+        <div class="game-subtitle">Guess the five-letter word in six tries. Quill races the same word and does not show you the letters. Green is the right spot, gold is the wrong spot.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Streak: <strong id="word5-streak">0</strong></span>
         <span>Best: <strong id="word5-best">0</strong></span>
         <button class="primary" onclick="WordFiveGame.newGame()">New Word</button>
         <button id="w5-share-btn" onclick="WordFiveGame.share()" style="display:none">📋 Share</button>
+        <select id="word5-rival-level" aria-label="Rival difficulty">
+          <option value="quiet">Quill · Quiet</option>
+          <option value="fair" selected>Quill · Fair</option>
+          <option value="sharp">Quill · Sharp</option>
+        </select>
       </div>
       <div class="w5-wrap">
         <div id="word5-msg" class="w5-msg" role="status" aria-live="polite"></div>
+        <p id="word5-rival">Quill will open with CRANE.</p>
         <div id="word5-grid"></div>
         <div id="word5-kb"></div>
       </div>
