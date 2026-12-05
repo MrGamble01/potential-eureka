@@ -20,6 +20,13 @@ const PongGame = (() => {
   let paddles, balls, powers, scores, particles;
   let running, matchOver, paused, serveTimer, powerTimer, frameCount;
   let twoPlayer = false;
+  const MARK_KEY = 'pong-mark';
+  const MARK_ORDER = ['easy', 'normal', 'hard'];
+  let markTier = 'normal';
+  try {
+    const saved = localStorage.getItem(MARK_KEY);
+    if (MARK_ORDER.includes(saved)) markTier = saved;
+  } catch {}
   let wins = 0, losses = 0, streak = 0, best = 0;
   const keys = {};
   const sfx = Utils.sfx;
@@ -85,6 +92,7 @@ const PongGame = (() => {
     if (ov) ov.addEventListener('click', () => { if (!running || matchOver) start(); });
 
     loop = Utils.gameLoop(tick);
+    syncMarkBtn();
     draw();
   }
 
@@ -161,6 +169,45 @@ const PongGame = (() => {
   // AI top speed per frame before dt. A lead slows the leader down.
   function aiPace(lead) {
     return 4.6 - Math.max(-1.2, Math.min(1.2, lead * 0.35));
+  }
+
+  // Mark aims off the ball, toward the side of the table with more room.
+  // The slip is a real miss: easy is wide, hard is a small shade, and the
+  // paddle still stays on the table. A centered ball with no room to miss
+  // is the one case he cannot leave.
+  function aiMark(ballY, paddleH, tableH, tier) {
+    const lo = 6;
+    const hi = tableH - paddleH - 6;
+    const perfect = ballY - paddleH / 2;
+    const best = Math.max(lo, Math.min(hi, perfect));
+    const above = best - lo;
+    const below = hi - best;
+    const sign = below >= above ? 1 : -1;
+    const room = sign > 0 ? below : above;
+    const want = tier === 'easy' ? 72 : tier === 'hard' ? 16 : 36;
+    const slip = Math.min(want, room);
+    return { aim: best + sign * slip, best, slip };
+  }
+
+  function markWords() {
+    if (twoPlayer) return '';
+    if (markTier === 'easy') return 'Mark: I sit wide of the ball.';
+    if (markTier === 'hard') return 'Mark: I shade the ball, and still leave a gap.';
+    return 'Mark: I sit a little off the line.';
+  }
+
+  function syncMarkBtn() {
+    const btn = document.getElementById('pong-mark');
+    if (!btn) return;
+    const label = markTier.charAt(0).toUpperCase() + markTier.slice(1);
+    btn.textContent = 'Mark: ' + label;
+  }
+
+  function cycleMark() {
+    markTier = MARK_ORDER[(MARK_ORDER.indexOf(markTier) + 1) % MARK_ORDER.length];
+    try { localStorage.setItem(MARK_KEY, markTier); } catch {}
+    syncMarkBtn();
+    draw();
   }
 
   function tick(dt) {
@@ -290,15 +337,18 @@ const PongGame = (() => {
   // the score so a blowout self-corrects in both directions.
   function aiMove(dt) {
     const p = paddles[1];
-    let target = HEIGHT / 2 - p.h / 2, bestEta = Infinity;
+    let bestEta = Infinity;
+    let chaseY = HEIGHT / 2;
     for (const b of balls) {
       if (b.vx <= 0) continue;
       const eta = (WIDTH - PAD_X - b.x) / (b.vx * (b.turbo ? 1.45 : 1));
-      if (eta < bestEta) { bestEta = eta; target = b.y - p.h / 2; }
+      if (eta < bestEta) { bestEta = eta; chaseY = b.y; }
     }
+    const marked = aiMark(chaseY, p.h, HEIGHT, markTier);
+    p.aim = marked.aim;
     const lead = scores[1] - scores[0];
     const top = aiPace(lead) * dt;
-    const diff = target - p.y;
+    const diff = marked.aim - p.y;
     p.y += Math.max(-top, Math.min(top, diff * 0.18));
   }
 
@@ -416,6 +466,18 @@ const PongGame = (() => {
       ctx.textAlign = 'left';
     }
 
+    if (running && !twoPlayer && paddles[1].aim != null) {
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(WIDTH - PAD_X - PAD_W - 1, paddles[1].aim, PAD_W + 2, paddles[1].h);
+    }
+    const markLine = document.getElementById('pong-mark-line');
+    if (markLine) {
+      const text = markWords();
+      if (markLine.textContent !== text) markLine.textContent = text;
+      markLine.hidden = !text;
+    }
+
     // Paddles
     for (let i = 0; i < 2; i++) {
       const r = paddleRect(i);
@@ -492,7 +554,7 @@ const PongGame = (() => {
   }
 
   return {
-    init, start, destroy, toggleMode, togglePause, restart,
-    rules: { wallBounce, paddleReply, pointScorer, aiPace, width: WIDTH, height: HEIGHT, ballR: BALL_R },
+    init, start, destroy, toggleMode, togglePause, restart, cycleMark,
+    rules: { wallBounce, paddleReply, pointScorer, aiPace, aiMark, width: WIDTH, height: HEIGHT, ballR: BALL_R, padH: PAD_H },
   };
 })();
