@@ -183,12 +183,58 @@ const MazeGame = (() => {
   // The run is endless — the daily best records the cumulative score at
   // every level clear. Sparks stay on Math.random.
   let dailyRun = false;
+  // The clear used to schedule the next maze with a bare setTimeout.
+  // New Game, or leaving the cabinet during that 900ms, let the build
+  // land on a board the player was not looking at. `waiting` is the
+  // armed pause. `held` is a clear that came due while the maze was
+  // hidden; the next visible frame builds it.
+  let advance = { waiting: false, held: false };
+  let advanceTimer = null;
+
+  function nextAdvance(state, event) {
+    const waiting = !!(state && state.waiting);
+    const held = !!(state && state.held);
+    const visible = !!(state && state.visible);
+    if (event === 'reset') return { waiting: false, held: false, build: false };
+    if (event === 'arm') return { waiting: true, held: false, build: false };
+    if (event === 'leave') return { waiting: false, held: waiting || held, build: false };
+    if (event === 'fire') {
+      if (!waiting) return { waiting: false, held: held, build: false };
+      if (visible) return { waiting: false, held: false, build: true };
+      return { waiting: false, held: true, build: false };
+    }
+    if (event === 'show') {
+      if (!held) return { waiting: waiting, held: false, build: false };
+      return { waiting: false, held: false, build: true };
+    }
+    return { waiting: waiting, held: held, build: false };
+  }
+
+  function clearAdvanceTimer() {
+    if (advanceTimer != null) {
+      clearTimeout(advanceTimer);
+      advanceTimer = null;
+    }
+  }
+
+  function applyAdvance(event) {
+    const next = nextAdvance({
+      waiting: advance.waiting,
+      held: advance.held,
+      visible: viewActive(),
+    }, event);
+    advance = { waiting: next.waiting, held: next.held };
+    if (next.build) buildLevel();
+  }
+
   function drand() { return (typeof Daily !== 'undefined') ? Daily.rand('maze') : Math.random(); }
 
   // Called by the "Generate New" / regenerate button — starts a fresh run.
   function generate() { newGame(); }
 
   function newGame() {
+    clearAdvanceTimer();
+    applyAdvance('reset');
     level = 1; score = 0;
     dailyRun = (typeof Daily !== 'undefined') && Daily.begin('maze');
     buildLevel();
@@ -260,6 +306,14 @@ const MazeGame = (() => {
   function parFor(rowCount, colCount) { return Math.round((rowCount * colCount) / 20) + 3; }
   function parSecs() { return parFor(rows, cols); }
 
+  // A hidden tab delivers the whole absence as one frame. Billing it
+  // turned a locked phone into a blown par. A slow frame, up to a
+  // second, still counts. Same rule as Minefield's clock.
+  function clockGap(dt) {
+    if (!Number.isFinite(dt) || dt < 0 || dt > 1000) return 0;
+    return dt;
+  }
+
   function winLevel() {
     playing = false; won = true;
     const secs = elapsed / 1000;
@@ -286,7 +340,12 @@ const MazeGame = (() => {
     if (dailyRun && typeof Daily !== 'undefined') clearMsg += ' &nbsp;·&nbsp; ' + Daily.result('maze', score);
     updateStatus(clearMsg);
     level++;
-    setTimeout(() => buildLevel(), 900);
+    clearAdvanceTimer();
+    applyAdvance('arm');
+    advanceTimer = setTimeout(() => {
+      advanceTimer = null;
+      applyAdvance('fire');
+    }, 900);
   }
 
   function spark(c, r, color, n) {
@@ -437,7 +496,8 @@ const MazeGame = (() => {
       // while active, so leaving the view pauses the timer instead of
       // letting wall-clock run on in the background.
       if (!viewActive()) return;
-      if (playing && !solving) elapsed += dt;
+      applyAdvance('show');
+      if (playing && !solving) elapsed += clockGap(dt);
       if (bump > 0) bump -= 1;
       if (winFlash > 0) winFlash -= 1;
       for (let i = sparks.length - 1; i >= 0; i--) {
@@ -598,6 +658,8 @@ const MazeGame = (() => {
     // no-ops while hidden via viewActive()). The runner resumes right where
     // you left it when you come back.
     cancelSolve();
+    clearAdvanceTimer();
+    applyAdvance('leave');
     // A daily maze run DOES end on leaving the view — the next visit's
     // newGame() would re-seed from the top anyway, so a stale flag would lie.
     dailyRun = false;
@@ -606,6 +668,6 @@ const MazeGame = (() => {
 
   return {
     init, generate, newGame, solve, destroy, setScout,
-    rules: { carve: carveMaze, parFor, cols: COLS, rows: ROWS, scoutCell, scout: SCOUT },
+    rules: { carve: carveMaze, parFor, cols: COLS, rows: ROWS, scoutCell, scout: SCOUT, clockGap, nextAdvance },
   };
 })();

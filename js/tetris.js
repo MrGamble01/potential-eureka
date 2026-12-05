@@ -162,6 +162,13 @@ const TetrisGame = (() => {
     return pts;
   }
 
+  // A soft drop pays for a cell the piece actually entered. Holding down
+  // on the floor, or tapping down while a line is flashing, used to add
+  // a point per repeat even though nothing moved.
+  function softDropAward(moved) {
+    return moved ? 1 : 0;
+  }
+
   function move(dx, dy) {
     if (!current) return false;
     if (!collides(current.shape, current.x + dx, current.y + dy)) {
@@ -468,13 +475,15 @@ const TetrisGame = (() => {
     switch (e.key) {
       case 'ArrowLeft':  if (move(-1, 0)) touchLockDelay(); break;
       case 'ArrowRight': if (move(1, 0))  touchLockDelay(); break;
-      case 'ArrowDown':
+      case 'ArrowDown': {
         // Soft drop rides the lock delay too — landing softly no longer
         // slams the piece in place before you can slide it.
-        if (move(0, 1)) { cancelLock(); lockResets = 0; }
+        const dropped = move(0, 1);
+        if (dropped) { cancelLock(); lockResets = 0; }
         else scheduleLock();
-        score += 1;
+        score += softDropAward(dropped);
         break;
+      }
       case 'ArrowUp': case 'x': case 'X': rotateCW();  touchLockDelay(); break;
       case 'z': case 'Z':                 rotateCCW(); touchLockDelay(); break;
       // Falls through to the draw()/updateInfo() below like every other
@@ -674,6 +683,6 @@ const TetrisGame = (() => {
 
   return {
     init, start, destroy, togglePause,
-    rules: { cols: COLS, rows: ROWS, pieces: PIECES, rotate: rotateMat, blocked, linePoints },
+    rules: { cols: COLS, rows: ROWS, pieces: PIECES, rotate: rotateMat, blocked, linePoints, softDropAward },
   };
 })();
