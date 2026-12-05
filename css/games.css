@@ -637,6 +637,48 @@ canvas.game-canvas {
   }
 }
 
+/* Local companions. Cyan, 44px, and the sentence hides when a landscape
+   phone needs the board height back. The mark on the canvas stays. */
+.companion-btn {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  color: #7ee0ff;
+  border-color: #3a6d78;
+  background: #142028;
+}
+.companion-line {
+  margin: 6px 0 0;
+  color: #7ee0ff;
+  font-size: 13px;
+  text-align: center;
+}
+@media (max-height: 520px) {
+  .companion-line { display: none; }
+  .game-header .companion-btn,
+  .game-controls .companion-btn {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+/* A short phone stacks the header. Nock shares the title row so the
+   well stays wide enough to play. */
+@media (max-width: 700px) {
+  #view-tetris .game-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 4px;
+  }
+  #view-tetris .game-back-btn,
+  #view-tetris .game-title { margin-bottom: 0; }
+  #view-tetris .game-title { flex: 1 1 auto; text-align: left; }
+  #view-tetris .game-header .companion-btn { margin-left: auto; padding: 0 12px; }
+  #view-tetris .game-subtitle { flex: 1 1 100%; margin: 0; }
+}
+
 /* Word Cascade recent-words strip (ARC-6) */
 .wc-lastwords { margin-top: 10px; font-size: 12px; color: var(--text-dim, #7D8590); display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; min-height: 18px; }
 .wc-lastwords span { font-weight: 800; color: var(--text, #E6EDF3); letter-spacing: 1px; }
