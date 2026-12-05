@@ -550,6 +550,25 @@ canvas.game-canvas {
   #view-tetris .tetris-side,
   #view-tetris .game-controls { display: none; }
   #view-tetris .tetris-layout { grid-template-rows: minmax(0, 1fr); }
+  /* Snake, Stacker, and Word Cascade were still on the short cabinet,
+     so a landscape phone drew a stub of a board and a 23px back button.
+     Same budget as the flagships, and the taps stay 44px. */
+  #view-snake .game-container,
+  #view-stacker .game-container,
+  #view-wordcascade .game-container {
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+  }
+  #view-snake .game-back-btn,
+  #view-stacker .game-back-btn,
+  #view-wordcascade .game-back-btn,
+  #view-snake .game-controls button,
+  #view-stacker .game-controls button,
+  #view-wordcascade .game-controls button {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+  }
   /* Presets and the age key were leaving Conway a strip under 64px. */
   #view-life .game-subtitle,
   #view-life .life-legend { display: none; }
