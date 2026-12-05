@@ -23,6 +23,10 @@
   if (root) root.HearthvaleExpedition = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const SAVE_KEY = 'hearthvale-expedition-v1';
+  // Pip's volume lives beside the record, not inside it. A quiet scout
+  // must not rewrite a saved depth.
+  const PIP_KEY = 'hearthvale-expedition-pip';
+  const PIP_ORDER = ['quiet', 'fair', 'sharp'];
   const DEPTH_STRIDE = 24;
   const MAX_HP = 12;
   const BASE_ATK = 3;
@@ -323,8 +327,97 @@
     return !tile || tile.kind === 'wood' || tile.kind === 'rock' || tile.kind === 'water';
   }
 
+  // Pip looks into the dark just past the lantern. Quiet only mentions a
+  // thin sack. Fair names a direction. Sharp also rings that one tile.
+  // Pip never steps, strikes, or spends food.
+  function pipLook(exp, run, tier) {
+    const empty = { text: '', mark: null };
+    if (!exp || !run || run.phase !== 'explore') return empty;
+    const food = Math.max(0, Math.floor(Number(run.food) || 0));
+    const hungry = food <= 2;
+    const sack = hungry ? 'Pip: the sack is down to ' + food + '.' : '';
+    if (tier !== 'fair' && tier !== 'sharp') return { text: sack, mark: null };
+    const reach = tier === 'sharp' ? 6 : 5;
+    let best = null;
+    for (let y = 0; y < exp.rows; y++) {
+      for (let x = 0; x < exp.cols; x++) {
+        const dist = Math.max(Math.abs(x - run.x), Math.abs(y - run.y));
+        if (dist < 5 || dist > reach) continue;
+        if (run.seen && run.seen[x + ',' + y]) continue;
+        const tile = exp.tiles[y] && exp.tiles[y][x];
+        if (!tile) continue;
+        const id = x + ',' + y;
+        const enemy = tile.enemy && !(run.cleared && run.cleared[id]);
+        const cache = tile.feature && tile.feature.type === 'cache' && !(run.cleared && run.cleared[id]);
+        if (!enemy && !cache) continue;
+        const rank = (enemy ? 0 : 1) * 10 + dist;
+        if (best && rank >= best.rank) continue;
+        const dx = x - run.x;
+        const dy = y - run.y;
+        let dir = 'north';
+        if (Math.abs(dx) > Math.abs(dy)) dir = dx > 0 ? 'east' : 'west';
+        else if (dy > 0) dir = 'south';
+        best = { x: x, y: y, dir: dir, kind: enemy ? 'beast' : 'cache', rank: rank };
+      }
+    }
+    if (!best) return { text: sack, mark: null };
+    const what = best.kind === 'beast' ? 'a beast stirs' : 'a cache sits';
+    return {
+      text: 'Pip: ' + what + ' to the ' + best.dir + '.' + (sack ? ' ' + sack : ''),
+      mark: tier === 'sharp' ? { x: best.x, y: best.y } : null,
+    };
+  }
+
+  let pipTier = 'fair';
+
+  function loadPip() {
+    const box = storage();
+    if (!box) return 'fair';
+    try {
+      const v = box.getItem(PIP_KEY);
+      if (PIP_ORDER.indexOf(v) >= 0) return v;
+    } catch (e) { /* fair is the trail default */ }
+    return 'fair';
+  }
+
+  function savePip(tier) {
+    const box = storage();
+    if (!box) return;
+    try { box.setItem(PIP_KEY, tier); } catch (e) { /* the scout still speaks this session */ }
+  }
+
+  function syncPipBtn() {
+    if (typeof document === 'undefined') return;
+    const node = document.getElementById('hvx-pip');
+    if (!node) return;
+    const label = pipTier.charAt(0).toUpperCase() + pipTier.slice(1);
+    node.textContent = 'Pip: ' + label;
+  }
+
+  function hearPip(trail) {
+    const heard = pipLook(trail.exp, trail, pipTier);
+    trail.pipMark = heard.mark;
+    if (!heard.text) {
+      trail.pipSaid = '';
+      return;
+    }
+    if (heard.text === trail.pipSaid) return;
+    trail.pipSaid = heard.text;
+    note(trail, heard.text);
+  }
+
+  function cyclePip() {
+    const i = PIP_ORDER.indexOf(pipTier);
+    pipTier = PIP_ORDER[(i < 0 ? 0 : i + 1) % PIP_ORDER.length];
+    savePip(pipTier);
+    syncPipBtn();
+    if (run && run.phase === 'explore') hearPip(run);
+    paint();
+  }
+
   function move(run, dx, dy) {
     if (!run || run.phase !== 'explore') return { ok: false, reason: 'busy' };
+    run.pipMark = null;
     if ((dx !== 0 && dy !== 0) || (dx === 0 && dy === 0)) return { ok: false, reason: 'bad' };
     const nx = run.x + dx;
     const ny = run.y + dy;
@@ -375,6 +468,7 @@
       note(run, 'A camp fire at depth ' + tile.depth + '. The trail goes on, or the valley is behind you.');
       return { ok: true, phase: 'camp' };
     }
+    hearPip(run);
     return { ok: true, phase: 'explore' };
   }
 
@@ -641,6 +735,7 @@
     '#hvx-root[hidden]{display:none}',
     '#hvx-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;padding:10px 12px 4px}',
     '#hvx-kicker{font-size:10px;letter-spacing:1.6px;color:#f2c14e;font-weight:800}',
+    '#hvx-pip{margin-top:6px;color:#7ee0ff;border-color:#3a6d78;background:#142028}',
     '#hvx-title{font-size:20px;line-height:1.1;margin:2px 0 0}',
     '#hvx-seed{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:22px;font-weight:800;letter-spacing:1px;color:#f2c14e}',
     '#hvx-seedraw{font-size:12px;color:#a9b6a6;text-align:right}',
@@ -671,6 +766,7 @@
     '@media (max-height:520px){#hvx-head{padding:4px 8px 0}#hvx-title{font-size:16px}#hvx-seed{font-size:16px}',
     '#hvx-stats{padding:2px 8px;gap:4px}#hvx-best{display:none}#hvx-meter{margin:0 8px 2px}',
     '#hvx-log{flex:1 1 100%;min-height:0;max-height:2.4em}#hvx-hint{display:none}',
+    '#hvx-titles{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#hvx-titles #hvx-kicker{display:none}#hvx-pip{margin-top:0}',
     '#hvx-foot{flex-direction:row;flex-wrap:wrap;align-items:center;padding:4px 8px 6px;gap:6px;max-height:none}',
     '#hvx-explore{flex:0 0 auto}#hvx-seedform{flex:1 1 240px;align-items:center}}',
   ].join('');
@@ -725,9 +821,12 @@
     rootEl.setAttribute('aria-modal', 'true');
     rootEl.setAttribute('aria-label', 'Wilds Expedition');
     const head = el('div', 'hvx-head');
-    const titles = el('div', '');
+    const titles = el('div', 'hvx-titles');
     titles.appendChild(el('div', 'hvx-kicker', 'WILDS EXPEDITION'));
     titles.appendChild(el('h1', 'hvx-title', 'The wilds'));
+    const pipBtn = button('hvx-pip', 'Pip: Fair');
+    pipBtn.setAttribute('aria-label', 'Pip the scout. Cycle Quiet, Fair, or Sharp.');
+    titles.appendChild(pipBtn);
     const seedbox = el('div', '');
     seedbox.appendChild(el('div', 'hvx-kicker', 'SEED'));
     seedbox.appendChild(el('div', 'hvx-seed', '--------'));
@@ -816,6 +915,7 @@
   }
 
   function bind(rootEl, canvas, form) {
+    rootEl.querySelector('#hvx-pip').addEventListener('click', function () { cyclePip(); });
     rootEl.querySelector('#hvx-north').addEventListener('click', function () { act(function () { return move(run, 0, -1); }); });
     rootEl.querySelector('#hvx-south').addEventListener('click', function () { act(function () { return move(run, 0, 1); }); });
     rootEl.querySelector('#hvx-west').addEventListener('click', function () { act(function () { return move(run, -1, 0); }); });
@@ -1014,6 +1114,7 @@
         drawCell(ctx, exp.tiles[y][x], x, y, !!run.seen[keyOf(x, y)]);
       }
     }
+    drawPip(ctx);
     drawActor(ctx);
     if (run.pops) {
       for (let i = 0; i < run.pops.length; i++) {
@@ -1159,6 +1260,16 @@
     ctx.fillRect(px + s * 0.7, py + s * 0.44, 2, 2);
   }
 
+  function drawPip(ctx) {
+    if (!run || !run.pipMark || pipTier !== 'sharp') return;
+    const s = view.tile;
+    const px = view.ox + run.pipMark.x * s;
+    const py = view.oy + run.pipMark.y * s;
+    ctx.strokeStyle = '#7ee0ff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 2, py + 2, s - 4, s - 4);
+  }
+
   function drawActor(ctx) {
     const s = view.tile;
     const pt = tilePixel(view.px, view.py);
@@ -1300,6 +1411,8 @@
     if (!view.root) mount();
     view.root.hidden = false;
     view.hook = typeof o.onClose === 'function' ? o.onClose : null;
+    pipTier = loadPip();
+    syncPipBtn();
     const mover = document.getElementById('hvx-north');
     if (mover) mover.focus();
     begin(o.seed || '');
@@ -1318,6 +1431,7 @@
     generate: generate,
     createRun: createRun,
     move: move,
+    pipLook: pipLook,
     strike: strike,
     sneak: sneak,
     fallBack: fallBack,
