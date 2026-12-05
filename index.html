@@ -606,8 +606,10 @@
       </div>
       <div class="game-controls" style="margin-top:12px">
         <button type="button" id="stacker-pause" onclick="StackerGame.togglePause()">Pause</button>
+        <button type="button" id="stacker-rig" class="companion-btn" onclick="StackerGame.cycleRig()" aria-label="Rig difficulty">Rig: Fair</button>
         <button type="button" onclick="StackerGame.restart()">Restart</button>
       </div>
+      <p id="stacker-rig-line" class="companion-line" hidden></p>
     </div>
   </section>
 

@@ -20,6 +20,15 @@ const StackerGame = (() => {
   let canvas, ctx, loop;
   let stack, current, floors, best, running, over, paused, perfectStreak;
   let cameraY, flashT, particles;
+  // Rig races his own tower. He drops early on purpose and never presses yours.
+  const RIG_KEY = 'stacker-rig';
+  const RIG_ORDER = ['quiet', 'fair', 'sharp'];
+  let rigTier = 'fair';
+  try {
+    const saved = localStorage.getItem(RIG_KEY);
+    if (RIG_ORDER.includes(saved)) rigTier = saved;
+  } catch {}
+  let rig = null;
   const sfx = Utils.sfx;
 
   const hue = i => (200 + i * 14) % 360;
@@ -70,7 +79,9 @@ const StackerGame = (() => {
     over = false;
     paused = false;
     running = !!run;
+    rig = { w: BASE_W, floors: 0, x: -BASE_W, dir: 1, done: false };
     syncPause();
+    syncRigBtn();
     spawnBlock();
   }
 
@@ -86,6 +97,64 @@ const StackerGame = (() => {
     const cutW = block.w - width;
     const cutX = block.x < top.x ? block.x : top.x + top.w;
     return { miss: false, perfect: false, x: left, w: width, cutX, cutW };
+  }
+
+  function rigNeed(tier) {
+    if (tier === 'sharp') return 0.92;
+    if (tier === 'quiet') return 0.45;
+    return 0.7;
+  }
+
+  // A drop is a real overlap that is not a perfect snap. Quiet accepts a
+  // sloppy bite, sharp waits until almost all of the block is on the tower.
+  function rigDrop(blockX, topX, width, tier, tol) {
+    if (!(width > 0)) return { drop: false, perfect: false, overlap: 0 };
+    const overlap = Math.min(blockX + width, topX + width) - Math.max(blockX, topX);
+    const offset = Math.abs(blockX - topX);
+    const perfect = offset <= (tol == null ? 0 : tol);
+    if (overlap <= 0) return { drop: false, perfect: false, overlap: 0 };
+    const ratio = overlap / width;
+    return { drop: !perfect && ratio >= rigNeed(tier), perfect, overlap, ratio };
+  }
+
+  function rigWords() {
+    if (!running || !rig) return '';
+    if (rig.done) return 'Rig: I cut it down to nothing.';
+    if (rig.floors === 0) {
+      if (rigTier === 'quiet') return 'Rig: anything overlapping will do.';
+      if (rigTier === 'sharp') return 'Rig: I want almost all of it.';
+      return 'Rig: I will bite when it is mostly on.';
+    }
+    return 'Rig: floor ' + rig.floors + '. I did not wait for perfect.';
+  }
+
+  function syncRigBtn() {
+    const btn = document.getElementById('stacker-rig');
+    if (!btn) return;
+    btn.textContent = 'Rig: ' + rigTier.charAt(0).toUpperCase() + rigTier.slice(1);
+  }
+
+  function cycleRig() {
+    rigTier = RIG_ORDER[(RIG_ORDER.indexOf(rigTier) + 1) % RIG_ORDER.length];
+    try { localStorage.setItem(RIG_KEY, rigTier); } catch {}
+    syncRigBtn();
+    draw();
+  }
+
+  function stepRig(dt) {
+    if (!rig || rig.done) return;
+    rig.x += rig.dir * speedFor(rig.floors) * dt;
+    if (rig.dir > 0 && rig.x > WIDTH - rig.w * 0.15) rig.dir = -1;
+    if (rig.dir < 0 && rig.x < -rig.w * 0.85) rig.dir = 1;
+    const topX = (WIDTH - rig.w) / 2;
+    const choice = rigDrop(rig.x, topX, rig.w, rigTier, PERFECT_TOL);
+    if (!choice.drop) return;
+    const landed = landOn({ x: rig.x, w: rig.w }, { x: topX, w: rig.w }, PERFECT_TOL);
+    if (landed.miss || landed.w < MIN_WIDTH) { rig.done = true; return; }
+    rig.w = landed.w;
+    rig.floors++;
+    rig.x = rig.floors % 2 ? -rig.w : WIDTH;
+    rig.dir = rig.floors % 2 ? 1 : -1;
   }
 
   function spawnBlock() {
@@ -179,6 +248,7 @@ const StackerGame = (() => {
       if (current.dir > 0 && current.x > WIDTH - current.w * 0.15) current.dir = -1;
       if (current.dir < 0 && current.x < -current.w * 0.85) current.dir = 1;
     }
+    stepRig(dt);
     if (flashT > 0) flashT -= dt / 60;
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -239,6 +309,14 @@ const StackerGame = (() => {
       }
     }
 
+    if (running && rig) {
+      ctx.fillStyle = '#7ee0ff';
+      ctx.font = '800 13px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('RIG ' + rig.floors, WIDTH - 12, 22);
+      ctx.textAlign = 'left';
+    }
+
     if (perfectStreak >= 2) {
       ctx.fillStyle = '#F7C948';
       ctx.font = '800 15px Inter, sans-serif';
@@ -276,6 +354,12 @@ const StackerGame = (() => {
     set('stacker-height', floors);
     set('stacker-best', best);
     set('stacker-width', current ? Math.round(stack[stack.length - 1].w) : BASE_W);
+    const line = document.getElementById('stacker-rig-line');
+    if (line) {
+      const text = rigWords();
+      if (line.textContent !== text) line.textContent = text;
+      line.hidden = !text;
+    }
   }
 
   function syncPause() {
@@ -305,7 +389,7 @@ const StackerGame = (() => {
   }
 
   return {
-    init, start, destroy, togglePause, restart,
-    rules: { width: WIDTH, perfectTol: PERFECT_TOL, speedFor, landOn, minWidth: MIN_WIDTH },
+    init, start, destroy, togglePause, restart, cycleRig,
+    rules: { width: WIDTH, perfectTol: PERFECT_TOL, speedFor, landOn, minWidth: MIN_WIDTH, rigDrop },
   };
 })();
