@@ -569,6 +569,8 @@ canvas.game-canvas {
 
 
 /* Vector Defense turret picker (ARC-7) */
+#view-maze .game-controls select { min-height: 44px; }
+
 .game-controls button.active {
   border-color: var(--primary, #6C63FF);
   color: var(--primary-light, #8B83FF);

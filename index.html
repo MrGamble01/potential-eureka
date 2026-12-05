@@ -714,7 +714,7 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">MAZE RUNNER</div>
-        <div class="game-subtitle">Arrow keys / WASD / swipe &middot; reach the pink exit, grab the gems, beat the clock &middot; N = new game</div>
+        <div class="game-subtitle">Arrow keys, WASD, or swipe. Wisp walks a few cells ahead and does not take the gems. Reach the pink exit. N = new game.</div>
       </div>
       <div class="game-controls">
         <button class="primary" onclick="MazeGame.newGame()">New Game</button>
@@ -725,6 +725,11 @@
           <option value="astar">A* Search</option>
         </select>
         <button onclick="MazeGame.solve(document.getElementById('maze-algo').value)">Solve</button>
+        <select id="maze-scout" aria-label="Scout difficulty">
+          <option value="quiet">Wisp · Quiet</option>
+          <option value="fair" selected>Wisp · Fair</option>
+          <option value="sharp">Wisp · Sharp</option>
+        </select>
       </div>
       <div class="game-info">
         <span id="maze-status" role="status" aria-live="polite" style="color: var(--text-dim)">Loading…</span>
@@ -737,6 +742,7 @@
         <span class="path" style="color:#3FB950">● You</span>
         <span class="solution" style="color:#F778BA">● Exit</span>
         <span style="color:#F7C948">◆ Gem</span>
+        <span style="color:#7ee0ff">○ Wisp</span>
         <span class="visited">AI explored</span>
       </div>
     </div>
