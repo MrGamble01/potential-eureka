@@ -18,6 +18,13 @@ const SnakeGame = (() => {
   const PACE_ORDER = ['chill', 'classic', 'blitz'];
   let pace = 'classic';
   try { if (PACES[localStorage.getItem('snake-pace')]) pace = localStorage.getItem('snake-pace'); } catch {}
+  const MOTH_KEY = 'snake-moth';
+  const MOTH_ORDER = ['quiet', 'fair', 'sharp'];
+  let mothTier = 'fair';
+  try {
+    const saved = localStorage.getItem(MOTH_KEY);
+    if (MOTH_ORDER.includes(saved)) mothTier = saved;
+  } catch {}
   let walls = [];                     // rock cells added as levels climb
   let gameLoop, running, gameOver, paused;
   let particles = [];
@@ -63,6 +70,7 @@ const SnakeGame = (() => {
     bonusFood = null;
     wallWrap = false;
     paceBtn();
+    syncMothBtn();
     updateInfo();
     draw();
 
@@ -320,6 +328,57 @@ const SnakeGame = (() => {
     return false;
   }
 
+  function mothLook(body, dir, food, cols, rows, wrap, walls, tier) {
+    if (!body || !body.length || !dir) return null;
+    const head = body[0];
+    const names = { '1,0': 'right', '-1,0': 'left', '0,1': 'down', '0,-1': 'up' };
+    const options = [];
+    for (const d of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
+      if (d.x === -dir.x && d.y === -dir.y) continue;
+      const step = nextCell(head.x, head.y, d, cols, rows, wrap);
+      if (step.dead) continue;
+      if (hitsSelf(body, step.x, step.y, false)) continue;
+      if (walls && walls.some(w => w.x === step.x && w.y === step.y)) continue;
+      const dist = food ? Math.abs(step.x - food.x) + Math.abs(step.y - food.y) : 0;
+      options.push({ x: step.x, y: step.y, name: names[d.x + ',' + d.y], dist, dx: d.x, dy: d.y });
+    }
+    if (!options.length) return null;
+    options.sort((a, b) => a.dist - b.dist || a.name.localeCompare(b.name));
+    const straight = options.find(o => o.dx === dir.x && o.dy === dir.y);
+    const best = options[0].dist;
+    const worse = options.filter(o => o.dist > best);
+    let pick = null;
+    if (tier === 'quiet') {
+      if (straight) return null;
+      pick = worse.length ? worse[worse.length - 1] : options[options.length - 1];
+    } else if (tier === 'sharp') {
+      pick = worse.length ? worse[0] : options[0];
+    } else {
+      pick = worse.length ? worse[Math.floor(worse.length / 2)] : options[0];
+    }
+    return { x: pick.x, y: pick.y, name: pick.name, dist: pick.dist, best };
+  }
+
+  function mothWords(pick) {
+    if (!running || !pick) return '';
+    if (mothTier === 'quiet') return 'Moth: ' + pick.name + ' is the long way out.';
+    if (mothTier === 'sharp') return 'Moth: ' + pick.name + ' is safe, and not the shortest.';
+    return 'Moth: ' + pick.name + ' keeps you alive.';
+  }
+
+  function syncMothBtn() {
+    const btn = document.getElementById('snake-moth');
+    if (!btn) return;
+    btn.textContent = 'Moth: ' + mothTier.charAt(0).toUpperCase() + mothTier.slice(1);
+  }
+
+  function cycleMoth() {
+    mothTier = MOTH_ORDER[(MOTH_ORDER.indexOf(mothTier) + 1) % MOTH_ORDER.length];
+    try { localStorage.setItem(MOTH_KEY, mothTier); } catch {}
+    syncMothBtn();
+    draw();
+  }
+
   function tick() {
     if (window.EurekaFocus && window.EurekaFocus.held()) return;
     direction = { ...nextDirection };
@@ -496,6 +555,21 @@ const SnakeGame = (() => {
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
 
+    if (running && !gameOver && !paused && snake.length) {
+      const mark = mothLook(snake, direction, food, COLS, ROWS, wallWrap, walls, mothTier);
+      const line = document.getElementById('snake-moth-line');
+      if (line) {
+        const text = mothWords(mark);
+        if (line.textContent !== text) line.textContent = text;
+        line.hidden = !text;
+      }
+      if (mark) {
+        ctx.strokeStyle = '#7ee0ff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(mark.x * GRID + 2, mark.y * GRID + 2, GRID - 4, GRID - 4);
+      }
+    }
+
     // Regular food
     if (food) {
       ctx.fillStyle = '#F778BA';
@@ -625,7 +699,7 @@ const SnakeGame = (() => {
   }
 
   return {
-    init, start, destroy, toggleWallWrap, cyclePace, togglePause,
-    rules: { cols: COLS, rows: ROWS, nextCell, hitsSelf, levelFor, findOpenCell, placePickup, playClock, resumeOffset },
+    init, start, destroy, toggleWallWrap, cyclePace, togglePause, cycleMoth,
+    rules: { cols: COLS, rows: ROWS, nextCell, hitsSelf, levelFor, findOpenCell, placePickup, playClock, resumeOffset, mothLook },
   };
 })();
