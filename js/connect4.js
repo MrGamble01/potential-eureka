@@ -50,8 +50,8 @@ const ConnectFourGame = (() => {
     // A phone fires pointerdown and a click for one tap. Both used to
     // call drop(), so one finger could place two discs. The second
     // event inside the echo window is ignored.
-    canvas.addEventListener('pointerdown', e => fromPointer(e.clientX, performance.now()));
-    canvas.addEventListener('click', e => fromPointer(e.clientX, performance.now()));
+    canvas.addEventListener('pointerdown', e => fromPointer(e.clientX, Date.now()));
+    canvas.addEventListener('click', e => fromPointer(e.clientX, Date.now()));
     document.addEventListener('keydown', Utils.whenViewActive('view-connect4', handleKey));
 
     newGame();
