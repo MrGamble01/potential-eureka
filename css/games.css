@@ -566,6 +566,25 @@ canvas.game-canvas {
   #view-tetris .tetris-side,
   #view-tetris .game-controls { display: none; }
   #view-tetris .tetris-layout { grid-template-rows: minmax(0, 1fr); }
+  /* Snake, Stacker, and Word Cascade were still on the short cabinet,
+     so a landscape phone drew a stub of a board and a 23px back button.
+     Same budget as the flagships, and the taps stay 44px. */
+  #view-snake .game-container,
+  #view-stacker .game-container,
+  #view-wordcascade .game-container {
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+  }
+  #view-snake .game-back-btn,
+  #view-stacker .game-back-btn,
+  #view-wordcascade .game-back-btn,
+  #view-snake .game-controls button,
+  #view-stacker .game-controls button,
+  #view-wordcascade .game-controls button {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+  }
   /* Presets and the age key were leaving Conway a strip under 64px. */
   #view-life .game-subtitle,
   #view-life .life-legend { display: none; }
@@ -580,6 +599,41 @@ canvas.game-canvas {
   #view-life .life-presets button {
     flex: 0 0 auto;
     padding: 4px 8px;
+  }
+  /* Vector Defense, Vector Storm, the maze, Memory Matrix, Minefield,
+     2048, Neon Breaker, and Word Five still drew a 23px back button on
+     a short landscape phone. Minefield's face and 2048's buttons were
+     under 44px too. Same cabinet budget as the flagships. */
+  #view-vectordefense .game-container,
+  #view-asteroids .game-container,
+  #view-maze .game-container,
+  #view-memorymatrix .game-container,
+  #view-minesweeper .game-container,
+  #view-2048 .game-container,
+  #view-breakout .game-container,
+  #view-word5 .game-container {
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+  }
+  #view-vectordefense .game-back-btn,
+  #view-asteroids .game-back-btn,
+  #view-maze .game-back-btn,
+  #view-memorymatrix .game-back-btn,
+  #view-minesweeper .game-back-btn,
+  #view-2048 .game-back-btn,
+  #view-breakout .game-back-btn,
+  #view-word5 .game-back-btn,
+  #view-vectordefense .game-controls button,
+  #view-asteroids .game-controls button,
+  #view-maze .game-controls button,
+  #view-memorymatrix .game-controls button,
+  #view-minesweeper .game-controls button,
+  #view-2048 .game-controls button,
+  #view-breakout .game-controls button,
+  #mines-face {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 

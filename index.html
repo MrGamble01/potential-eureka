@@ -950,14 +950,22 @@
       @media (max-width: 1024px) and (min-height: 640px) {
         #view-word5 .game-info button { box-sizing: border-box; min-height: 44px; min-width: 44px; padding: 8px 14px; }
       }
+      /* A short landscape phone used to stack the board over a 34px
+         keyboard, so A through Enter sat below the fold. Put the grid
+         beside the keys and keep every key a 44px tap. */
       @media(max-height:520px){
-        .w5-tile{width:28px;height:28px;font-size:14px}
-        #word5-kb{display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px}
-        .w5-kb-row{display:flex;gap:5px}
-        .w5-key{height:34px;min-height:0;min-width:18px;width:auto;flex:1;max-width:44px;padding:0 4px}
-        .w5-key-wide{max-width:64px;flex:1.5}
-        #view-word5 .w5-wrap{gap:6px}
-        #view-word5 .game-info button{min-height:0;padding:4px 12px}
+        #view-word5 .game-subtitle{display:none}
+        #view-word5 .game-header{margin-bottom:2px}
+        #view-word5 .w5-wrap{flex-direction:row;align-items:center;justify-content:center;gap:10px;width:100%}
+        .w5-tile{width:26px;height:26px;font-size:13px}
+        #word5-grid{gap:3px}
+        .w5-row{gap:3px}
+        #word5-msg{min-height:0}
+        #word5-kb{display:flex;flex-direction:column;flex-wrap:nowrap;gap:4px;width:auto;max-width:none;flex:1 1 auto}
+        .w5-kb-row{display:flex;gap:4px;width:100%}
+        .w5-key,.w5-key-wide{height:44px;min-height:44px;min-width:0;width:auto;flex:1;max-width:none;padding:0;box-sizing:border-box}
+        #view-word5 .w5-wrap{gap:10px}
+        #view-word5 .game-info button{box-sizing:border-box;min-height:44px;min-width:44px;padding:8px 12px}
       }
     </style>
     <div class="game-container">
