@@ -63,6 +63,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `cycles-streak` | Light Cycles |
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
+| `tycoon-rival-pace` | Startup Tycoon rival pace (easy / normal / hard). The season save is unchanged. |
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |

@@ -940,6 +940,23 @@
       cursor: pointer;
     }
     #annex-btn.on { display: flex; align-items: center; justify-content: center; }
+    #rival-pace {
+      pointer-events: auto; box-sizing: border-box; width: 100%;
+      min-height: 44px; min-width: 44px; margin: 0 0 8px; padding: 8px 10px;
+      color: #7ee0ff; background: #142028; border: 1px solid #3a6d78;
+      border-radius: 8px; font-family: inherit; font-weight: 800; font-size: 13px;
+      cursor: pointer;
+    }
+    #rival-pace-line {
+      margin: 0 0 8px; color: #7ee0ff; font-size: 12px; line-height: 1.35;
+    }
+    @media (max-width: 900px) {
+      #rival-pace { margin-top: 48px; }
+    }
+    @media (max-height: 520px) {
+      #rival-pace { margin-top: 52px; }
+      #rival-pace-line { display: none; }
+    }
     /* The season goal starts as a chip so it does not cover the office.
        A tap opens the bar. */
     #goal-hud.goal-compact {
@@ -2041,6 +2058,8 @@
   <div id="feed-list"></div>
 </div>
 <div id="left-panel">
+  <button type="button" id="rival-pace" onclick="cycleRivalPace(event)" aria-label="Rival pace">Pace: Normal</button>
+  <p id="rival-pace-line">The rival is keeping a middle pace.</p>
   <button id="next-action-card" class="panel" type="button" style="display:none">
     <div class="na-label">⭐ Next best step</div>
     <div class="na-title" id="na-title">—</div>
@@ -2205,6 +2224,7 @@
 <script src="/js/flag-daily.js"></script>
 <script src="/js/living-world.js"></script>
 <script src="/js/moments.js"></script>
+<script src="rival-pace.js"></script>
 <script type="importmap">
 { "imports": { "three": "/vendor/three.module.js" } }
 </script>
@@ -8485,22 +8505,48 @@ function closeBoardMeeting(choice) {
 // and the team takes the morale hit of watching a rival IPO first.
 const RIVAL_NAMES = ['Yodel', 'Grubber', 'Snackly', 'Fizzle', 'Blorbo Labs', 'Hyprr', 'Quibblr'];
 let rivalRev = 0, rivalDone = false, rivalName = null;
+const PACE_KEY = 'tycoon-rival-pace';
+const PACE_ORDER = ['easy', 'normal', 'hard'];
+let rivalPace = 'normal';
+try {
+  const savedPace = localStorage.getItem(PACE_KEY);
+  if (PACE_ORDER.includes(savedPace)) rivalPace = savedPace;
+} catch (e) {}
 function rivalTarget() { return currentGoalTarget(); }
+function paintRivalPace() {
+  const btn = document.getElementById('rival-pace');
+  if (btn) btn.textContent = 'Pace: ' + rivalPace.charAt(0).toUpperCase() + rivalPace.slice(1);
+  const line = document.getElementById('rival-pace-line');
+  if (!line) return;
+  const who = rivalName || 'The rival';
+  if (rivalPace === 'easy') line.textContent = who + ' is taking the long way. A steady office wins.';
+  else if (rivalPace === 'hard') line.textContent = who + ' is pressing. A steady office still wins.';
+  else line.textContent = who + ' is keeping a middle pace.';
+}
+function cycleRivalPace(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  rivalPace = PACE_ORDER[(PACE_ORDER.indexOf(rivalPace) + 1) % PACE_ORDER.length];
+  try { localStorage.setItem(PACE_KEY, rivalPace); } catch (e) {}
+  paintRivalPace();
+}
+window.cycleRivalPace = cycleRivalPace;
 function initRival(fresh) {
   if (fresh || !rivalName) {
     rivalName = (VARIANT.id === 'beagle' ? 'Pug Ventures' : RIVAL_NAMES[Math.floor(Math.random() * RIVAL_NAMES.length)]);
     rivalRev = 0;
     rivalDone = false;
   }
+  paintRivalPace();
 }
 function updateRival(dt) {
   if (rivalDone || seasonGoalHit) return;
   const target = rivalTarget();
-  // Base pace: goal in ~22 min. Rubber band: up to ±35% based on the gap.
   const mine = typeof seasonRecurringRevenue === 'number' ? seasonRecurringRevenue : 0;
-  const gap = (mine - rivalRev) / Math.max(1, target);   // + = we lead
-  const band = 1 + Math.max(-0.35, Math.min(0.35, gap * 1.2));
-  rivalRev += (target / (22 * 60)) * band * dt;
+  const gap = (mine - rivalRev) / Math.max(1, target);
+  const gain = (typeof RivalPace !== 'undefined')
+    ? RivalPace.step(rivalPace, gap, target, dt)
+    : (target / (22 * 60)) * Math.max(0, dt);
+  rivalRev += gain;
   if (rivalRev >= target) {
     rivalDone = true;
     changeMorale(-10, `${rivalName} IPO'd first — the office is gutted`);
@@ -11550,7 +11596,7 @@ drawerBackdropEl.onclick = () => setSidebar(false);
 // Close drawer after tapping any action inside it (buy, hire, upgrade, etc.)
 leftPanelEl.addEventListener('click', e => {
   const btn = e.target.closest('button');
-  if (!btn) return;
+  if (!btn || btn.id === 'rival-pace') return;
   // Only auto-close on mobile
   if (window.matchMedia('(max-width: 900px)').matches) {
     // Slight delay so the click effect / state-change UI can finish
