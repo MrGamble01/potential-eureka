@@ -71,6 +71,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `matrix-lark` | Memory Matrix companion difficulty (Quiet / Fair / Sharp). Best round stays in `matrix-best` |
 | `pong-streak` | Pong++ |
 | `hv-reed` | Homeless Village Reed (easy / normal / hard). The camp save stays in `homeless_village_v1`. |
+| `tycoon-rival-pace` | Startup Tycoon rival pace (easy / normal / hard). The season save is unchanged. |
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
 | `vector-spotter` | Vector Defense spotter difficulty (Quiet / Fair / Sharp). Waves cleared stay in `vector-best` |
