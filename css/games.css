@@ -552,7 +552,8 @@ canvas.game-canvas {
   #view-tetris .tetris-layout { grid-template-rows: minmax(0, 1fr); }
   /* Presets and the age key were leaving Conway a strip under 64px. */
   #view-life .game-subtitle,
-  #view-life .life-legend { display: none; }
+  #view-life .life-legend,
+  #g2048-ply { display: none; }
   #view-life .life-presets {
     flex-wrap: nowrap;
     justify-content: flex-start;
@@ -567,6 +568,20 @@ canvas.game-canvas {
   }
 }
 
+
+#g2048-ply {
+  margin: 4px 0 0;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #7ee0ff;
+  text-align: center;
+}
+#view-2048 .game-info select {
+  min-height: 44px;
+  max-width: 100%;
+}
 
 /* Vector Defense turret picker (ARC-7) */
 .game-controls button.active {
