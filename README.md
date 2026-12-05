@@ -67,6 +67,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |
 | `crate-best`, `crate-level`, `crate-moves` | Crate Escape (ladder progress, current level, per-level best moves) |
+| `crate-wick` | Crate Escape lamp difficulty (Quiet / Fair / Sharp). Ladder progress stays in `crate-best` |
 | `arcade-daily-<game>-<date>` | Daily challenge bests (today's only — stale dates are swept on boot) |
 | `eureka-feel-v1` | Shared game-feel setting: motion (`auto` / `full` / `reduced`) and haptics. Owned by `js/feel.js` |
 | `eureka-moments-v1` | Shared photo mode and highlight replay switch (`enabled`). Owned by `js/moments.js`. Voxel Isle, Hearthvale, Age of War, Grow Op, and Homeless Village opt in. Clips stay out of this key; IndexedDB (`eureka-moments-clips`) holds them when the browser allows |

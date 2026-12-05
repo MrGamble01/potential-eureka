@@ -21,7 +21,18 @@ const CrateEscapeGame = (() => {
   let best, bestMoves;      // best: levels solved (HOF); bestMoves: {level: moves}
   let bound = false;
   let dailyRun = false;
+  let lampLevel = 'fair';
+  let lampIdle = 0;
+  let lampMark = null;
   const sfx = Utils.sfx;
+  // Wick points at one crate that can get closer to a pad, then goes quiet.
+  // The wait is how many moves you walk before the first arrow.
+  const LAMP = {
+    quiet: { id: 'quiet', wait: 8 },
+    fair: { id: 'fair', wait: 4 },
+    sharp: { id: 'sharp', wait: 1 },
+  };
+  const DIR_ORDER = ['up', 'down', 'left', 'right'];
 
   // Same mulberry32 the daily uses; the seed is a pure function of the
   // level number so everyone climbs the same ladder.
@@ -128,16 +139,132 @@ const CrateEscapeGame = (() => {
     crates = L.crates.map(c => [...c]);
     player = [...L.player];
     moves = 0; pushes = 0; solvedNow = false;
+    lampIdle = 0; lampMark = null;
     if (!keepHistory) history = [];
     try { localStorage.setItem('crate-level', String(level)); } catch {}
     const ov = document.getElementById('crate-overlay');
     if (ov) ov.style.display = 'none';
     updateInfo();
+    paintLamp();
     draw();
   }
 
   function snapshot() {
-    return { p: [...player], c: crates.map(c => [...c]), m: moves, k: pushes };
+    return {
+      p: [...player], c: crates.map(c => [...c]), m: moves, k: pushes,
+      idle: lampIdle,
+      mark: lampMark ? { crate: [lampMark.crate[0], lampMark.crate[1]], dir: lampMark.dir } : null,
+    };
+  }
+
+  function nearestOpenGoal(x, y, goalList, taken) {
+    let best = Infinity;
+    for (let i = 0; i < goalList.length; i++) {
+      const g = goalList[i];
+      if (taken.has(key(g[0], g[1]))) continue;
+      const d = Math.abs(g[0] - x) + Math.abs(g[1] - y);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  function homeCount(crateList, goalList) {
+    const goalSet = new Set(goalList.map(g => key(g[0], g[1])));
+    let n = 0;
+    for (let i = 0; i < crateList.length; i++) if (goalSet.has(key(crateList[i][0], crateList[i][1]))) n++;
+    return n;
+  }
+
+  // Every legal push that moves a crate strictly closer to an open pad.
+  // Wick never applies one. The player still has to walk over and push.
+  function lampOptions(wallG, crateList, goalList, who) {
+    const h = wallG.length, w = wallG[0].length;
+    const crateSet = new Set(crateList.map(c => key(c[0], c[1])));
+    const reach = flood(who[0], who[1], wallG, crateSet, w, h);
+    const goalSet = new Set(goalList.map(g => key(g[0], g[1])));
+    const out = [];
+    for (let i = 0; i < crateList.length; i++) {
+      const c = crateList[i];
+      if (goalSet.has(key(c[0], c[1]))) continue;
+      const taken = new Set();
+      for (let j = 0; j < crateList.length; j++) {
+        if (j === i) continue;
+        const other = crateList[j];
+        if (goalSet.has(key(other[0], other[1]))) taken.add(key(other[0], other[1]));
+      }
+      const before = nearestOpenGoal(c[0], c[1], goalList, taken);
+      for (let d = 0; d < DIR_ORDER.length; d++) {
+        const dir = DIR_ORDER[d];
+        const [dx, dy] = DIRS[dir];
+        const side = [c[0] - dx, c[1] - dy];
+        if (!reach.has(key(side[0], side[1]))) continue;
+        const step = tryPush(wallG, crateList, side, dir);
+        if (!step || !step.pushed) continue;
+        const moved = step.crates[i];
+        const after = nearestOpenGoal(moved[0], moved[1], goalList, taken);
+        if (after >= before) continue;
+        out.push({ crate: [c[0], c[1]], dir, gain: before - after, left: after });
+      }
+    }
+    return out;
+  }
+
+  function lampHint(wallG, crateList, goalList, who) {
+    const options = lampOptions(wallG, crateList, goalList, who);
+    let best = null;
+    for (let i = 0; i < options.length; i++) {
+      const hint = options[i];
+      if (!best || hint.gain > best.gain || (hint.gain === best.gain && hint.left < best.left)) best = hint;
+    }
+    if (!best) return null;
+    return { crate: [best.crate[0], best.crate[1]], dir: best.dir };
+  }
+
+  function lampNote(hint, ready) {
+    if (!ready) return 'Wick is watching.';
+    if (!hint) return 'Wick sees no closer push.';
+    return 'Wick: that crate, ' + hint.dir + '.';
+  }
+
+  function lampReady() {
+    return lampIdle >= (LAMP[lampLevel] || LAMP.fair).wait;
+  }
+
+  function sameMark(a, b) {
+    return a && b && a.dir === b.dir && a.crate[0] === b.crate[0] && a.crate[1] === b.crate[1];
+  }
+
+  function refreshLamp() {
+    if (solvedNow) { lampMark = null; paintLamp(); return; }
+    if (lampMark) {
+      const still = lampOptions(wall, crates, goals, player).some(h => sameMark(h, lampMark));
+      if (!still) { lampMark = null; lampIdle = 0; }
+    }
+    if (!lampMark && lampReady()) lampMark = lampHint(wall, crates, goals, player);
+    paintLamp();
+  }
+
+  function paintLamp() {
+    const el = document.getElementById('crate-wick');
+    if (!el) return;
+    el.textContent = lampNote(lampMark, lampReady() || !!lampMark);
+  }
+
+  function loadLamp() {
+    try {
+      const saved = localStorage.getItem('crate-wick');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setLamp(levelId) {
+    if (!LAMP[levelId]) return;
+    lampLevel = levelId;
+    try { localStorage.setItem('crate-wick', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('crate-wick-level');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    refreshLamp();
   }
 
   function tryPush(wallG, crateList, who, dir) {
@@ -165,13 +292,17 @@ const CrateEscapeGame = (() => {
     const step = tryPush(wall, crates, player, dir);
     if (!step) { sfx('move'); return; }
     history.push(snapshot());
+    const beforeHome = homeCount(crates, goals);
     crates = step.crates;
     if (step.pushed) { pushes++; sfx('lock'); }
     else sfx('move');
     player = step.player;
     moves++;
+    if (homeCount(crates, goals) > beforeHome) { lampIdle = 0; lampMark = null; }
+    else lampIdle++;
     if (history.length > 400) history.shift();
     checkSolved();
+    refreshLamp();
     updateInfo();
     draw();
   }
@@ -182,7 +313,10 @@ const CrateEscapeGame = (() => {
     player = [...s.p];
     crates = s.c.map(c => [...c]);
     moves = s.m; pushes = s.k;
+    lampIdle = s.idle || 0;
+    lampMark = s.mark ? { crate: [s.mark.crate[0], s.mark.crate[1]], dir: s.mark.dir } : null;
     sfx('move');
+    paintLamp();
     updateInfo();
     draw();
   }
@@ -280,6 +414,29 @@ const CrateEscapeGame = (() => {
       ctx.fill();
       ctx.shadowBlur = 0;
     }
+    if (lampMark) {
+      const [x, y] = lampMark.crate;
+      const [dx, dy] = DIRS[lampMark.dir];
+      const px = ox + x * T, py = oy + y * T;
+      ctx.save();
+      ctx.translate(px + T / 2 + dx * T * 0.46, py + T / 2 + dy * T * 0.46);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillStyle = '#7ee0ff';
+      ctx.shadowColor = '#7ee0ff';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(T * 0.18, 0);
+      ctx.lineTo(-T * 0.12, T * 0.13);
+      ctx.lineTo(-T * 0.12, -T * 0.13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#7ee0ff';
+      ctx.font = '700 11px ui-sans-serif, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Wick', px + T / 2, py - 2);
+    }
   }
 
   function init() {
@@ -293,6 +450,15 @@ const CrateEscapeGame = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     best = Utils.highScore.load('crate-best');
+    lampLevel = loadLamp();
+    const lampSel = document.getElementById('crate-wick-level');
+    if (lampSel) {
+      lampSel.value = lampLevel;
+      if (!lampSel.dataset.bound) {
+        lampSel.dataset.bound = '1';
+        lampSel.addEventListener('change', () => setLamp(lampSel.value));
+      }
+    }
     try { bestMoves = JSON.parse(localStorage.getItem('crate-moves') || '{}') || {}; } catch { bestMoves = {}; }
     let startAt = best + 1;
     try { startAt = parseInt(localStorage.getItem('crate-level') || '0', 10) || best + 1; } catch {}
@@ -337,7 +503,7 @@ const CrateEscapeGame = (() => {
   }
 
   return {
-    init, start, destroy, prevLevel, nextLevel, restart, undoBtn,
-    rules: { flood, genLevel, tryPush, cratesHome },
+    init, start, destroy, prevLevel, nextLevel, restart, undoBtn, setLamp,
+    rules: { flood, genLevel, tryPush, cratesHome, lampHint, lampNote, lamp: LAMP },
   };
 })();

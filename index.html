@@ -616,14 +616,20 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">CRATE ESCAPE</div>
-        <div class="game-subtitle">Push every crate onto a lit pad to clear the level &middot; Arrows/WASD push &middot; Z undo &middot; R restart &middot; swipe on touch</div>
+        <div class="game-subtitle">Push every crate onto a lit pad. Wick points at one closer push, then waits. Arrows or swipe to push. Z undoes.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Level: <strong id="crate-level">1</strong></span>
         <span>Moves: <strong id="crate-moves-hud">0</strong></span>
         <span>Level best: <strong id="crate-par">&mdash;</strong></span>
         <span>Solved: <strong id="crate-solved">0</strong></span>
+        <select id="crate-wick-level" aria-label="Lamp difficulty">
+          <option value="quiet">Wick · Quiet</option>
+          <option value="fair" selected>Wick · Fair</option>
+          <option value="sharp">Wick · Sharp</option>
+        </select>
       </div>
+      <p id="crate-wick">Wick is watching.</p>
       <div class="canvas-wrapper">
         <canvas id="crate-canvas" class="game-canvas" role="img" aria-label="Crate Escape warehouse"></canvas>
         <div id="crate-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
