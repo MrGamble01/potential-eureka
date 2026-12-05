@@ -65,6 +65,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `pong-streak` | Pong++ |
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
+| `vector-spotter` | Vector Defense spotter difficulty (Quiet / Fair / Sharp). Waves cleared stay in `vector-best` |
 | `cascade-best` | Word Cascade |
 | `crate-best`, `crate-level`, `crate-moves` | Crate Escape (ladder progress, current level, per-level best moves) |
 | `arcade-daily-<game>-<date>` | Daily challenge bests (today's only — stale dates are swept on boot) |
