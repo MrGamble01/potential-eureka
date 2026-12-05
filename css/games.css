@@ -529,7 +529,10 @@ canvas.game-canvas {
      still has a board you can play, and keep the taps at 44px. */
   #view-crateescape .game-container,
   #view-gutterlight .game-container,
-  #view-tetris .game-container,
+  #view-tetris .game-container {
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+  }
   #view-breakout .game-container {
     height: calc(100dvh - 72px);
     max-height: calc(100dvh - 72px);
