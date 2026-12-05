@@ -530,7 +530,9 @@
         <button onclick="SnakeGame.togglePause()" title="Pause or resume (P)">Pause</button>
         <button id="snake-wrap-btn" onclick="SnakeGame.toggleWallWrap()">Wrap: OFF</button>
         <button id="snake-pace-btn" onclick="SnakeGame.cyclePace()" title="Base tick speed. Daily runs always play Classic so scores stay comparable.">Pace: CLASSIC</button>
+        <button type="button" id="snake-moth" class="companion-btn" onclick="SnakeGame.cycleMoth()" aria-label="Moth difficulty">Moth: Fair</button>
       </div>
+      <p id="snake-moth-line" class="companion-line" hidden></p>
       <div style="font-size:11px; color: var(--text-dim); margin-top:6px; text-align:center">
         Gold food = +50 pts &nbsp;·&nbsp; Spawns every 5 apples &nbsp;·&nbsp; Disappears in 5s
       </div>
