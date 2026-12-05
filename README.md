@@ -58,6 +58,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `snake-pace` | Snake pace setting (Chill/Classic/Blitz; daily runs always play Classic) |
 | `maze-best`, `maze-golds` | Gem Labyrinth (score best + lifetime par-beating gold medals) |
 | `mines-best-beginner` / `-intermediate` / `-expert`, `mines-diff` | Minefield |
+| `mines-dot` | Minefield spotter difficulty (Quiet / Fair / Sharp). Best times stay in `mines-best-*` |
 | `connect4-streak`, `c4-diff` | Drop Four |
 | `word5-streak` | Word Five |
 | `cycles-streak` | Light Cycles |

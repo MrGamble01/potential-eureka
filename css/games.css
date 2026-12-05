@@ -571,7 +571,8 @@ canvas.game-canvas {
   }
   /* Presets and the age key were leaving Conway a strip under 64px. */
   #view-life .game-subtitle,
-  #view-life .life-legend { display: none; }
+  #view-life .life-legend,
+  #mines-dot { display: none; }
   #view-life .life-presets {
     flex-wrap: nowrap;
     justify-content: flex-start;
@@ -621,6 +622,20 @@ canvas.game-canvas {
   }
 }
 
+
+#mines-dot {
+  margin: 4px 0 0;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #7ee0ff;
+  text-align: center;
+}
+#view-minesweeper .game-controls select {
+  min-height: 44px;
+  max-width: 100%;
+}
 
 /* Vector Defense turret picker (ARC-7) */
 .game-controls button.active {
