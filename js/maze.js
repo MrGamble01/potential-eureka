@@ -167,6 +167,14 @@ const MazeGame = (() => {
   function parFor(rowCount, colCount) { return Math.round((rowCount * colCount) / 20) + 3; }
   function parSecs() { return parFor(rows, cols); }
 
+  // A hidden tab delivers the whole absence as one frame. Billing it
+  // turned a locked phone into a blown par. A slow frame, up to a
+  // second, still counts. Same rule as Minefield's clock.
+  function clockGap(dt) {
+    if (!Number.isFinite(dt) || dt < 0 || dt > 1000) return 0;
+    return dt;
+  }
+
   function winLevel() {
     playing = false; won = true;
     const secs = elapsed / 1000;
@@ -344,7 +352,7 @@ const MazeGame = (() => {
       // while active, so leaving the view pauses the timer instead of
       // letting wall-clock run on in the background.
       if (!viewActive()) return;
-      if (playing && !solving) elapsed += dt;
+      if (playing && !solving) elapsed += clockGap(dt);
       if (bump > 0) bump -= 1;
       if (winFlash > 0) winFlash -= 1;
       for (let i = sparks.length - 1; i >= 0; i--) {
@@ -481,5 +489,5 @@ const MazeGame = (() => {
     if (typeof Daily !== 'undefined') Daily.disarm('maze');
   }
 
-  return { init, generate, newGame, solve, destroy, rules: { carve: carveMaze, parFor, cols: COLS, rows: ROWS } };
+  return { init, generate, newGame, solve, destroy, rules: { carve: carveMaze, parFor, cols: COLS, rows: ROWS, clockGap } };
 })();
