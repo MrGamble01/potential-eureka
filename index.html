@@ -1096,6 +1096,7 @@
         <button onclick="LifeGame.step()">Step</button>
         <button onclick="LifeGame.randomize()">Random</button>
         <button class="danger" onclick="LifeGame.clear()">Clear</button>
+        <button type="button" id="life-spark" class="companion-btn" onclick="LifeGame.cycleSpark()" aria-label="Spark difficulty">Spark: Normal</button>
         <select onchange="LifeGame.setSpeed(+this.value)" aria-label="Simulation speed">
           <option value="200">Slow</option>
           <option value="100" selected>Normal</option>
@@ -1107,6 +1108,7 @@
         <span>Generation: <strong id="life-gen">0</strong></span>
         <span>Population: <strong id="life-pop">0</strong></span>
       </div>
+      <p id="life-spark-line" class="companion-line" hidden></p>
       <div class="life-presets">
         <button onclick="LifeGame.loadPreset('glider')">Glider</button>
         <button onclick="LifeGame.loadPreset('blinker')">Blinker</button>
