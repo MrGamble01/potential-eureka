@@ -693,14 +693,20 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">MEMORY MATRIX</div>
-        <div class="game-subtitle">Watch the pattern &middot; play it back &middot; three misses end the run &middot; click the pads, or keys 1-9 in reading order</div>
+        <div class="game-subtitle">click the pads, or keys 1-9 in reading order. Lark marks the opening step, then you finish it. Three misses end the run.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Round: <strong id="mm-round">1</strong></span>
         <span>Pattern: <strong id="mm-len">0</strong> steps</span>
         <span>Lives: <strong id="mm-lives">&hearts;&hearts;&hearts;</strong></span>
         <span>Best: <strong id="mm-best">0</strong></span>
+        <select id="mm-lark-level" aria-label="Companion difficulty">
+          <option value="quiet">Lark · Quiet</option>
+          <option value="fair" selected>Lark · Fair</option>
+          <option value="sharp">Lark · Sharp</option>
+        </select>
       </div>
+      <p id="mm-lark">Lark is listening.</p>
       <div class="canvas-wrapper">
         <canvas id="mm-canvas" class="game-canvas" role="img" aria-label="Memory Matrix pad grid"></canvas>
         <div id="mm-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>

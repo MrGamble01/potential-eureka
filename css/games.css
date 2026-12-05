@@ -534,7 +534,13 @@ canvas.game-canvas {
     max-height: calc(100dvh - 72px);
   }
   #view-crateescape .game-subtitle,
-  #view-gutterlight .game-subtitle { display: none; }
+  #view-gutterlight .game-subtitle,
+  #view-memorymatrix .game-subtitle,
+  #mm-lark { display: none; }
+  #view-memorymatrix .game-container {
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+  }
   #view-crateescape .game-controls button,
   #view-gutterlight .game-controls button,
   #view-tetris .game-back-btn,
@@ -567,6 +573,20 @@ canvas.game-canvas {
   }
 }
 
+
+#mm-lark {
+  margin: 4px 0 0;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #7ee0ff;
+  text-align: center;
+}
+#view-memorymatrix .game-info select {
+  min-height: 44px;
+  max-width: 100%;
+}
 
 /* Vector Defense turret picker (ARC-7) */
 .game-controls button.active {
