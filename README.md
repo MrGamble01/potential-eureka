@@ -63,6 +63,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `cycles-streak` | Light Cycles |
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
+| `pong-mark` | Pong++ Mark (easy / normal / hard). The streak stays in `pong-streak`. |
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |
