@@ -35,7 +35,77 @@ const VectorDefenseGame = (() => {
   let cash, lives, wave, waveT, spawnQueue, spawnT, betweenWaves;
   let running, over, won, best, selectedKind, railBeams, paused;
   let selectedTower = null;   // P4: owned pad selected for upgrade/sell
+  let spotLevel = 'fair';
+  let spotCd = 1.2;
+  let mark = null;
+  let markLife = 0;
   const sfx = Utils.sfx;
+
+  // Quill marks the raider closest to the exit. The mark boosts the
+  // next turret hit and then drops. Quill never buys, sells, or fires.
+  const SPOTTER = {
+    quiet: { id: 'quiet', bonus: 0.15, cooldown: 8.5 },
+    fair: { id: 'fair', bonus: 0.35, cooldown: 5.5 },
+    sharp: { id: 'sharp', bonus: 0.55, cooldown: 3.8 },
+  };
+
+  function foremostIndex(list) {
+    let best = -1;
+    let bestD = -Infinity;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] && list[i].d > bestD) { bestD = list[i].d; best = i; }
+    }
+    return best;
+  }
+
+  function markedDamage(base, levelId, marked) {
+    if (!marked) return base;
+    const level = SPOTTER[levelId] || SPOTTER.fair;
+    return base * (1 + level.bonus);
+  }
+
+  function spotterCall(wave, between, marked) {
+    if (between) {
+      if ((wave + 1) % 3 === 0) return 'Quill: the next line bunches up. A rail across a bend pays.';
+      return 'Quill: pulse the bends. I will mark whoever leads.';
+    }
+    if (marked) return 'Quill: the leader is marked. Your turrets take the shot.';
+    return 'Quill: watching the path.';
+  }
+
+  function loadSpotter() {
+    try {
+      const saved = localStorage.getItem('vector-spotter');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setSpotter(levelId) {
+    if (!SPOTTER[levelId]) return;
+    spotLevel = levelId;
+    try { localStorage.setItem('vector-spotter', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('vd-spotter');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    updateInfo();
+    draw();
+  }
+
+  function tendSpotter(secs) {
+    if (mark && (markLife <= 0 || enemies.indexOf(mark) < 0)) {
+      mark = null;
+      markLife = 0;
+    }
+    if (mark) { markLife -= secs; return; }
+    if (betweenWaves || !enemies.length) return;
+    spotCd -= secs;
+    if (spotCd > 0) return;
+    const idx = foremostIndex(enemies);
+    if (idx < 0) return;
+    mark = enemies[idx];
+    markLife = 2.2;
+    spotCd = (SPOTTER[spotLevel] || SPOTTER.fair).cooldown;
+  }
 
   // Path bookkeeping: total length + point at distance d.
   const segLens = [];
@@ -71,6 +141,15 @@ const VectorDefenseGame = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     best = Utils.highScore.load('vector-best');
+    spotLevel = loadSpotter();
+    const spotSel = document.getElementById('vd-spotter');
+    if (spotSel) {
+      spotSel.value = spotLevel;
+      if (!spotSel.dataset.bound) {
+        spotSel.dataset.bound = '1';
+        spotSel.addEventListener('change', () => setSpotter(spotSel.value));
+      }
+    }
     reset(false);
     updateInfo();
 
@@ -162,6 +241,9 @@ const VectorDefenseGame = (() => {
     betweenWaves = true;
     over = false; won = false; paused = false;
     running = !!run;
+    mark = null;
+    markLife = 0;
+    spotCd = 0.8;
     const pauseBtn = document.getElementById('vd-pause-btn');
     if (pauseBtn) pauseBtn.textContent = 'Pause';
     selectKind('pulse');
@@ -239,6 +321,9 @@ const VectorDefenseGame = (() => {
     betweenWaves = false;
     spawnQueue = 5 + wave * 2;
     spawnT = 0;
+    mark = null;
+    markLife = 0;
+    spotCd = 0.6;
     sfx('start');
     updateInfo();
   }
@@ -286,7 +371,10 @@ const VectorDefenseGame = (() => {
       }
     }
 
-    // Towers fire
+    tendSpotter(secs);
+
+    // Towers fire. Quill's mark only changes the damage of a hit
+    // your own turret already landed.
     for (const t of towers) {
       t.cd -= secs;
       if (t.cd > 0) continue;
@@ -347,7 +435,9 @@ const VectorDefenseGame = (() => {
   }
 
   function hit(en, dmg, p) {
-    en.hp -= dmg;
+    const dealt = markedDamage(dmg, spotLevel, en === mark);
+    if (en === mark) { mark = null; markLife = 0; }
+    en.hp -= dealt;
     if (en.hp <= 0) {
       const idx = enemies.indexOf(en);
       if (idx >= 0) enemies.splice(idx, 1);
@@ -383,6 +473,8 @@ const VectorDefenseGame = (() => {
     set('vd-lives', lives);
     set('vd-wave', `${wave} / ${WAVES}`);
     set('vd-best', best);
+    const note = document.getElementById('vd-note');
+    if (note) note.textContent = spotterCall(wave, betweenWaves || !running, !!mark);
   }
 
   function draw() {
@@ -465,6 +557,34 @@ const VectorDefenseGame = (() => {
       ctx.globalAlpha = 1;
     }
 
+    if (running && !over) {
+      ctx.save();
+      ctx.translate(46, 44);
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -8); ctx.lineTo(7, 6); ctx.lineTo(-7, 6); ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#7ee0ff';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillText('Quill', 10, 4);
+      ctx.restore();
+      if (mark && enemies.indexOf(mark) >= 0) {
+        const p = pointAt(mark.d);
+        ctx.strokeStyle = 'rgba(126,224,255,0.85)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath();
+        ctx.moveTo(46, 44);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
     // Enemies — rotating wireframe polygons, HP as brightness
     for (const en of enemies) {
       const p = pointAt(en.d);
@@ -534,8 +654,9 @@ const VectorDefenseGame = (() => {
   return {
     init, start, destroy, togglePause,
     rules: {
-      tierDmg, tierRange, upgradeCost, sellValue, enemyStats, pointAt, boardPoint,
+      tierDmg, tierRange, upgradeCost, sellValue, enemyStats,       pointAt, boardPoint,
       pathLen, waves: WAVES, turrets: TURRETS,
+      foremostIndex, markedDamage, spotterCall,
     },
   };
 })();

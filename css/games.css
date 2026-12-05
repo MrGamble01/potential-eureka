@@ -622,6 +622,24 @@ canvas.game-canvas {
 }
 
 
+#view-vectordefense .companion-note {
+  margin: 0 auto 4px;
+  max-width: 40rem;
+  padding: 0 12px;
+  text-align: center;
+  color: #7ee0ff;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+#view-vectordefense .game-controls select {
+  min-height: 44px;
+}
+
+@media (max-height: 520px) {
+  #view-vectordefense .companion-note { display: none; }
+}
+
 /* Vector Defense turret picker (ARC-7) */
 .game-controls button.active {
   border-color: var(--primary, #6C63FF);
@@ -659,6 +677,12 @@ canvas.game-canvas {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+  /* The tap rule above sets display, which beats the hidden attribute.
+     Upgrade and Sell were showing on a phone before a turret was picked. */
+  .game-controls button[hidden],
+  .game-controls select[hidden] {
+    display: none !important;
   }
   #mines-face {
     min-width: 44px;
