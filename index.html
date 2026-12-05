@@ -1061,7 +1061,7 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">VECTOR STORM</div>
-        <div class="game-subtitle">Clear every rock &mdash; the big ones break into smaller ones &middot; Rotate &larr; &rarr; &middot; thrust &uarr; &middot; fire Space &middot; hyperspace H &middot; pause P &middot; buttons on touch</div>
+        <div class="game-subtitle">Clear every rock. Pike, on your wing, breaks pebbles that get close and leaves the big ones to you. Rotate, thrust, fire, hyperspace H, pause P.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Score: <strong id="asteroids-score">0</strong></span>
@@ -1069,6 +1069,7 @@
         <span>Wave: <strong id="asteroids-wave">1</strong></span>
         <span>Ships: <strong id="asteroids-lives">&#9650;&#9650;&#9650;</strong></span>
       </div>
+      <p id="asteroids-note" class="companion-note">Pike is on your wing.</p>
       <div class="canvas-wrapper">
         <canvas id="asteroids-canvas" class="game-canvas" role="img" aria-label="Vector Storm play field"></canvas>
         <div id="asteroids-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
@@ -1085,6 +1086,11 @@
       <div class="game-controls" style="margin-top:12px">
         <button class="primary" onclick="AsteroidsGame.start()">New Game</button>
         <button id="asteroids-pause-btn" onclick="AsteroidsGame.togglePause()">Pause</button>
+        <select id="asteroids-wing" aria-label="Wingman difficulty">
+          <option value="quiet">Pike · Quiet</option>
+          <option value="fair" selected>Pike · Fair</option>
+          <option value="sharp">Pike · Sharp</option>
+        </select>
       </div>
     </div>
   </section>
