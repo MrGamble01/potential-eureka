@@ -60,6 +60,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `mines-best-beginner` / `-intermediate` / `-expert`, `mines-diff` | Minefield |
 | `connect4-streak`, `c4-diff` | Drop Four |
 | `word5-streak` | Word Five |
+| `word5-rival` | Word Five rival difficulty (Quiet / Fair / Sharp). The win streak stays in `word5-streak` |
 | `cycles-streak` | Light Cycles |
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
