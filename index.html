@@ -1149,9 +1149,11 @@
       </div>
       <div class="game-controls" style="margin-top:12px">
         <button class="primary" type="button" onclick="InkflipGame.start()">New Game</button>
+        <button type="button" id="inkflip-sable" class="companion-btn" onclick="InkflipGame.cycleSable()" aria-label="Sable difficulty">Sable: Normal</button>
         <button type="button" id="inkflip-pause" onclick="InkflipGame.togglePause()">Pause</button>
         <button type="button" onclick="InkflipGame.restart()">Restart</button>
       </div>
+      <p id="inkflip-sable-line" class="companion-line" hidden></p>
     </div>
   </section>
 
