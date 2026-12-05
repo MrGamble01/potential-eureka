@@ -23,6 +23,14 @@ const LifeGame = (() => {
   let drawing = false;
   let paintValue = 1;    // cell value applied for the rest of the current drag
   let popHistory = [];   // recent population, for the sparkline
+  const SPARK_KEY = 'life-spark';
+  const SPARK_ORDER = ['easy', 'normal', 'hard'];
+  let sparkTier = 'normal';
+  let sparkMark = null;
+  try {
+    const saved = localStorage.getItem(SPARK_KEY);
+    if (SPARK_ORDER.includes(saved)) sparkTier = saved;
+  } catch {}
 
   // Age → colour ramp: newborns burn bright cyan-white; survivors cool
   // through green and blue; long-lived still-lifes settle into deep violet.
@@ -55,15 +63,17 @@ const LifeGame = (() => {
 
     canvas.addEventListener('mousedown', e => { drawing = true; startCell(e); });
     canvas.addEventListener('mousemove', e => { if (drawing) toggleCell(e); });
-    canvas.addEventListener('mouseup', () => drawing = false);
-    canvas.addEventListener('mouseleave', () => drawing = false);
+    canvas.addEventListener('mouseup', () => { drawing = false; refreshSpark(); draw(); });
+    canvas.addEventListener('mouseleave', () => { drawing = false; refreshSpark(); draw(); });
 
     // Touch support
     canvas.addEventListener('touchstart', e => { drawing = true; startCell(e.touches[0]); e.preventDefault(); });
     canvas.addEventListener('touchmove', e => { if (drawing) toggleCell(e.touches[0]); e.preventDefault(); }, { passive: false });
-    canvas.addEventListener('touchend', () => drawing = false);
-    canvas.addEventListener('touchcancel', () => drawing = false);
+    canvas.addEventListener('touchend', () => { drawing = false; refreshSpark(); draw(); });
+    canvas.addEventListener('touchcancel', () => { drawing = false; refreshSpark(); draw(); });
 
+    syncSparkBtn();
+    refreshSpark();
     draw();
     updateInfo();
   }
@@ -125,6 +135,7 @@ const LifeGame = (() => {
     [grid, nextGrid] = [nextGrid, grid];
     [age, nextAge] = [nextAge, age];
     generation++;
+    refreshSpark();
     draw();
     updateInfo();
     popHistory.push(population);
@@ -154,6 +165,76 @@ const LifeGame = (() => {
 
   function nextAgeOf(alive, wasAlive, prev) {
     return alive ? (wasAlive ? Math.min((prev || 0) + 1, 99) : 1) : 0;
+  }
+
+  // Spark only marks a dead cell that already touches the pattern. She
+  // scores the population one generation after that paint. Easy takes the
+  // quietest, hard the next liveliest, normal one in between. She never
+  // paints the cell. A single useful cell is the one she cannot leave.
+  function sparkPick(grid, tier) {
+    if (!grid || !grid.length || !grid[0]) return null;
+    const rows = grid.length;
+    const cols = grid[0].length;
+    const cands = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (grid[r][c]) continue;
+        const touch = neighborsOf(grid, r, c);
+        if (!touch) continue;
+        const copy = grid.map(row => row.slice());
+        copy[r][c] = 1;
+        let pop = 0;
+        for (let rr = 0; rr < rows; rr++) {
+          for (let cc = 0; cc < cols; cc++) {
+            if (willLive(copy[rr][cc] === 1, neighborsOf(copy, rr, cc))) pop++;
+          }
+        }
+        cands.push({ r, c, pop });
+      }
+    }
+    if (!cands.length) return null;
+    const ranked = cands.slice().sort((a, b) => b.pop - a.pop || a.r - b.r || a.c - b.c);
+    const best = ranked[0];
+    const worse = ranked.filter(o => o.pop < best.pop);
+    let pick = best;
+    if (worse.length) {
+      if (tier === 'easy') pick = worse[worse.length - 1];
+      else if (tier === 'hard') pick = worse[0];
+      else pick = worse[Math.floor((worse.length - 1) / 2)];
+    }
+    return { r: pick.r, c: pick.c, pop: pick.pop, bestPop: best.pop };
+  }
+
+  function sparkWords() {
+    if (!sparkMark) return 'Spark: nothing is touching yet.';
+    if (sparkTier === 'easy') return 'Spark: I mark a quiet cell.';
+    if (sparkTier === 'hard') return 'Spark: I leave the livelier cell.';
+    return 'Spark: I mark a cell in the middle.';
+  }
+
+  function syncSparkBtn() {
+    const btn = document.getElementById('life-spark');
+    if (!btn) return;
+    const label = sparkTier.charAt(0).toUpperCase() + sparkTier.slice(1);
+    btn.textContent = 'Spark: ' + label;
+  }
+
+  function refreshSpark() {
+    sparkMark = grid ? sparkPick(grid, sparkTier) : null;
+    const line = document.getElementById('life-spark-line');
+    if (line) {
+      const text = sparkWords();
+      if (line.textContent !== text) line.textContent = text;
+      line.hidden = !text;
+    }
+  }
+
+  function cycleSpark() {
+    sparkTier = SPARK_ORDER[(SPARK_ORDER.indexOf(sparkTier) + 1) % SPARK_ORDER.length];
+    try { localStorage.setItem(SPARK_KEY, sparkTier); } catch {}
+    syncSparkBtn();
+    refreshSpark();
+    draw();
   }
 
   function countNeighbors(r, c) {
@@ -209,6 +290,7 @@ const LifeGame = (() => {
     grid = makeGrid();
     generation = 0;
     syncAge();
+    refreshSpark();
     draw();
     updateInfo();
   }
@@ -222,6 +304,7 @@ const LifeGame = (() => {
       }
     }
     syncAge();
+    refreshSpark();
     draw();
     updateInfo();
   }
@@ -290,6 +373,7 @@ const LifeGame = (() => {
     });
 
     syncAge();
+    refreshSpark();
     draw();
     updateInfo();
   }
@@ -325,6 +409,12 @@ const LifeGame = (() => {
       }
     }
     ctx.shadowBlur = 0;
+
+    if (sparkMark && grid[sparkMark.r] && !grid[sparkMark.r][sparkMark.c]) {
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sparkMark.c * CELL + 1, sparkMark.r * CELL + 1, CELL - 2, CELL - 2);
+    }
 
     drawSparkline();
 
@@ -383,7 +473,7 @@ const LifeGame = (() => {
   }
 
   return {
-    init, step, togglePlay, clear, randomize, loadPreset, setSpeed, destroy,
-    rules: { neighborsOf, willLive, nextAgeOf, paceMs },
+    init, step, togglePlay, clear, randomize, loadPreset, setSpeed, destroy, cycleSpark,
+    rules: { neighborsOf, willLive, nextAgeOf, paceMs, sparkPick },
   };
 })();

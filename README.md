@@ -63,6 +63,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `cycles-streak` | Light Cycles |
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
+| `life-spark` | Game of Life Spark (easy / normal / hard). She only marks a dead cell. |
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |
