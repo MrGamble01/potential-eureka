@@ -64,6 +64,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
 | `stacker-best` | Stacker |
+| `stacker-rig` | Stacker's rival Rig (quiet / fair / sharp). Height and best stay in the run and `stacker-best`. |
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |
 | `crate-best`, `crate-level`, `crate-moves` | Crate Escape (ladder progress, current level, per-level best moves) |
