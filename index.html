@@ -1059,13 +1059,18 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">MINEFIELD</div>
-        <div class="game-subtitle">Reveal every safe square without setting off a mine &middot; Click reveal &middot; right-click / long-press flags &middot; click a number to chord &middot; first click is always safe</div>
+        <div class="game-subtitle">Reveal every safe square without setting off a mine. Click to reveal, right-click or long-press to flag. The first click is always safe. Dot rings one sure square, then waits.</div>
       </div>
       <div class="game-controls" style="flex-wrap:wrap">
         <button class="mines-diff-btn" data-diff="beginner" onclick="MinesweeperGame.setDifficulty('beginner')">Beginner</button>
         <button class="mines-diff-btn" data-diff="intermediate" onclick="MinesweeperGame.setDifficulty('intermediate')">Intermediate</button>
         <button class="mines-diff-btn" data-diff="expert" onclick="MinesweeperGame.setDifficulty('expert')">Expert</button>
         <button id="mines-flag-btn" onclick="MinesweeperGame.toggleFlagMode()">🚩 Flag mode: OFF</button>
+        <select id="mines-dot-level" aria-label="Spotter difficulty">
+          <option value="quiet">Dot · Quiet</option>
+          <option value="fair" selected>Dot · Fair</option>
+          <option value="sharp">Dot · Sharp</option>
+        </select>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>💣 <strong id="mines-count">0</strong></span>
@@ -1074,6 +1079,7 @@
         <span>Best: <strong id="mines-best">—</strong></span>
         <span id="mines-status" style="color:#F7C948"></span>
       </div>
+      <p id="mines-dot">Dot is listening.</p>
       <div class="canvas-wrapper" style="overflow:auto;max-width:100%">
         <canvas id="mines-canvas" class="game-canvas" role="img" aria-label="Minefield board — reveal cells, flag mines"></canvas>
       </div>
