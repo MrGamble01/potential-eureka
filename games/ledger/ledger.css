@@ -87,6 +87,25 @@ main {
   background: #2a2118;
   border: 1px solid var(--line);
 }
+.counsel-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #7ee0ff;
+  font-weight: 700;
+}
+.counsel {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #7ee0ff;
+  color: #7ee0ff;
+  background: #121820;
+}
+@media (max-height: 520px) {
+  .lede { display: none; }
+  #log { max-height: 96px; }
+}
 .heat.hot #heat-fill { background: #ffb020; }
 .heat.hot strong { color: var(--heat); }
 .chain {
