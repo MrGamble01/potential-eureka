@@ -62,6 +62,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `word5-streak` | Word Five |
 | `cycles-streak` | Light Cycles |
 | `matrix-best` | Memory Matrix |
+| `matrix-lark` | Memory Matrix companion difficulty (Quiet / Fair / Sharp). Best round stays in `matrix-best` |
 | `pong-streak` | Pong++ |
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
