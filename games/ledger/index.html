@@ -14,6 +14,13 @@
     <a class="back" href="/">Arcade</a>
     <div class="mark">The Ledger<small id="boss">The Founder</small></div>
     <div class="tools">
+      <label class="counsel-pick" for="counsel-tier">Ivo
+        <select id="counsel-tier" aria-label="Ivo on the book. Quiet, Fair, or Sharp.">
+          <option value="quiet">Quiet</option>
+          <option value="fair" selected>Fair</option>
+          <option value="sharp">Sharp</option>
+        </select>
+      </label>
       <button type="button" id="pause">Pause</button>
       <button type="button" id="laylow">Lay low</button>
       <button type="button" id="restart">Restart</button>
@@ -30,6 +37,7 @@
     </section>
     <p class="lede">Crates move yard, dock, then corner. Staff both legs or the chain sits. Heat brings the authorities. When the chair falls, an heir takes the book and the city keeps moving.</p>
     <p id="now" class="now"></p>
+    <p id="counsel" class="counsel" hidden></p>
     <p id="now-live" class="sr-only" role="status"></p>
     <section class="chain" aria-label="Route">
       <article class="node"><h2>Yard</h2><strong id="yard">0</strong><span>crates</span></article>

@@ -1,4 +1,7 @@
+import { counselLine } from './counsel.js';
+
 const SAVE_KEY = 'ledger-v1';
+const COUNSEL_KEY = 'ledger-counsel';
 const TICK_MS = 400;
 const HEAT_MAX = 100;
 const SALE = 20;
@@ -261,6 +264,26 @@ function paint(forceCrew) {
     }).join('');
   }
   $('log').innerHTML = state.log.map((line) => '<li>' + line + '</li>').join('');
+  paintCounsel();
+}
+
+function readCounsel() {
+  try {
+    const v = localStorage.getItem(COUNSEL_KEY);
+    if (v === 'quiet' || v === 'fair' || v === 'sharp') return v;
+  } catch (e) { /* fair is the default */ }
+  return 'fair';
+}
+
+function paintCounsel() {
+  const tier = readCounsel();
+  const sel = $('counsel-tier');
+  if (sel && sel.value !== tier) sel.value = tier;
+  const line = counselLine(state, tier);
+  const node = $('counsel');
+  if (!node) return;
+  node.hidden = !line;
+  node.textContent = line;
 }
 
 function fillSelect(el, leg) {
@@ -271,6 +294,13 @@ function fillSelect(el, leg) {
   el.innerHTML = options.join('');
 }
 
+$('counsel-tier').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (v === 'quiet' || v === 'fair' || v === 'sharp') {
+    try { localStorage.setItem(COUNSEL_KEY, v); } catch (err) { /* the line still follows the control */ }
+  }
+  paint();
+});
 $('haul').addEventListener('change', (e) => staff('haul', e.target.value));
 $('drop').addEventListener('change', (e) => staff('drop', e.target.value));
 $('pause').addEventListener('click', togglePause);
