@@ -28,6 +28,13 @@ const BreakoutGame = (() => {
   let stickyLeft = 0;                 // sticky-paddle catches remaining
   let slowUntil, wideUntil;
   let pointerX = null;
+  let lensLevel = 'fair';
+  // Lens marks the brick the ball is flying toward. They never hit it.
+  const LENS = {
+    quiet: { id: 'quiet', reach: 150 },
+    fair: { id: 'fair', reach: 320 },
+    sharp: { id: 'sharp', reach: 900 },
+  };
 
   const loop = Utils.gameLoop(dt => {
     if (running && !gameOver && !paused) update(dt);
@@ -45,6 +52,15 @@ const BreakoutGame = (() => {
     ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     high = Utils.highScore.load('breakout-high');
+    lensLevel = loadLens();
+    const lensSel = document.getElementById('breakout-lens-level');
+    if (lensSel) {
+      lensSel.value = lensLevel;
+      if (!lensSel.dataset.bound) {
+        lensSel.dataset.bound = '1';
+        lensSel.addEventListener('change', () => setLens(lensSel.value));
+      }
+    }
     resetGame(false);
 
     canvas.addEventListener('mousemove', e => { const x = relX(e.clientX); if (x != null) pointerX = x; });
@@ -167,6 +183,68 @@ const BreakoutGame = (() => {
       vx: vx,
       vy: -vy,
     };
+  }
+
+  function lensBrick(x, y, vx, vy, list, reach, fieldW, fieldH) {
+    const speed = Math.hypot(vx, vy);
+    if (speed < 0.01 || !list) return -1;
+    const w = fieldW || WIDTH;
+    const h = fieldH || HEIGHT;
+    let px = x, py = y;
+    let dx = vx / speed, dy = vy / speed;
+    const limit = reach == null ? 900 : reach;
+    for (let dist = 4; dist <= limit; dist += 4) {
+      px += dx * 4;
+      py += dy * 4;
+      if (px < 0) { px = -px; dx = Math.abs(dx); }
+      if (px > w) { px = w - (px - w); dx = -Math.abs(dx); }
+      if (py < 0) { py = -py; dy = Math.abs(dy); }
+      if (py > h) return -1;
+      for (let i = 0; i < list.length; i++) {
+        const brick = list[i];
+        if (!brick || brick.hp <= 0) continue;
+        const bw = brick.w || BRICK_W, bh = brick.h || BRICK_H;
+        if (px >= brick.x && px <= brick.x + bw && py >= brick.y && py <= brick.y + bh) return i;
+      }
+    }
+    return -1;
+  }
+
+  function lensNote(mark, flying) {
+    if (!flying) return 'Lens is watching.';
+    if (mark < 0) return 'Lens sees open sky.';
+    return 'Lens: that brick.';
+  }
+
+  function currentLens() {
+    if (!launched || !balls.length || paused || gameOver) return -1;
+    const ball = balls[0];
+    const reach = (LENS[lensLevel] || LENS.fair).reach;
+    return lensBrick(ball.x, ball.y, ball.vx, ball.vy, bricks, reach);
+  }
+
+  function paintLens() {
+    const el = document.getElementById('breakout-lens');
+    if (!el) return;
+    const mark = currentLens();
+    el.textContent = lensNote(mark, launched && running && !gameOver);
+  }
+
+  function loadLens() {
+    try {
+      const saved = localStorage.getItem('breakout-lens');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setLens(levelId) {
+    if (!LENS[levelId]) return;
+    lensLevel = levelId;
+    try { localStorage.setItem('breakout-lens', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('breakout-lens-level');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    paintLens();
   }
 
   function resetBall() {
@@ -441,6 +519,21 @@ const BreakoutGame = (() => {
         ctx.fillRect(br.x + 3, br.y + 3, 4, 4);
       }
     }
+    const lensAt = currentLens();
+    if (lensAt >= 0 && bricks[lensAt]) {
+      const br = bricks[lensAt];
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = '#7ee0ff';
+      ctx.shadowBlur = 8;
+      ctx.strokeRect(br.x - 2, br.y - 2, BRICK_W + 4, BRICK_H + 4);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#7ee0ff';
+      ctx.font = '700 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Lens', br.x + BRICK_W / 2, br.y - 3);
+    }
+    paintLens();
 
     // particles
     for (const s of particles) {
@@ -572,6 +665,10 @@ const BreakoutGame = (() => {
 
   return {
     init, start, destroy, togglePause,
-    rules: { serveSpeed, paddleAim, reflectBrick, pointerXFrom, settlePaddle, ballR: BALL_R, brickW: BRICK_W, brickH: BRICK_H, speedMax: BALL_SPEED_MAX },
+    rules: {
+      serveSpeed, paddleAim, reflectBrick, pointerXFrom, settlePaddle,
+      ballR: BALL_R, brickW: BRICK_W, brickH: BRICK_H, speedMax: BALL_SPEED_MAX,
+      lensBrick, lensNote, lens: LENS,
+    },
   };
 })();
