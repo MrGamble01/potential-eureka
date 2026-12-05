@@ -10,9 +10,16 @@ const InkflipGame = (() => {
   const DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
   const ME = 1;
   const THEM = 2;
+  const SABLE_KEY = 'inkflip-house';
+  const SABLE_ORDER = ['easy', 'normal', 'hard'];
+  let sableTier = 'normal';
+  try {
+    const saved = localStorage.getItem(SABLE_KEY);
+    if (SABLE_ORDER.includes(saved)) sableTier = saved;
+  } catch {}
 
   let canvas, ctx, loop;
-  let board, cursor, turn, paused, over, thinking, best, mine, theirs;
+  let board, cursor, turn, paused, over, thinking, best, mine, theirs, preview;
   let flips = [];
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -26,6 +33,7 @@ const InkflipGame = (() => {
     canvas.style.maxWidth = SIZE + 'px';
     ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    syncSableBtn();
     best = Utils.highScore.load('inkflip-best');
     reset(false);
     updateInfo();
@@ -52,6 +60,7 @@ const InkflipGame = (() => {
     paused = false;
     over = false;
     thinking = 0;
+    preview = null;
     flips = [];
     syncPause();
     tally();
@@ -151,21 +160,68 @@ const InkflipGame = (() => {
     afterMove(ME);
   }
 
+  function houseScore(move) {
+    let s = move.n;
+    const corner = (move.r === 0 || move.r === N - 1) && (move.c === 0 || move.c === N - 1);
+    const beside = (move.r <= 1 || move.r >= N - 2) && (move.c <= 1 || move.c >= N - 2);
+    if (corner) s += 40;
+    else if (beside) s -= 12;
+    return s;
+  }
+
+  // Sable only plays a square that flips something. When a richer flip is
+  // legal she leaves it: easy takes the thinnest, hard the next best, and
+  // normal one in between. A single legal square is the one she cannot leave.
+  function housePick(moves, tier) {
+    const open = (moves || []).filter(m => m && m.n > 0);
+    if (!open.length) return null;
+    const ranked = open.slice().sort((a, b) => houseScore(b) - houseScore(a) || a.r - b.r || a.c - b.c);
+    const best = ranked[0];
+    const bestScore = houseScore(best);
+    const worse = ranked.filter(m => houseScore(m) < bestScore);
+    let pick = best;
+    if (worse.length) {
+      if (tier === 'easy') pick = worse[worse.length - 1];
+      else if (tier === 'hard') pick = worse[0];
+      else pick = worse[Math.floor((worse.length - 1) / 2)];
+    }
+    return { r: pick.r, c: pick.c, n: pick.n, cells: pick.cells, score: houseScore(pick), bestScore };
+  }
+
+  function sableWords() {
+    if (over) return '';
+    if (sableTier === 'easy') return 'Sable: I take the thin flip.';
+    if (sableTier === 'hard') return 'Sable: I leave the richer square.';
+    return 'Sable: I play a quieter square.';
+  }
+
+  function syncSableBtn() {
+    const btn = document.getElementById('inkflip-sable');
+    if (!btn) return;
+    const label = sableTier.charAt(0).toUpperCase() + sableTier.slice(1);
+    btn.textContent = 'Sable: ' + label;
+  }
+
+  function cycleSable() {
+    sableTier = SABLE_ORDER[(SABLE_ORDER.indexOf(sableTier) + 1) % SABLE_ORDER.length];
+    try { localStorage.setItem(SABLE_KEY, sableTier); } catch {}
+    syncSableBtn();
+    if (turn === THEM) preview = housePick(legal(THEM), sableTier);
+    draw();
+  }
+
+  function aimHouse() {
+    preview = housePick(legal(THEM), sableTier);
+  }
+
   function houseMove() {
     const moves = legal(THEM);
-    if (!moves.length) { passOrEnd(); return; }
-    let bestMove = moves[0];
-    let score = -999;
-    for (const move of moves) {
-      let s = move.n;
-      const corner = (move.r === 0 || move.r === 7) && (move.c === 0 || move.c === 7);
-      const beside = (move.r <= 1 || move.r >= 6) && (move.c <= 1 || move.c >= 6);
-      if (corner) s += 40;
-      else if (beside) s -= 12;
-      if (s > score) { score = s; bestMove = move; }
-    }
-    board[bestMove.r][bestMove.c] = THEM;
-    beginFlip(bestMove.cells, ME);
+    if (!moves.length) { preview = null; passOrEnd(); return; }
+    const marked = preview && moves.find(m => m.r === preview.r && m.c === preview.c);
+    const pick = marked || housePick(moves, sableTier);
+    preview = null;
+    board[pick.r][pick.c] = THEM;
+    beginFlip(pick.cells, ME);
     Utils.sfx('bounce');
     afterMove(THEM);
   }
@@ -182,10 +238,10 @@ const InkflipGame = (() => {
     const next = who === ME ? THEM : ME;
     if (legal(next).length) {
       turn = next;
-      if (next === THEM && !flips.length) thinking = 18;
+      if (next === THEM && !flips.length) { thinking = 18; aimHouse(); }
     } else if (legal(who).length) {
       turn = who;
-      if (who === THEM && !flips.length) thinking = 18;
+      if (who === THEM && !flips.length) { thinking = 18; aimHouse(); }
     } else finish();
     updateInfo();
     draw();
@@ -233,7 +289,7 @@ const InkflipGame = (() => {
       }
       if (!live) {
         flips = [];
-        if (turn === THEM && !over && !paused) thinking = 14;
+        if (turn === THEM && !over && !paused) { thinking = 14; aimHouse(); }
         updateInfo();
       }
       draw();
@@ -297,6 +353,17 @@ const InkflipGame = (() => {
       ctx.lineWidth = 3;
       ctx.strokeRect(cursor.c * CELL + 4, cursor.r * CELL + 4, CELL - 8, CELL - 8);
     }
+    if (!over && preview && turn === THEM) {
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(preview.c * CELL + 4, preview.r * CELL + 4, CELL - 8, CELL - 8);
+    }
+    const sableLine = document.getElementById('inkflip-sable-line');
+    if (sableLine) {
+      const text = sableWords();
+      if (sableLine.textContent !== text) sableLine.textContent = text;
+      sableLine.hidden = !text;
+    }
     if (paused) {
       ctx.fillStyle = 'rgba(7,8,13,0.55)';
       ctx.fillRect(0, 0, SIZE, SIZE);
@@ -320,7 +387,7 @@ const InkflipGame = (() => {
   }
 
   return {
-    init, start, resume, destroy, togglePause, restart,
-    rules: { empty: emptyBoard, captured, me: ME, them: THEM, size: N },
+    init, start, resume, destroy, togglePause, restart, cycleSable,
+    rules: { empty: emptyBoard, captured, me: ME, them: THEM, size: N, housePick, houseScore },
   };
 })();

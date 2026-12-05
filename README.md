@@ -63,6 +63,8 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `cycles-streak` | Light Cycles |
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
+| `inkflip-best` | Inkflip |
+| `inkflip-house` | Inkflip Sable (easy / normal / hard). The best finish stays in `inkflip-best`. |
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |
