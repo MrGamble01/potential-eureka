@@ -1152,14 +1152,16 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">GUTTERLIGHT</div>
-        <div class="game-subtitle">Nine holes of table golf. Drag from the ball to putt, or aim with the arrows and putt with Space. P pauses. R restarts the hole.</div>
+        <div class="game-subtitle">Nine holes of table golf. Nix reads a line and never putts. Vesper plays a card beside you. Drag from the ball, or aim with the arrows and putt with Space.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Hole: <strong id="gutter-hole">1</strong></span>
         <span>Strokes: <strong id="gutter-strokes">0</strong></span>
         <span>Round: <strong id="gutter-total">0</strong></span>
+        <span>Vesper: <strong id="gutter-vesper">0</strong></span>
         <span>Best: <strong id="gutter-best">—</strong></span>
       </div>
+      <p id="gutter-note" class="companion-note">Nix is reading the green.</p>
       <div class="canvas-wrapper">
         <canvas id="gutter-canvas" class="game-canvas" role="img" aria-label="Gutterlight green"></canvas>
         <div id="gutter-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
@@ -1168,6 +1170,11 @@
         <button class="primary" type="button" onclick="GutterlightGame.start()">New Round</button>
         <button type="button" id="gutter-pause" onclick="GutterlightGame.togglePause()">Pause</button>
         <button type="button" onclick="GutterlightGame.restart()">Restart hole</button>
+        <select id="gutter-caddy" aria-label="Caddy and rival difficulty">
+          <option value="quiet">Nix · Quiet</option>
+          <option value="fair" selected>Nix · Fair</option>
+          <option value="sharp">Nix · Sharp</option>
+        </select>
       </div>
     </div>
   </section>

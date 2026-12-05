@@ -21,6 +21,135 @@ const GutterlightGame = (() => {
   let hole, ball, angle, power, strokes, total, best, moving, paused, over, pulse;
   let drag = null;
   let dailyRun = false;
+  let caddyLevel = 'fair';
+  let vesperSum = 0;
+  let duel = '';
+
+  const CADDY = {
+    quiet: { id: 'quiet', spread: 0.42, powerSlop: 0.22 },
+    fair: { id: 'fair', spread: 0.14, powerSlop: 0.08 },
+    sharp: { id: 'sharp', spread: 0.04, powerSlop: 0.03 },
+  };
+  // Vesper plays a card, not your ball. Quiet is loose, sharp is hot.
+  const PAR = [2, 3, 4, 3, 4, 3, 3, 4, 4];
+
+  function normAngle(d) {
+    let n = d;
+    while (n > Math.PI) n -= Math.PI * 2;
+    while (n < -Math.PI) n += Math.PI * 2;
+    return n;
+  }
+
+  function pointInRect(x, y, rect) {
+    return x >= rect[0] && x <= rect[0] + rect[2] && y >= rect[1] && y <= rect[1] + rect[3];
+  }
+
+  function hazardsOf(layout) {
+    return (layout.walls || []).concat(layout.water || []);
+  }
+
+  function segmentHits(x0, y0, x1, y1, rects) {
+    const steps = 28;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const x = x0 + (x1 - x0) * t;
+      const y = y0 + (y1 - y0) * t;
+      for (let r = 0; r < rects.length; r++) {
+        if (pointInRect(x, y, rects[r])) return true;
+      }
+    }
+    return false;
+  }
+
+  // A clear lane bends around the first wall or pond. Nix never putts.
+  function laneAim(layout, ball) {
+    const cup = layout.cup;
+    const direct = Math.atan2(cup[1] - ball.y, cup[0] - ball.x);
+    const hazards = hazardsOf(layout);
+    if (!segmentHits(ball.x, ball.y, cup[0], cup[1], hazards)) {
+      return { angle: direct, blocked: false };
+    }
+    const dx = cup[0] - ball.x;
+    const dy = cup[1] - ball.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const px = -dy / len;
+    const py = dx / len;
+    let best = null;
+    for (let s = 0; s < 2; s++) {
+      const side = s === 0 ? 1 : -1;
+      for (let mag = 36; mag <= 240; mag += 18) {
+        for (let a = 0; a < 3; a++) {
+          const along = 0.35 + a * 0.2;
+          const wx = ball.x + dx * along + px * side * mag;
+          const wy = ball.y + dy * along + py * side * mag;
+          if (wx < 28 || wy < 28 || wx > W - 28 || wy > H - 28) continue;
+          if (hazards.some((rect) => pointInRect(wx, wy, rect))) continue;
+          if (segmentHits(ball.x, ball.y, wx, wy, hazards)) continue;
+          if (segmentHits(wx, wy, cup[0], cup[1], hazards)) continue;
+          const angle = Math.atan2(wy - ball.y, wx - ball.x);
+          const bend = Math.abs(normAngle(angle - direct));
+          if (!best || bend < best.bend) best = { angle, bend };
+        }
+      }
+    }
+    if (best) return { angle: best.angle, blocked: true };
+    return { angle: direct, blocked: true };
+  }
+
+  function caddyRead(layout, ball, levelId, holeIndex) {
+    const level = CADDY[levelId] || CADDY.fair;
+    const lane = laneAim(layout, ball);
+    const sign = ((Math.round(ball.x) + holeIndex) % 2 === 0) ? 1 : -1;
+    const angle = lane.angle + sign * level.spread;
+    const dist = Math.hypot(layout.cup[0] - ball.x, layout.cup[1] - ball.y);
+    let power = Math.max(0.22, Math.min(0.9, dist / 480));
+    power = Math.max(0.15, Math.min(1, power + ((holeIndex % 3) - 1) * level.powerSlop));
+    const water = layout.water || [];
+    const wet = water.length && segmentHits(ball.x, ball.y, layout.cup[0], layout.cup[1], water);
+    let call = 'Nix: the cup is open. A steady putt.';
+    if (wet) call = 'Nix: water sits on the straight line. Bend around it.';
+    else if (lane.blocked) call = 'Nix: the straight line is taken. Bend past it.';
+    if (level.id === 'quiet') {
+      call = lane.blocked || wet ? 'Nix: not straight. Somewhere off that line.' : 'Nix: toward the cup, more or less.';
+    }
+    return { angle, power, call, blocked: lane.blocked };
+  }
+
+  function caddyNote(layout, ball, aim, read) {
+    if (Math.abs(normAngle(aim - read.angle)) < 0.12) return 'Nix: that is the line.';
+    const reach = 280;
+    const x1 = ball.x + Math.cos(aim) * reach;
+    const y1 = ball.y + Math.sin(aim) * reach;
+    if ((layout.water || []).length && segmentHits(ball.x, ball.y, x1, y1, layout.water)) {
+      return 'Nix: that aim finds the water.';
+    }
+    return read.call;
+  }
+
+  function vesperHole(levelId, holeIndex) {
+    const par = PAR[holeIndex] == null ? 4 : PAR[holeIndex];
+    if (levelId === 'quiet') return par + 2;
+    if (levelId === 'sharp') return Math.max(2, par - 1);
+    return par;
+  }
+
+  function loadCaddy() {
+    try {
+      const saved = localStorage.getItem('gutter-caddy');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setCaddy(levelId) {
+    if (!CADDY[levelId]) return;
+    caddyLevel = levelId;
+    try { localStorage.setItem('gutter-caddy', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('gutter-caddy');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    updateInfo();
+    draw();
+  }
 
   function init() {
     canvas = document.getElementById('gutter-canvas');
@@ -33,6 +162,15 @@ const GutterlightGame = (() => {
     ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     best = Utils.highScore.load('gutter-best');
+    caddyLevel = loadCaddy();
+    const sel = document.getElementById('gutter-caddy');
+    if (sel) {
+      sel.value = caddyLevel;
+      if (!sel.dataset.bound) {
+        sel.dataset.bound = '1';
+        sel.addEventListener('change', () => setCaddy(sel.value));
+      }
+    }
     resetRound(false);
     updateInfo();
     canvas.addEventListener('pointerdown', onDown);
@@ -49,6 +187,8 @@ const GutterlightGame = (() => {
   function resetRound(run) {
     hole = 0;
     total = 0;
+    vesperSum = 0;
+    duel = '';
     paused = false;
     over = false;
     pulse = 0;
@@ -84,6 +224,7 @@ const GutterlightGame = (() => {
   function restart() {
     if (over) { start(); return; }
     total = Math.max(0, total - strokes);
+    duel = '';
     layBall();
     paused = false;
     syncPause();
@@ -113,6 +254,7 @@ const GutterlightGame = (() => {
     else if (e.key === 'ArrowUp') { power = Math.min(1, power + 0.06); e.preventDefault(); }
     else if (e.key === 'ArrowDown') { power = Math.max(0.15, power - 0.06); e.preventDefault(); }
     else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); putt(angle, power); }
+    updateInfo();
     draw();
   }
 
@@ -149,6 +291,7 @@ const GutterlightGame = (() => {
     if (len < 8) return;
     angle = Math.atan2(dy, dx);
     power = Math.max(0.15, Math.min(1, len / 160));
+    updateInfo();
     draw();
   }
 
@@ -183,6 +326,7 @@ const GutterlightGame = (() => {
     ball.vx = vel.vx;
     ball.vy = vel.vy;
     moving = true;
+    duel = '';
     strokes += 1;
     total += 1;
     Utils.sfx('lock');
@@ -246,6 +390,14 @@ const GutterlightGame = (() => {
   }
 
   function sink(mercy) {
+    const theirs = vesperHole(caddyLevel, hole);
+    const mine = strokes;
+    vesperSum += theirs;
+    duel = mine < theirs
+      ? 'You took the hole, ' + mine + ' to Vesper\'s ' + theirs + '.'
+      : mine > theirs
+        ? 'Vesper took the hole, ' + theirs + ' to your ' + mine + '.'
+        : 'The hole was halved at ' + mine + '.';
     moving = false;
     ball.vx = 0;
     ball.vy = 0;
@@ -265,7 +417,11 @@ const GutterlightGame = (() => {
     if (!best || total < best) best = total;
     try { localStorage.setItem('gutter-best', String(best)); } catch {}
     Utils.sfx('reveal');
-    const lines = ['Round in ' + total + ' strokes', best ? 'Best round: ' + best : ''];
+    const lines = [
+      'Round in ' + total + ' strokes',
+      'Vesper\'s card: ' + vesperSum,
+      best ? 'Best round: ' + best : '',
+    ];
     if (dailyRun && typeof Daily !== 'undefined') lines.push(Daily.result('gutterlight', total, 'min'));
     Utils.showGameOver('gutter-overlay', {
       lines,
@@ -280,6 +436,14 @@ const GutterlightGame = (() => {
     set('gutter-strokes', String(strokes));
     set('gutter-total', String(total));
     set('gutter-best', best ? String(best) : '—');
+    set('gutter-vesper', String(vesperSum));
+    const note = document.getElementById('gutter-note');
+    if (note) {
+      if (over) note.textContent = 'Vesper carded ' + vesperSum + '. Nix is packing the bag.';
+      else if (duel) note.textContent = duel;
+      else if (moving) note.textContent = 'Nix is watching the ball.';
+      else note.textContent = caddyNote(course(), ball, angle, caddyRead(course(), ball, caddyLevel, hole));
+    }
   }
 
   function draw() {
@@ -310,6 +474,35 @@ const GutterlightGame = (() => {
     ctx.lineWidth = 2;
     ctx.stroke();
     if (!moving && !over) {
+      const read = caddyRead(layout, ball, caddyLevel, hole);
+      ctx.save();
+      ctx.translate(ball.x, ball.y);
+      ctx.rotate(read.angle);
+      ctx.strokeStyle = 'rgba(126,224,255,0.9)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([2, 7]);
+      ctx.beginPath();
+      ctx.moveTo(18, 0);
+      ctx.lineTo(34 + read.power * 78, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      const ox = Math.cos(read.angle + Math.PI / 2) * 18;
+      const oy = Math.sin(read.angle + Math.PI / 2) * 18;
+      ctx.save();
+      ctx.translate(ball.x + ox, ball.y + oy);
+      ctx.fillStyle = '#7ee0ff';
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(-5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#7ee0ff';
+      ctx.font = '600 11px Outfit, Inter, sans-serif';
+      ctx.fillText('Nix', 8, 4);
+      ctx.restore();
       ctx.save();
       ctx.translate(ball.x, ball.y);
       ctx.rotate(angle);
@@ -361,5 +554,8 @@ const GutterlightGame = (() => {
     draw();
   }
 
-  return { init, start, resume, destroy, togglePause, restart, rules: { puttVelocity, bounceBall, boardPoint } };
+  return {
+    init, start, resume, destroy, togglePause, restart, setCaddy,
+    rules: { puttVelocity, bounceBall, boardPoint, caddyRead, caddyNote, laneAim, vesperHole, par: PAR },
+  };
 })();
