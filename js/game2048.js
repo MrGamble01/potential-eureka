@@ -23,6 +23,18 @@ const Game2048 = (() => {
   let queuedDir = null;    // input buffered while the slide animation runs
   let winBannerUntil = 0;  // one-time "you made 2048" banner deadline
   let undoState = null;    // P5: pre-move snapshot, one step deep
+  let plyLevel = 'fair';
+  let plyDry = 0;
+  let plyMark = null;
+  // Ply names one slide after a run of moves that do not merge, then waits.
+  // They never move a tile.
+  const PLY = {
+    quiet: { id: 'quiet', wait: 6 },
+    fair: { id: 'fair', wait: 3 },
+    sharp: { id: 'sharp', wait: 1 },
+  };
+  const PLY_DIRS = ['L', 'U', 'R', 'D'];
+  const PLY_WORD = { L: 'left', U: 'up', R: 'right', D: 'down' };
 
   function init() {
     canvas = document.getElementById('g2048-canvas');
@@ -36,6 +48,15 @@ const Game2048 = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     canvas.style.touchAction = 'none'; // swipes drive the board, not page scroll
     best = Utils.highScore.load('g2048-best');
+    plyLevel = loadPly();
+    const plySel = document.getElementById('g2048-ply-level');
+    if (plySel) {
+      plySel.value = plyLevel;
+      if (!plySel.dataset.bound) {
+        plySel.dataset.bound = '1';
+        plySel.addEventListener('change', () => setPly(plySel.value));
+      }
+    }
     newGame(false);
 
     // Bind input once — init() runs on every view entry, so guard against
@@ -84,6 +105,7 @@ const Game2048 = (() => {
     score = 0; won = false; over = false;
     anim = null; queuedDir = null; winBannerUntil = 0;
     mergedCells = null; undoState = null;
+    plyDry = 0; plyMark = null;
     dailyRun = (typeof Daily !== 'undefined') && Daily.begin('game2048');
     addRandom(); addRandom();
     running = run !== false;
@@ -175,6 +197,71 @@ const Game2048 = (() => {
     return { next, allMoves, mergedTo, gained, changed, made2048 };
   }
 
+  function plyHint(source) {
+    let best = null;
+    for (let i = 0; i < PLY_DIRS.length; i++) {
+      const dir = PLY_DIRS[i];
+      const slide = applySlide(source, dir);
+      if (!slide.changed) continue;
+      let empty = 0;
+      let max = 0;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const v = slide.next[r][c];
+          if (!v) empty++;
+          if (v > max) max = v;
+        }
+      }
+      let corner = 0;
+      if (slide.next[0][0] === max || slide.next[0][N - 1] === max || slide.next[N - 1][0] === max || slide.next[N - 1][N - 1] === max) corner = 1;
+      const rank = slide.gained * 100 + empty + corner * 3;
+      if (!best || rank > best.rank) best = { dir, rank };
+    }
+    return best ? best.dir : null;
+  }
+
+  function plyNote(dir, ready) {
+    if (!ready) return 'Ply is watching.';
+    if (!dir) return 'Ply sees no slide.';
+    return 'Ply: slide ' + (PLY_WORD[dir] || dir) + '.';
+  }
+
+  function paintPly() {
+    const el = document.getElementById('g2048-ply');
+    if (!el) return;
+    const wait = (PLY[plyLevel] || PLY.fair).wait;
+    el.textContent = plyNote(plyMark, plyDry >= wait || !!plyMark);
+  }
+
+  function refreshPly(dir, gained) {
+    if (plyMark) { plyMark = null; plyDry = 0; }
+    else if (gained > 0) plyDry = 0;
+    else plyDry++;
+    const wait = (PLY[plyLevel] || PLY.fair).wait;
+    if (!plyMark && plyDry >= wait && running && !over) plyMark = plyHint(grid);
+    paintPly();
+  }
+
+  function loadPly() {
+    try {
+      const saved = localStorage.getItem('g2048-ply');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setPly(levelId) {
+    if (!PLY[levelId]) return;
+    plyLevel = levelId;
+    try { localStorage.setItem('g2048-ply', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('g2048-ply-level');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    const wait = PLY[levelId].wait;
+    if (!plyMark && running && !over && plyDry >= wait) plyMark = plyHint(grid);
+    paintPly();
+    if (ctx) draw();
+  }
+
   function move(dir) {
     if (!running || over) return;
     // Mid-slide inputs aren't dropped — remember the last one and replay it
@@ -188,7 +275,7 @@ const Game2048 = (() => {
 
     // One-step undo: remember the board we're leaving. Daily runs never
     // get a snapshot — a shared-fate score with take-backs isn't one.
-    undoState = dailyRun ? null : { grid: grid.map(row => row.slice()), score, won };
+    undoState = dailyRun ? null : { grid: grid.map(row => row.slice()), score, won, dry: plyDry, mark: plyMark };
 
     score += gained;
     // Victory jingle only on the move that first reaches 2048; merges otherwise.
@@ -200,6 +287,7 @@ const Game2048 = (() => {
     // Commit the model, then animate the slide from old positions.
     grid = next;
     const spawn = addRandom();
+    refreshPly(dir, gained);
     anim = { t: 0, dur: 90, moves: allMoves, spawn, merged: mergedTo, start: performance.now() };
     updateInfo();
     ensureLoop();
@@ -242,6 +330,8 @@ const Game2048 = (() => {
     grid = undoState.grid.map(row => row.slice());
     score = undoState.score;
     won = undoState.won;
+    plyDry = undoState.dry || 0;
+    plyMark = undoState.mark || null;
     undoState = null;
     over = false; running = true;
     queuedDir = null; spawnCell = null; mergedCells = null; winBannerUntil = 0;
@@ -256,6 +346,7 @@ const Game2048 = (() => {
     const s = document.getElementById('g2048-score'), b = document.getElementById('g2048-best');
     if (s) s.textContent = score;
     if (b) b.textContent = best;
+    paintPly();
     const u = document.getElementById('g2048-undo-btn');
     if (u) u.disabled = !undoState || dailyRun;
   }
@@ -350,6 +441,30 @@ const Game2048 = (() => {
       winBannerUntil = 0;
     }
 
+    if (running && !over && plyMark) {
+      const mid = SIZE / 2;
+      const spot = { L: [22, mid], R: [SIZE - 22, mid], U: [mid, 22], D: [mid, SIZE - 22] }[plyMark];
+      const rot = { L: Math.PI, R: 0, U: -Math.PI / 2, D: Math.PI / 2 }[plyMark];
+      ctx.save();
+      ctx.translate(spot[0], spot[1]);
+      ctx.rotate(rot);
+      ctx.fillStyle = '#7ee0ff';
+      ctx.shadowColor = '#7ee0ff';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(-8, 9);
+      ctx.lineTo(-8, -9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#7ee0ff';
+      ctx.font = '700 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Ply', spot[0], spot[1] + (plyMark === 'D' ? -16 : 18));
+    }
+
     // idle prompt
     if (!running && !over) {
       ctx.fillStyle = 'rgba(13,17,23,0.72)'; ctx.fillRect(0, 0, SIZE, SIZE);
@@ -392,5 +507,8 @@ const Game2048 = (() => {
     draw();
   }
 
-  return { init, start, destroy, undo, rules: { size: N, compressLine, applySlide } };
+  return {
+    init, start, destroy, undo, setPly,
+    rules: { size: N, compressLine, applySlide, plyHint, plyNote, ply: PLY },
+  };
 })();

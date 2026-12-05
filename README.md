@@ -55,6 +55,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | Key(s) | Owner |
 |---|---|
 | `snake-high`, `tetris-high`, `breakout-high`, `asteroids-high`, `g2048-best` | arcade canvas games |
+| `g2048-ply` | 2048 coach difficulty (Quiet / Fair / Sharp). Best score stays in `g2048-best` |
 | `snake-pace` | Snake pace setting (Chill/Classic/Blitz; daily runs always play Classic) |
 | `maze-best`, `maze-golds` | Gem Labyrinth (score best + lifetime par-beating gold medals) |
 | `mines-best-beginner` / `-intermediate` / `-expert`, `mines-diff` | Minefield |
