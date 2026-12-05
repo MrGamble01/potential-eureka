@@ -1,3 +1,58 @@
+var REED_KEY = 'hv-reed';
+var REED_ORDER = ['easy', 'normal', 'hard'];
+var reedTier = 'normal';
+try {
+  var savedReed = localStorage.getItem(REED_KEY);
+  if (REED_ORDER.indexOf(savedReed) >= 0) reedTier = savedReed;
+} catch (e) {}
+
+function cycleReed() {
+  reedTier = REED_ORDER[(REED_ORDER.indexOf(reedTier) + 1) % REED_ORDER.length];
+  try { localStorage.setItem(REED_KEY, reedTier); } catch (e) {}
+  syncReedBtn();
+  reedRefresh();
+}
+
+function syncReedBtn() {
+  var btn = document.getElementById('reed-btn');
+  if (!btn) return;
+  btn.textContent = 'Reed: ' + reedTier.charAt(0).toUpperCase() + reedTier.slice(1);
+}
+
+function reedWords(pick) {
+  if (!pick) return 'Reed is watching the list.';
+  if (pick.worth >= pick.bestWorth) return 'Reed: this is the only open chore.';
+  if (reedTier === 'easy') return 'Reed: I name a thin chore.';
+  if (reedTier === 'hard') return 'Reed: I leave the richer chore.';
+  return 'Reed: I name a chore in the middle.';
+}
+
+function reedRefresh() {
+  syncReedBtn();
+  if (typeof Reed === 'undefined' || !Reed.pick) return;
+  var buttons = document.querySelectorAll('#action-list .action-btn');
+  var actions = [];
+  for (var i = 0; i < buttons.length; i++) {
+    var btn = buttons[i];
+    actions.push({ id: btn.id.replace(/^action-/, ''), ok: !btn.disabled });
+    btn.style.outline = '';
+    btn.style.outlineOffset = '';
+  }
+  var pick = Reed.pick(actions, reedTier);
+  var line = document.getElementById('reed-line');
+  if (!pick) {
+    if (line) line.textContent = reedWords(null);
+    return;
+  }
+  var marked = document.getElementById('action-' + pick.id);
+  var name = marked ? marked.textContent.replace(/\s+/g, ' ').trim() : pick.id;
+  if (line) line.textContent = reedWords(pick) + ' ' + name + '.';
+  if (marked && !marked.disabled) {
+    marked.style.outline = '2px solid #7ee0ff';
+    marked.style.outlineOffset = '2px';
+  }
+}
+
 function buildActionUI(){
   var el=document.getElementById('action-list');
   hideTip(); // an item being hovered may be destroyed by innerHTML reset
@@ -139,6 +194,7 @@ function buildActionUI(){
   updateScavengeGate();
   refreshClinicActions();
   placeClinicDock();
+  reedRefresh();
 }
 
 function appendClinicButton(a){
@@ -653,6 +709,7 @@ function updateHUD(){
   var nf=Math.max(0,Math.sin(G.timeOfDay*Math.PI*2-Math.PI*1.2));
   document.getElementById('night-overlay').style.background='rgba(5,10,20,'+(nf*.55)+')';
   document.querySelector('#morale-pill .icon').textContent=G.morale>70?'😐':G.morale>40?'😔':'😞';
+  reedRefresh();
   // HV-9: the neighborhood's read on you
   var rt=REP_TIERS[repTier()];
   var ri=document.getElementById('rep-icon'), rn=document.getElementById('rep-name');
