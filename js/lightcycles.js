@@ -22,6 +22,13 @@ const LightCyclesGame = (() => {
   let board;                 // COLS*ROWS ints: 0 empty, 1 p1 trail, 2 p2 trail
   let riders;                // [{x,y,dir,nextDir,alive,color}, ...] index 0 = P1, 1 = P2/AI
   let twoPlayer = false;
+  const VALE_KEY = 'cycles-vale';
+  const VALE_ORDER = ['easy', 'normal', 'hard'];
+  let valeTier = 'normal';
+  try {
+    const saved = localStorage.getItem(VALE_KEY);
+    if (VALE_ORDER.includes(saved)) valeTier = saved;
+  } catch {}
   let thirdAI = false;       // P5: three-cycle free-for-all
   let running, gameOver, paused, roundMsg;
   let gameLoop, speed;
@@ -44,6 +51,7 @@ const LightCyclesGame = (() => {
     ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    syncValeBtn();
     bestStreak = Utils.highScore.load('cycles-streak');
     streak = 0; wins = 0; losses = 0;
     running = false; gameOver = false; paused = false; roundMsg = null;
@@ -182,25 +190,56 @@ const LightCyclesGame = (() => {
 
   function pocketSize(x, y, dir, cap) { return openPocket(board, x, y, dir, cap); }
 
+  // Vale only turns into an open cell. When a longer road is open she
+  // leaves it: easy takes the shortest, hard the next-best, normal one
+  // in between. A single open road is the one she cannot leave.
+  function aiPick(cands, tier) {
+    const open = (cands || []).filter(c => c && c.ray > 0);
+    if (!open.length) return null;
+    const ranked = open.slice().sort((a, b) => b.pocket - a.pocket || b.ray - a.ray || a.dir - b.dir);
+    const best = ranked[0];
+    const worse = ranked.filter(o => o.pocket < best.pocket || (o.pocket === best.pocket && o.ray < best.ray));
+    let pick = best;
+    if (worse.length) {
+      if (tier === 'easy') pick = worse[worse.length - 1];
+      else if (tier === 'hard') pick = worse[0];
+      else pick = worse[Math.floor((worse.length - 1) / 2)];
+    }
+    return { dir: pick.dir, ray: pick.ray, pocket: pick.pocket, bestPocket: best.pocket, bestRay: best.ray };
+  }
+
+  function valeWords() {
+    if (twoPlayer || !running) return '';
+    if (valeTier === 'easy') return 'Vale: I take the short road.';
+    if (valeTier === 'hard') return 'Vale: I leave the long road.';
+    return 'Vale: I pick a road in the middle.';
+  }
+
+  function syncValeBtn() {
+    const btn = document.getElementById('cycles-vale');
+    if (!btn) return;
+    const label = valeTier.charAt(0).toUpperCase() + valeTier.slice(1);
+    btn.textContent = 'Vale: ' + label;
+  }
+
+  function cycleVale() {
+    valeTier = VALE_ORDER[(VALE_ORDER.indexOf(valeTier) + 1) % VALE_ORDER.length];
+    try { localStorage.setItem(VALE_KEY, valeTier); } catch {}
+    syncValeBtn();
+    draw();
+  }
+
   function aiSteer(who) {
     const ai = riders[who];
-    const options = [ai.dir, (ai.dir + 3) % 4, (ai.dir + 1) % 4]; // straight, left, right
-    const rays = options.map(d => rayLen(ai.x, ai.y, d));
-
-    // Comfortable road ahead: usually keep going (with a rare feint so the
-    // rider doesn't draw sterile straight lines all round).
-    if (rays[0] > 4 && Math.random() > 0.06) { ai.nextDir = ai.dir; return; }
-
-    // Cornered or feinting: prefer the turn with the most reachable space,
-    // not just the longest ray — a long ray into a sealed pocket is a trap.
-    let best = -1, bestScore = -1;
-    for (let i = 0; i < 3; i++) {
-      if (rays[i] === 0) continue;
-      const score = pocketSize(ai.x, ai.y, options[i], 90) + rays[i] * 0.25;
-      if (score > bestScore) { bestScore = score; best = i; }
-    }
-    if (best >= 0) ai.nextDir = options[best];
-    // No option survives: ride straight into the wall with dignity.
+    const options = [ai.dir, (ai.dir + 3) % 4, (ai.dir + 1) % 4];
+    const cands = options.map(d => ({
+      dir: d,
+      ray: rayLen(ai.x, ai.y, d),
+      pocket: pocketSize(ai.x, ai.y, d, 90),
+    }));
+    const pick = aiPick(cands, valeTier);
+    ai.vale = pick;
+    if (pick) ai.nextDir = pick.dir;
   }
 
   function tick() {
@@ -349,6 +388,22 @@ const LightCyclesGame = (() => {
       }
     }
 
+    if (riders && running && !paused) {
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 2;
+      for (const r of riders) {
+        if (!r.alive || !r.vale) continue;
+        const d = DIRS[r.vale.dir];
+        ctx.strokeRect((r.x + d.x) * GRID + 2, (r.y + d.y) * GRID + 2, GRID - 4, GRID - 4);
+      }
+    }
+    const valeLine = document.getElementById('cycles-vale-line');
+    if (valeLine) {
+      const text = valeWords();
+      if (valeLine.textContent !== text) valeLine.textContent = text;
+      valeLine.hidden = !text;
+    }
+
     // Rider heads, glowing
     if (riders) {
       for (const r of riders) {
@@ -451,7 +506,7 @@ const LightCyclesGame = (() => {
   }
 
   return {
-    init, start, destroy, toggleMode, toggleThird, togglePause, restart,
-    rules: { cols: COLS, rows: ROWS, rayLength, openPocket },
+    init, start, destroy, toggleMode, toggleThird, togglePause, restart, cycleVale,
+    rules: { cols: COLS, rows: ROWS, rayLength, openPocket, aiPick },
   };
 })();

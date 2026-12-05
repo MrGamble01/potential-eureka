@@ -61,6 +61,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `connect4-streak`, `c4-diff` | Drop Four |
 | `word5-streak` | Word Five |
 | `cycles-streak` | Light Cycles |
+| `cycles-vale` | Light Cycles Vale (easy / normal / hard). The streak stays in `cycles-streak`. |
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
 | `stacker-best` | Stacker |

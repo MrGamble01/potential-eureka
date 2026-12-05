@@ -556,10 +556,12 @@
       </div>
       <div class="game-controls" style="margin-top:12px">
         <button id="cycles-mode-btn" onclick="LightCyclesGame.toggleMode()">Mode: VS AI</button>
+        <button type="button" id="cycles-vale" class="companion-btn" onclick="LightCyclesGame.cycleVale()" aria-label="Vale difficulty">Vale: Normal</button>
         <button id="cycles-third-btn" onclick="LightCyclesGame.toggleThird()" title="Add a third, gold AI rider to the grid">Riders: 2</button>
         <button type="button" id="cycles-pause" onclick="LightCyclesGame.togglePause()">Pause</button>
         <button type="button" onclick="LightCyclesGame.restart()">Restart</button>
       </div>
+      <p id="cycles-vale-line" class="companion-line" hidden></p>
     </div>
   </section>
 
