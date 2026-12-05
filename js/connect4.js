@@ -47,8 +47,11 @@ const ConnectFourGame = (() => {
 
     canvas.addEventListener('mousemove', e => { hoverCol = colAt(e.clientX); });
     canvas.addEventListener('mouseleave', () => { hoverCol = -1; });
-    canvas.addEventListener('click', e => drop(colAt(e.clientX)));
-    canvas.addEventListener('touchstart', e => { drop(colAt(e.touches[0].clientX)); e.preventDefault(); }, { passive: false });
+    // A phone fires pointerdown and a click for one tap. Both used to
+    // call drop(), so one finger could place two discs. The second
+    // event inside the echo window is ignored.
+    canvas.addEventListener('pointerdown', e => fromPointer(e.clientX, Date.now()));
+    canvas.addEventListener('click', e => fromPointer(e.clientX, Date.now()));
     document.addEventListener('keydown', Utils.whenViewActive('view-connect4', handleKey));
 
     newGame();
@@ -82,6 +85,22 @@ const ConnectFourGame = (() => {
     localStorage.setItem('c4-mode', mode);
     newGame();
     syncControls();
+  }
+
+  // True when this event is the click (or second pointer) that followed
+  // a drop we already took. A negative gap is a clock glitch, not an echo.
+  function echoedTap(lastAt, now) {
+    if (!Number.isFinite(lastAt) || !Number.isFinite(now)) return false;
+    const gap = now - lastAt;
+    return gap >= 0 && gap < 400;
+  }
+
+  let lastDropAt = -Infinity;
+
+  function fromPointer(clientX, now) {
+    if (echoedTap(lastDropAt, now)) return;
+    lastDropAt = now;
+    drop(colAt(clientX));
   }
 
   function colAt(clientX) {
@@ -433,6 +452,6 @@ const ConnectFourGame = (() => {
 
   return {
     init, newGame, setDifficulty, setMode, destroy,
-    rules: { cols: COLS, rows: ROWS, player: PLAYER, ai: AI, dropRow, winnerFrom, anyWinner, isFull, bestMove, heuristic },
+    rules: { cols: COLS, rows: ROWS, player: PLAYER, ai: AI, dropRow, winnerFrom, anyWinner, isFull, bestMove, heuristic, echoedTap },
   };
 })();
