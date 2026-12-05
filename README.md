@@ -63,6 +63,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `cycles-streak` | Light Cycles |
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
+| `hv-reed` | Homeless Village Reed (easy / normal / hard). The camp save stays in `homeless_village_v1`. |
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |
