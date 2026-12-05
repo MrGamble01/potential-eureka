@@ -166,7 +166,8 @@ test('word five phone keys and the new-word button are 44px taps', () => {
   const tap = block(hub, 'New Word lives in the score row', '@media(max-height:520px)');
   assert.match(tap, /@media \(max-width: 1024px\) and \(min-height: 640px\)/);
   assert.match(tap, /#view-word5 \.game-info button \{[^}]*min-height:\s*44px/);
-  const short = hub.slice(hub.indexOf('@media(max-height:520px)'));
-  assert.match(short, /\.w5-key\{[^}]*min-height:0/);
+  const short = hub.slice(hub.indexOf('A short landscape phone used to stack'));
+  assert.match(short, /#view-word5 \.w5-wrap\{[^}]*flex-direction:row/);
+  assert.match(short, /\.w5-key,\.w5-key-wide\{[^}]*min-height:44px/);
   assert.match(short, /\.w5-kb-row\{display:flex/);
 });
