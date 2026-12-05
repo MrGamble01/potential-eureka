@@ -142,8 +142,23 @@ canvas.game-canvas {
 }
 
 #view-inkflip .game-controls button,
-#view-gutterlight .game-controls button {
+#view-gutterlight .game-controls button,
+#view-gutterlight .game-controls select {
   min-height: 44px;
+}
+
+#view-gutterlight .companion-note {
+  margin: 0 auto 4px;
+  max-width: 40rem;
+  padding: 0 12px;
+  text-align: center;
+  color: #7ee0ff;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+@media (max-height: 520px) {
+  #view-gutterlight .companion-note { display: none; }
 }
 
 /* Game over overlay */

@@ -64,6 +64,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `matrix-best` | Memory Matrix |
 | `pong-streak` | Pong++ |
 | `stacker-best` | Stacker |
+| `gutter-caddy` | Gutterlight caddy and rival difficulty (Quiet / Fair / Sharp). The best round stays in `gutter-best` |
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |
 | `crate-best`, `crate-level`, `crate-moves` | Crate Escape (ladder progress, current level, per-level best moves) |
