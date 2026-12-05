@@ -683,8 +683,10 @@
       <div id="wc-lastwords" class="wc-lastwords" aria-live="polite"></div>
       <div class="game-controls" style="margin-top:12px">
         <button type="button" id="wc-pause" onclick="WordCascadeGame.togglePause()">Pause</button>
+        <button type="button" id="wc-fern" class="companion-btn" onclick="WordCascadeGame.cycleFern()" aria-label="Fern difficulty">Fern: Fair</button>
         <button type="button" onclick="WordCascadeGame.restart()">Restart</button>
       </div>
+      <p id="wc-fern-line" class="companion-line" hidden></p>
     </div>
   </section>
 

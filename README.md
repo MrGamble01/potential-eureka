@@ -66,6 +66,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `stacker-best` | Stacker |
 | `vector-best` | Vector Defense |
 | `cascade-best` | Word Cascade |
+| `cascade-fern` | Word Cascade's Fern (quiet / fair / sharp). Score and best stay in the run and `cascade-best`. |
 | `crate-best`, `crate-level`, `crate-moves` | Crate Escape (ladder progress, current level, per-level best moves) |
 | `arcade-daily-<game>-<date>` | Daily challenge bests (today's only — stale dates are swept on boot) |
 | `eureka-feel-v1` | Shared game-feel setting: motion (`auto` / `full` / `reduced`) and haptics. Owned by `js/feel.js` |

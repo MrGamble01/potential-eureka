@@ -62,6 +62,14 @@ const WordCascadeGame = (() => {
   // run shared-fate.
   let dailyRun = false;
   function drand() { return (typeof Daily !== 'undefined') ? Daily.rand('wordcascade') : Math.random(); }
+
+  const FERN_KEY = 'cascade-fern';
+  const FERN_ORDER = ['quiet', 'fair', 'sharp'];
+  let fernTier = 'fair';
+  try {
+    const saved = localStorage.getItem(FERN_KEY);
+    if (FERN_ORDER.includes(saved)) fernTier = saved;
+  } catch {}
   const randLetter = () => BAG[Math.floor(drand() * BAG.length)];
 
   function init() {
@@ -76,6 +84,7 @@ const WordCascadeGame = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     best = Utils.highScore.load('cascade-best');
+    syncFernBtn();
     reset(false);
     updateInfo();
 
@@ -214,6 +223,74 @@ const WordCascadeGame = (() => {
     return found;
   }
 
+  function listWords(board) {
+    const rows = board.length;
+    const cols = board[0].length;
+    const found = [];
+    const consider = (cells) => {
+      const word = cells.map(c => board[c.r][c.c]).join('');
+      if (!isWord(word)) return;
+      const val = cells.reduce((t, c) => t + (VALS[board[c.r][c.c]] || 1), 0);
+      found.push({ cells: cells.map(c => ({ r: c.r, c: c.c })), word, val });
+    };
+    const scanLine = (line) => {
+      let run = [];
+      const flushRun = () => {
+        for (let len = run.length; len >= 3; len--) {
+          for (let s = 0; s + len <= run.length; s++) consider(run.slice(s, s + len));
+        }
+        run = [];
+      };
+      for (const cell of line) {
+        if (board[cell.r][cell.c]) run.push(cell);
+        else flushRun();
+      }
+      flushRun();
+    };
+    for (let r = 0; r < rows; r++) scanLine(Array.from({ length: cols }, (_, c) => ({ r, c })));
+    for (let c = 0; c < cols; c++) scanLine(Array.from({ length: rows }, (_, r) => ({ r, c })));
+    return found;
+  }
+
+  // Quiet names the cheapest word, fair the middle, sharp the second best.
+  // She never clears a tile. A player who spots the top word has beaten her.
+  function fernPick(board, tier) {
+    if (!board || !board.length || !board[0]) return null;
+    const words = listWords(board);
+    if (!words.length) return null;
+    const ranked = words.slice().sort((a, b) => a.val - b.val || a.word.length - b.word.length || a.word.localeCompare(b.word));
+    const best = ranked[ranked.length - 1].val;
+    let pick = ranked[0];
+    if (ranked.length > 1) {
+      if (tier === 'sharp') pick = ranked[ranked.length - 2];
+      else if (tier === 'fair') pick = ranked[Math.floor((ranked.length - 1) / 2)];
+    }
+    return { cells: pick.cells, word: pick.word, val: pick.val, best };
+  }
+
+  function fernWords(pick) {
+    if (!running) return '';
+    if (!pick) {
+      if (fernTier === 'quiet') return 'Fern: I only mention the small words.';
+      if (fernTier === 'sharp') return 'Fern: I will leave the richest one for you.';
+      return 'Fern: I will name a word in the middle.';
+    }
+    return 'Fern: ' + pick.word + ' is sitting there.';
+  }
+
+  function syncFernBtn() {
+    const btn = document.getElementById('wc-fern');
+    if (!btn) return;
+    btn.textContent = 'Fern: ' + fernTier.charAt(0).toUpperCase() + fernTier.slice(1);
+  }
+
+  function cycleFern() {
+    fernTier = FERN_ORDER[(FERN_ORDER.indexOf(fernTier) + 1) % FERN_ORDER.length];
+    try { localStorage.setItem(FERN_KEY, fernTier); } catch {}
+    syncFernBtn();
+    draw();
+  }
+
   function findWord() {
     return findBest(grid);
   }
@@ -315,6 +392,22 @@ const WordCascadeGame = (() => {
       ctx.beginPath(); ctx.moveTo(PAD, PAD + r * CELL); ctx.lineTo(WIDTH - PAD, PAD + r * CELL); ctx.stroke();
     }
 
+    const fern = running && !over ? fernPick(grid, fernTier) : null;
+    const fernLine = document.getElementById('wc-fern-line');
+    if (fernLine) {
+      const text = fernWords(fern);
+      if (fernLine.textContent !== text) fernLine.textContent = text;
+      fernLine.hidden = !text;
+    }
+    if (fern) {
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 2;
+      for (const cell of fern.cells) {
+        const x = PAD + cell.c * CELL, y = PAD + cell.r * CELL;
+        ctx.strokeRect(x + 3, y + 3, CELL - 6, CELL - 6);
+      }
+    }
+
     const flashSet = new Set(flashCells.map(c => c.r + ',' + c.c));
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
@@ -376,7 +469,7 @@ const WordCascadeGame = (() => {
   }
 
   return {
-    init, start, destroy, togglePause, restart,
-    rules: { isWord, findBest, vals: VALS },
+    init, start, destroy, togglePause, restart, cycleFern,
+    rules: { isWord, findBest, vals: VALS, fernPick },
   };
 })();
