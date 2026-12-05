@@ -28,7 +28,14 @@ const MemoryMatrixGame = (() => {
   let litPad = -1;         // pad currently flashed (-1 none)
   let runToken = 0;        // invalidates stale playback timers (the ARC-5 lesson)
   let timeouts = [];
+  let larkLevel = 'fair';
   const sfx = Utils.sfx;
+  // Lark marks the opening steps of your turn, then stops. They never press.
+  const LARK = {
+    quiet: { id: 'quiet', steps: 1, rounds: 1 },
+    fair: { id: 'fair', steps: 1, rounds: Infinity },
+    sharp: { id: 'sharp', steps: 2, rounds: Infinity },
+  };
 
   function init() {
     canvas = document.getElementById('mm-canvas');
@@ -41,6 +48,15 @@ const MemoryMatrixGame = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     best = Utils.highScore.load('matrix-best');
+    larkLevel = loadLark();
+    const larkSel = document.getElementById('mm-lark-level');
+    if (larkSel) {
+      larkSel.value = larkLevel;
+      if (!larkSel.dataset.bound) {
+        larkSel.dataset.bound = '1';
+        larkSel.addEventListener('change', () => setLark(larkSel.value));
+      }
+    }
     phase = 'idle';
     seq = [];
     round = 0;
@@ -116,6 +132,47 @@ const MemoryMatrixGame = (() => {
 
   // hit advances one step, round clears the pattern, miss spends a heart,
   // over ends the run.
+  function larkPad(sequence, step, roundN, levelId) {
+    const level = LARK[levelId] || LARK.fair;
+    if (!sequence || step < 0 || step >= level.steps || step >= sequence.length) return -1;
+    if (roundN > level.rounds) return -1;
+    return sequence[step];
+  }
+
+  function larkNote(pad) {
+    if (pad < 0) return 'Lark is listening.';
+    return 'Lark: this one.';
+  }
+
+  function currentLark() {
+    if (phase !== 'input') return -1;
+    return larkPad(seq, inputIdx, round, larkLevel);
+  }
+
+  function paintLark() {
+    const el = document.getElementById('mm-lark');
+    if (!el) return;
+    el.textContent = larkNote(currentLark());
+  }
+
+  function loadLark() {
+    try {
+      const saved = localStorage.getItem('matrix-lark');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setLark(levelId) {
+    if (!LARK[levelId]) return;
+    larkLevel = levelId;
+    try { localStorage.setItem('matrix-lark', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('mm-lark-level');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    paintLark();
+    if (ctx) draw();
+  }
+
   function gradePress(pad, expected, step, length, hearts) {
     if (pad === expected) {
       const next = step + 1;
@@ -136,7 +193,7 @@ const MemoryMatrixGame = (() => {
       later(() => { litPad = -1; draw(); }, t + on);
       t += on + gap;
     });
-    later(() => { phase = 'input'; draw(); }, t + 60);
+    later(() => { phase = 'input'; paintLark(); draw(); }, t + 60);
     draw();
   }
 
@@ -154,6 +211,7 @@ const MemoryMatrixGame = (() => {
         later(() => nextRound(), 650);
       } else {
         inputIdx = grade.step;
+        paintLark();
       }
     } else if (grade.result === 'miss') {
       // Miss with hearts to spare: burn one, replay the SAME pattern.
@@ -210,6 +268,7 @@ const MemoryMatrixGame = (() => {
     if (lenEl) lenEl.textContent = seq ? seq.length : 0;
     const livesEl = document.getElementById('mm-lives');
     if (livesEl) livesEl.textContent = '♥'.repeat(Math.max(0, lives ?? 3)) || '—';
+    paintLark();
   }
 
   function draw(wrongPad) {
@@ -239,6 +298,22 @@ const MemoryMatrixGame = (() => {
       ctx.fillText(String(i + 1), c.x + 10, c.y + 22);
     }
     ctx.globalAlpha = 1;
+
+    const cue = currentLark();
+    if (cue >= 0) {
+      const c = cellRect(cue);
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#7ee0ff';
+      ctx.shadowBlur = 12;
+      ctx.strokeRect(c.x + 6, c.y + 6, CELL - 12, CELL - 12);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#7ee0ff';
+      ctx.font = '700 13px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Lark', c.x + CELL / 2, c.y + 36);
+      ctx.textAlign = 'left';
+    }
 
     if (phase === 'showing') {
       ctx.fillStyle = '#7D8590';
@@ -279,5 +354,8 @@ const MemoryMatrixGame = (() => {
     draw();
   }
 
-  return { init, start, destroy, hitPad: padAt, rules: { flashFor, gradePress } };
+  return {
+    init, start, destroy, hitPad: padAt, setLark,
+    rules: { flashFor, gradePress, larkPad, larkNote, lark: LARK },
+  };
 })();
