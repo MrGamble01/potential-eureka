@@ -377,6 +377,22 @@ canvas.game-canvas {
   color: #a78bfa;
 }
 
+#view-asteroids .companion-note {
+  margin: 0 auto 4px;
+  max-width: 40rem;
+  padding: 0 12px;
+  text-align: center;
+  color: #7ee0ff;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+#view-asteroids .game-controls select { min-height: 44px; }
+
+@media (max-height: 520px) {
+  #view-asteroids .companion-note { display: none; }
+}
+
 @media (hover: none) and (pointer: coarse) {
   .ast-touch { display: grid; }
 }

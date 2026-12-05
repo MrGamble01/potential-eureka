@@ -21,6 +21,59 @@ const AsteroidsGame = (() => {
   let nextLifeAt, lifeFlashUntil = 0, thrustSoundAt = 0;
   let ufo, ufoShots, ufoTimer;                 // hunting saucer + its shots
   let hyperCd = 0;                             // P6: hyperspace cooldown (frames)
+  let wingLevel = 'fair';
+  let wingCd = 0;
+  let wingShots = [];
+  // Pike rides the wing and only breaks pebbles that get close.
+  // Big rocks and the saucer stay the player's. No score for his kills.
+  const WING = {
+    quiet: { id: 'quiet', radius: 78, cooldown: 95, spread: 0.5 },
+    fair: { id: 'fair', radius: 120, cooldown: 55, spread: 0.18 },
+    sharp: { id: 'sharp', radius: 155, cooldown: 32, spread: 0.05 },
+  };
+
+  function wingmanPose(ship) {
+    const back = ship.a + Math.PI;
+    const side = ship.a + Math.PI / 2;
+    return {
+      x: ship.x + Math.cos(back) * 26 + Math.cos(side) * 16,
+      y: ship.y + Math.sin(back) * 26 + Math.sin(side) * 16,
+      a: ship.a,
+    };
+  }
+
+  function wingmanTarget(ship, rocks, levelId) {
+    const level = WING[levelId] || WING.fair;
+    let best = null;
+    let bestD = Infinity;
+    for (let i = 0; i < rocks.length; i++) {
+      const rock = rocks[i];
+      if (!rock || rock.tier !== 1) continue;
+      const dist = Math.hypot(rock.x - ship.x, rock.y - ship.y);
+      if (dist <= level.radius && dist < bestD) {
+        best = { index: i, x: rock.x, y: rock.y, dist };
+        bestD = dist;
+      }
+    }
+    return best;
+  }
+
+  function loadWing() {
+    try {
+      const saved = localStorage.getItem('asteroids-wing');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setWing(levelId) {
+    if (!WING[levelId]) return;
+    wingLevel = levelId;
+    try { localStorage.setItem('asteroids-wing', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('asteroids-wing');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    updateInfo();
+  }
   const HYPER_CD = 300;                        // ~5s between jumps
   const keys = { left: false, right: false, thrust: false };
 
@@ -40,6 +93,15 @@ const AsteroidsGame = (() => {
     ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     high = Utils.highScore.load('asteroids-high');
+    wingLevel = loadWing();
+    const wingSel = document.getElementById('asteroids-wing');
+    if (wingSel) {
+      wingSel.value = wingLevel;
+      if (!wingSel.dataset.bound) {
+        wingSel.dataset.bound = '1';
+        wingSel.addEventListener('change', () => setWing(wingSel.value));
+      }
+    }
     resetGame(false);
 
     document.addEventListener('keydown', Utils.whenViewActive('view-asteroids', onKeyDown));
@@ -185,6 +247,8 @@ const AsteroidsGame = (() => {
     nextLifeAt = 10000; lifeFlashUntil = 0;
     ufo = null; ufoShots = []; ufoTimer = 1100 + Math.random() * 500;
     hyperCd = 0;
+    wingShots = [];
+    wingCd = 24;
     dailyRun = (typeof Daily !== 'undefined') && Daily.begin('asteroids');
     spawnWave();
     running = !!startRun; gameOver = false; paused = false;
@@ -368,24 +432,56 @@ const AsteroidsGame = (() => {
       if (p.life <= 0) particles.splice(i, 1);
     }
 
+    const pose = wingmanPose(ship);
+    if (wingCd > 0) wingCd -= dt;
+    else {
+      const target = wingmanTarget(ship, rocks, wingLevel);
+      if (target) {
+        const level = WING[wingLevel] || WING.fair;
+        const sign = (Math.round(ship.x + ship.y) % 2 === 0) ? 1 : -1;
+        const aim = Math.atan2(target.y - pose.y, target.x - pose.x) + sign * level.spread;
+        wingShots.push({
+          x: pose.x, y: pose.y,
+          vx: Math.cos(aim) * 6.4, vy: Math.sin(aim) * 6.4,
+          life: 26,
+        });
+        wingCd = level.cooldown;
+      }
+    }
+    for (let i = wingShots.length - 1; i >= 0; i--) {
+      const b = wingShots[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; wrap(b);
+      if (b.life <= 0) { wingShots.splice(i, 1); continue; }
+      for (let j = rocks.length - 1; j >= 0; j--) {
+        const r = rocks[j];
+        if (Math.hypot(b.x - r.x, b.y - r.y) < r.r + 2.5) {
+          wingShots.splice(i, 1);
+          if (r.tier === 1) destroyRock(j, false);
+          break;
+        }
+      }
+    }
+
     if (rocks.length === 0) { wave++; sfx('clear'); invuln = Math.max(invuln, 60); spawnWave(); }
   }
 
-  function destroyRock(j) {
+  function destroyRock(j, credit) {
     const r = rocks[j];
-    score += SCORES[r.tier];
-    high = Utils.highScore.save('asteroids-high', score, high);
-    burst(r.x, r.y, r.tier, 'hsl(' + r.hue + ',80%,65%)');
-    sfx(r.tier === 1 ? 'bonus' : 'eat');
-    Effects.shakeCanvas(canvas, 1.5 + r.tier * 1.5, 90 + r.tier * 50);
-    // Extra life every 10,000 points.
-    if (score >= nextLifeAt) {
-      nextLifeAt += 10000;
-      lives++;
-      sfx('bonus');
-      lifeFlashUntil = performance.now() + 1400;
-      burst(ship.x, ship.y, 2, '#3FB950');
+    if (credit !== false) {
+      score += SCORES[r.tier];
+      high = Utils.highScore.save('asteroids-high', score, high);
+      sfx(r.tier === 1 ? 'bonus' : 'eat');
+      Effects.shakeCanvas(canvas, 1.5 + r.tier * 1.5, 90 + r.tier * 50);
+      // Extra life every 10,000 points.
+      if (score >= nextLifeAt) {
+        nextLifeAt += 10000;
+        lives++;
+        sfx('bonus');
+        lifeFlashUntil = performance.now() + 1400;
+        burst(ship.x, ship.y, 2, '#3FB950');
+      }
     }
+    burst(r.x, r.y, r.tier, 'hsl(' + r.hue + ',80%,65%)');
     rocks.splice(j, 1);
     if (r.tier > 1) {
       for (let k = 0; k < 2; k++) rocks.push(makeRock(r.x, r.y, r.tier - 1));
@@ -459,6 +555,12 @@ const AsteroidsGame = (() => {
     set('asteroids-high', high);
     set('asteroids-wave', wave);
     set('asteroids-lives', '▲'.repeat(Math.max(0, lives)) || '—');
+    const note = document.getElementById('asteroids-note');
+    if (!note || !ship) return;
+    const watching = rocks && wingmanTarget(ship, rocks, wingLevel);
+    note.textContent = watching
+      ? 'Pike has a pebble. The big rocks are still yours.'
+      : 'Pike covers pebbles that get close. The big rocks are yours.';
   }
 
   function draw() {
@@ -496,6 +598,26 @@ const AsteroidsGame = (() => {
     ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;
     for (const b of bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 2.5, 0, Math.PI * 2); ctx.fill(); }
     ctx.shadowBlur = 0;
+    if (ship) {
+      const pose = wingmanPose(ship);
+      ctx.save();
+      ctx.translate(pose.x, pose.y);
+      ctx.rotate(pose.a);
+      ctx.strokeStyle = '#7ee0ff';
+      ctx.shadowColor = '#7ee0ff';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(8, 0); ctx.lineTo(-6, 5); ctx.lineTo(-3, 0); ctx.lineTo(-6, -5); ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#7ee0ff';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillText('Pike', pose.x + 10, pose.y - 8);
+    }
+    ctx.fillStyle = '#7ee0ff';
+    for (const b of wingShots) { ctx.beginPath(); ctx.arc(b.x, b.y, 2.2, 0, Math.PI * 2); ctx.fill(); }
 
     // UFO saucer + its shots
     if (ufo) {
@@ -579,5 +701,12 @@ const AsteroidsGame = (() => {
     draw();
   }
 
-  return { init, start, destroy, togglePause, rules: { wrapPoint, capVelocity, takePress, pressPairMs: PRESS_PAIR_MS, width: WIDTH, height: HEIGHT, maxSpeed: MAX_SPEED } };
+  return {
+    init, start, destroy, togglePause, setWing,
+    rules: {
+      wrapPoint, capVelocity, takePress, pressPairMs: PRESS_PAIR_MS,
+      width: WIDTH, height: HEIGHT, maxSpeed: MAX_SPEED,
+      wingmanPose, wingmanTarget, wing: WING,
+    },
+  };
 })();
