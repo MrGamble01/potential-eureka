@@ -13,15 +13,32 @@ const SFX = (() => {
   try {
     if (typeof EurekaPersist !== 'undefined') {
       const shared = EurekaPersist.settings.get();
-      if (shared.touched) muted = !!shared.muted;
+      if (shared.touched) {
+        muted = !!shared.muted;
+        // The studio bar and the flagships share one mute. Keep the
+        // legacy flag in step so a later read of arcade-muted agrees.
+        const flag = muted ? '1' : '0';
+        if (localStorage.getItem('arcade-muted') !== flag) localStorage.setItem('arcade-muted', flag);
+      }
     }
   } catch {}
+
+  function scaleFor(isMuted) {
+    return isMuted ? 0 : 1;
+  }
 
   function outputScale() {
     try {
       if (typeof EurekaPersist !== 'undefined') return EurekaPersist.audio.sfx(muted);
     } catch {}
-    return muted ? 0 : 1;
+    return scaleFor(muted);
+  }
+
+  // iOS reports "interrupted" after a call, Siri, or the screen lock.
+  // Resuming only from "suspended" left every arcade mute-aware sound
+  // silent until the page was reloaded.
+  function needsResume(state) {
+    return state === 'suspended' || state === 'interrupted';
   }
 
   // The AudioContext can only start after a user gesture; create/resume lazily.
@@ -29,9 +46,14 @@ const SFX = (() => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
+      try { ctx = new AC(); } catch { return null; }
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (needsResume(ctx.state) && typeof ctx.resume === 'function') {
+      try {
+        const pending = ctx.resume();
+        if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+      } catch { /* resume outside a gesture is ignored */ }
+    }
     return ctx;
   }
 
@@ -100,5 +122,5 @@ const SFX = (() => {
   function toggle() { setMuted(!muted); return muted; }
   function isMuted() { return muted; }
 
-  return { play, note, setMuted, toggle, isMuted };
+  return { play, note, setMuted, toggle, isMuted, scaleFor, needsResume };
 })();

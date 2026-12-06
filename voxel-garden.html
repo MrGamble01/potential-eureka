@@ -615,13 +615,13 @@ body.photo #pauseOv,body.photo #coach,body.photo #saveFlag{display:none!importan
 <div class="panel" id="darePanel"></div>
 <div class="panel" id="gullPanel"></div>
 <div id="camPad" aria-label="Camera">
-  <button type="button" id="camLeft" title="Turn left">⟲</button>
-  <button type="button" id="camIn" title="Closer">+</button>
-  <button type="button" id="camRight" title="Turn right">⟳</button>
-  <button type="button" id="camOut" title="Farther">−</button>
+  <button type="button" id="camLeft" title="Turn left" aria-label="Turn left">⟲</button>
+  <button type="button" id="camIn" title="Closer" aria-label="Zoom in">+</button>
+  <button type="button" id="camRight" title="Turn right" aria-label="Turn right">⟳</button>
+  <button type="button" id="camOut" title="Farther" aria-label="Zoom out">−</button>
 </div>
 <div class="hud" id="mateDock" aria-label="Deckhand orders">
-  <button type="button" id="mateName" title="Double-tap to let the isle booth color a line">🧭</button>
+  <button type="button" id="mateName" title="Double-tap to let the isle booth color a line" aria-label="Deckhand">🧭</button>
   <button type="button" id="mateFollow" data-order="follow">Follow</button>
   <button type="button" id="mateGather" data-order="gather">Gather</button>
   <button type="button" id="mateBuild" data-order="build">Build</button>
@@ -714,7 +714,7 @@ function colScale(hex,f){const r=clamp(((hex>>16)&255)*f,0,255),g=clamp(((hex>>8
 /* ============================== sfx ============================== */
 const SFX={ctx:null,
   ensure(){if(!this.ctx){try{this.ctx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
-    if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume();},
+    if(this.ctx&&window.EurekaAudio&&EurekaAudio.safeResume)EurekaAudio.safeResume(this.ctx);},
   tone(f,dur,type,vol,slide,delay){
     const scale=window.EurekaPersist?EurekaPersist.audio.sfx(state.muted):(state.muted?0:1);
     if(scale<=0)return;this.ensure();if(!this.ctx)return;vol*=scale;
@@ -6576,6 +6576,15 @@ function applySharedAudio(){
   const heard=EurekaPersist.audio.apply(state.muted,state.musicOff);
   state.muted=heard.muted;state.musicOff=heard.musicOff;
 }
+function syncSharedAudio(s){
+  if(!s||!s.touched||!state)return;
+  const muted=!!s.muted, musicOff=muted||!s.musicOn;
+  if(!!state.muted===muted && !!state.musicOff===musicOff){paintMute();return;}
+  state.muted=muted;state.musicOff=musicOff;
+  paintMute();
+  const b=$('musicBtn');if(b)b.style.opacity=state.musicOff?0.4:1;
+  paintPause();
+}
 let islePaused=false;
 let saveArmed=false;
 const COACH_STEPS=[
@@ -8106,6 +8115,7 @@ function boot(){
   bindInput();
   paintMute();
   if(window.EurekaPersist){
+    try{EurekaPersist.settings.subscribe(syncSharedAudio);}catch(e){}
     const host=document.getElementById('vox-audio');
     if(host)EurekaPersist.mount(host,{
       showMute:false,
