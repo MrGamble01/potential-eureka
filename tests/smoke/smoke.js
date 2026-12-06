@@ -261,6 +261,7 @@ const TARGETS = [
       await page.waitForSelector('#view-halloffame.active #hof-board .hof-row', { timeout: 15000 });
       const rows = await page.locator('#hof-board .hof-row').count();
       if (rows !== 8) throw new Error(`Hall of Fame rendered ${rows} rows, expected 8`);
+      await assertHofToasts(page);
     },
   },
   {
@@ -492,6 +493,18 @@ const TARGETS = [
   phoneTarget('Phone 390×844', { width: 390, height: 844 }),
   phoneTarget('Phone 375×667', { width: 375, height: 667 }),
   phoneTarget('Phone 844×390', { width: 844, height: 390 }),
+  {
+    name: 'Play fit',
+    path: '/',
+    check: (page) => assertPlayFit(page),
+  },
+  {
+    name: 'Flagship HUD',
+    path: '/ageofwar/index.html',
+    mobile: true,
+    viewport: { width: 390, height: 844 },
+    check: (page) => assertFlagshipHud(page),
+  },
   {
     name: 'Eureka Studio',
     path: '/agentic-os.html',
@@ -870,11 +883,25 @@ async function assertPhone(page) {
       const cs = getComputedStyle(el);
       const buttons = [...el.querySelectorAll('button')].map((btn) => {
         const b = btn.getBoundingClientRect();
-        return b.width > 8 && b.height > 8 && b.left >= -1 && b.top >= -1 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1;
+        return {
+          on: b.width > 8 && b.height > 8 && b.left >= -1 && b.top >= -1 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1,
+          w: b.width,
+          h: b.height,
+        };
       });
-      return { shown: cs.display !== 'none', ok: buttons.length >= (padId === 'tetris-touch' ? 7 : 5) && buttons.every(Boolean), n: buttons.length };
+      const need = padId === 'tetris-touch' ? 7 : 5;
+      return {
+        shown: cs.display !== 'none',
+        ok: buttons.length >= need && buttons.every((b) => b.on),
+        n: buttons.length,
+        minW: buttons.reduce((m, b) => Math.min(m, b.w), 999),
+        minH: buttons.reduce((m, b) => Math.min(m, b.h), 999),
+      };
     }, id);
     if (!pad.shown || !pad.ok) failures.push(`${view} touch pad is not fully on screen (${pad.n} buttons, shown ${pad.shown})`);
+    if (id === 'tetris-touch' && (pad.minW < 43.5 || pad.minH < 43.5)) {
+      failures.push(`${view} touch keys are ${Math.round(pad.minW)}×${Math.round(pad.minH)}`);
+    }
   }
 
   await openHash('word5');
@@ -934,6 +961,624 @@ async function assertPhone(page) {
   if (failures.length) throw new Error(failures.slice(0, 8).join('; '));
 }
 
+const FIT_SIZES = [
+  { label: '390×844', width: 390, height: 844, touch: true },
+  { label: '768×1024', width: 768, height: 1024, touch: true },
+  { label: '1280×800', width: 1280, height: 800, touch: false },
+  { label: '1440×900', width: 1440, height: 900, touch: false },
+];
+
+async function assertFlagshipFit(page, fails) {
+  const cabinets = [
+    { hash: 'crateescape', canvas: '#crate-canvas' },
+    { hash: 'gutterlight', canvas: '#gutter-canvas' },
+    { hash: 'tetris', canvas: '#tetris-canvas' },
+  ];
+
+  for (const size of FIT_SIZES) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    const tap = size.touch && size.height >= 640;
+
+    for (const spec of cabinets) {
+      await page.goto(BASE + '/#' + spec.hash, { waitUntil: 'load' });
+      await page.waitForSelector('#view-' + spec.hash + '.active ' + spec.canvas);
+      const problems = await page.evaluate(({ canvas, tap }) => {
+        const problems = [];
+        if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('scrolls sideways');
+        const board = document.querySelector(canvas).getBoundingClientRect();
+        const minH = innerWidth <= 700 ? 180 : innerHeight >= 1000 ? 280 : 160;
+        if (board.width < 120 || board.height < minH) problems.push('board is ' + Math.round(board.width) + '×' + Math.round(board.height));
+        if (board.left < -1 || board.top < -1 || board.right > innerWidth + 1 || board.bottom > innerHeight + 1) problems.push('board off screen');
+        if (getComputedStyle(document.querySelector(canvas)).touchAction !== 'none') problems.push('canvas scrolls with the page');
+        const buttons = [...document.querySelectorAll('.view.active .game-controls button, .view.active .game-back-btn')];
+        for (const el of buttons) {
+          const r = el.getBoundingClientRect();
+          if (getComputedStyle(el).display === 'none' || r.width < 2) continue;
+          const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!name) problems.push('unnamed control');
+          if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push((name || 'control') + ' off screen');
+          if (tap && r.height < 43.5) problems.push((name || 'control') + ' is ' + Math.round(r.height) + 'px tall');
+        }
+        const next = document.getElementById('tetris-next-canvas');
+        if (next && innerWidth <= 700) {
+          const r = next.getBoundingClientRect();
+          if (r.height > 8 && r.width / r.height > 0.8) problems.push('next queue is squashed');
+        }
+        return problems;
+      }, { canvas: spec.canvas, tap });
+      problems.forEach((p) => fails.push(size.label + ' ' + spec.hash + ' ' + p));
+    }
+
+    await page.goto(BASE + '/games/ashmarch/index.html', { waitUntil: 'load' });
+    await page.waitForSelector('#ash-begin button[type="submit"]');
+    const ash = await page.evaluate((tap) => {
+      const problems = [];
+      if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('scrolls sideways');
+      for (const sel of ['.ash-back', '#ash-begin button[type="submit"]', '.book-picker button']) {
+        const el = document.querySelector(sel);
+        const r = el.getBoundingClientRect();
+        const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!name) problems.push(sel + ' unnamed');
+        if (r.right > innerWidth + 1 || r.left < -1) problems.push(name.slice(0, 24) + ' off screen');
+        if (tap && r.height < 43.5) problems.push(name.slice(0, 24) + ' is ' + Math.round(r.height) + 'px tall');
+      }
+      return problems;
+    }, tap);
+    ash.forEach((p) => fails.push(size.label + ' ashmarch ' + p));
+    await page.locator('#player-name').fill('Nim');
+    await page.locator('#motive').fill('To pay a debt');
+    await page.locator('#ash-begin button[type="submit"]').click();
+    await page.waitForSelector('.play .choice', { timeout: 15000 });
+    const ashPlay = await page.evaluate((tap) => {
+      const problems = [];
+      if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('play scrolls sideways');
+      const choice = document.querySelector('.play .choice');
+      const r = choice.getBoundingClientRect();
+      if (r.width < 44) problems.push('choice is ' + Math.round(r.width) + 'px wide');
+      if (tap && r.height < 43.5) problems.push('choice is ' + Math.round(r.height) + 'px tall');
+      if (r.right > innerWidth + 1 || r.left < -1) problems.push('choice off screen');
+      return problems;
+    }, tap);
+    ashPlay.forEach((p) => fails.push(size.label + ' ashmarch ' + p));
+
+    await page.goto(BASE + '/hearthvale.html', { waitUntil: 'domcontentloaded' });
+    const begin = page.locator('#welcome-close');
+    if (await begin.isVisible()) await begin.click();
+    await page.waitForSelector('#buildbar .btn');
+    const vale = await page.evaluate((tap) => {
+      const problems = [];
+      if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('scrolls sideways');
+      const rect = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el || getComputedStyle(el).display === 'none') return null;
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) return null;
+        return r;
+      };
+      const hits = (a, b) => a && b && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      const mini = rect('#minimap');
+      const bar = rect('#buildbar');
+      const tabs = rect('#buildtabs');
+      const goals = rect('#goals');
+      if (hits(mini, bar)) problems.push('map covers the build bar');
+      if (hits(mini, tabs)) problems.push('map covers the build tabs');
+      if (hits(goals, bar)) problems.push('goal covers the build bar');
+      if (hits(goals, tabs)) problems.push('goal covers the build tabs');
+      const controls = ['.ea-back', '#menu-btn', '#buildtabs .btab', '#buildbar .btn'];
+      if (innerWidth <= 1024) controls.push('#touch-pause');
+      for (const sel of controls) {
+        const el = document.querySelector(sel);
+        if (!el) { problems.push(sel + ' missing'); continue; }
+        const r = el.getBoundingClientRect();
+        const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!name) problems.push(sel + ' unnamed');
+        if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push((name || sel) + ' off screen');
+        if (tap && (r.height < 43.5 || r.width < 43.5)) problems.push((name || sel) + ' is ' + Math.round(r.width) + '×' + Math.round(r.height));
+      }
+      const field = rect('#game');
+      if (!field || field.width < innerWidth - 2 || field.height < innerHeight - 2) problems.push('valley does not fill the screen');
+      return problems;
+    }, tap);
+    vale.forEach((p) => fails.push(size.label + ' hearthvale ' + p));
+
+    await page.goto(BASE + '/tycoon/play.html', { waitUntil: 'domcontentloaded' });
+    const start = page.locator('#welcome-start-btn');
+    if (await start.isVisible()) await start.click();
+    await page.waitForSelector('#elevator-btn');
+    const tycoon = await page.evaluate((tap) => {
+      const problems = [];
+      if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('scrolls sideways');
+      const want = [
+        ['.ea-back', ''],
+        ['#cash-hud', ''],
+        ['#tyc-moments', 'Photo mode'],
+        ['#elevator-btn', 'Floors'],
+        ['#tp-toggle', ''],
+      ];
+      if (innerWidth <= 900) want.push(['#sidebar-toggle', 'Toggle sidebar']);
+      for (const [sel, label] of want) {
+        const el = document.querySelector(sel);
+        if (!el) { problems.push(sel + ' missing'); continue; }
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || r.width < 2) { problems.push(sel + ' hidden'); continue; }
+        const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!name) problems.push(sel + ' unnamed');
+        if (label && el.getAttribute('aria-label') !== label) problems.push(sel + ' label is ' + el.getAttribute('aria-label'));
+        if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push((name || sel) + ' off screen');
+        if (tap && (r.height < 43.5 || (el.id === 'elevator-btn' || el.id === 'tyc-moments' || el.id === 'sidebar-toggle') && r.width < 43.5)) {
+          problems.push((name || sel) + ' is ' + Math.round(r.width) + '×' + Math.round(r.height));
+        }
+        if (tap && r.height < 43.5) problems.push((name || sel) + ' is ' + Math.round(r.height) + 'px tall');
+      }
+      const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+      if (!canvas || canvas.clientWidth < innerWidth - 2 || canvas.clientHeight < innerHeight - 2) problems.push('office does not fill the screen');
+      return problems;
+    }, tap);
+    tycoon.forEach((p) => fails.push(size.label + ' tycoon ' + p));
+  }
+}
+
+async function assertPlayFit(page) {
+  const fails = [];
+
+  for (const size of FIT_SIZES) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto(BASE + '/', { waitUntil: 'load' });
+    await page.waitForSelector('#view-arcade.active .arcade-card');
+    const hub = await page.evaluate(function (touch) {
+      const problems = [];
+      if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('hub scrolls sideways');
+      const check = (sel, minW) => {
+        const el = document.querySelector(sel);
+        if (!el) { problems.push(sel + ' missing'); return; }
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || r.height < 2) {
+          problems.push(sel + ' hidden');
+          return;
+        }
+        if (r.height < 43.5 || r.width < minW - 0.5) problems.push(sel + ' is ' + Math.round(r.width) + '×' + Math.round(r.height));
+        if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push(sel + ' off screen');
+        const label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!label) problems.push(sel + ' has no name');
+        const hit = document.elementFromPoint(Math.min(innerWidth - 1, r.left + r.width / 2), r.top + r.height / 2);
+        if (!hit || (hit !== el && !el.contains(hit))) problems.push(sel + ' covered');
+      };
+      check('#nav-sfx-toggle', 44);
+      check('#studio-menu', 44);
+      check('.studio-explore-btn', 44);
+      check('.studio-nav-link[data-view="arcade"]', 44);
+      if (!touch) check('.studio-nav-link[data-view="halloffame"]', 44);
+      return problems;
+    }, size.touch);
+    hub.forEach((p) => fails.push(size.label + ' ' + p));
+
+    if (size.label === '390×844') {
+      const before = await page.locator('#nav-sfx-toggle').getAttribute('aria-pressed');
+      await page.locator('#nav-sfx-toggle').click();
+      const after = await page.locator('#nav-sfx-toggle').getAttribute('aria-pressed');
+      const name = await page.locator('#nav-sfx-toggle').getAttribute('aria-label');
+      if (before === after) fails.push('sound button did not toggle');
+      if (!/Mute|Unmute/.test(name || '')) fails.push('sound button name was ' + name);
+      await page.locator('#studio-menu').click();
+      await page.waitForSelector('.hub-chrome.is-menu-open #patch-notes-btn');
+      const menu = await page.evaluate(() => {
+        const problems = [];
+        for (const sel of ['#patch-notes-btn', '#primer-btn', '#nav-theme-toggle']) {
+          const el = document.querySelector(sel);
+          const r = el.getBoundingClientRect();
+          if (r.height < 43.5 || r.width < 43.5) problems.push(sel + ' is ' + Math.round(r.width) + '×' + Math.round(r.height));
+          const label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!label) problems.push(sel + ' has no name');
+        }
+        return problems;
+      });
+      menu.forEach((p) => fails.push('menu ' + p));
+      await page.keyboard.press('Escape');
+      const closed = await page.evaluate(() => !document.querySelector('.hub-chrome').classList.contains('is-menu-open'));
+      if (!closed) fails.push('Escape did not close the studio menu');
+    }
+
+    if (size.touch) {
+      await page.evaluate(() => { location.hash = 'snake'; });
+      await page.waitForSelector('#view-snake.active .game-controls button');
+      const snake = await page.evaluate(() => {
+        const problems = [];
+        const buttons = [...document.querySelectorAll('#view-snake .game-back-btn, #view-snake .game-controls button')];
+        for (const el of buttons) {
+          const r = el.getBoundingClientRect();
+          if (r.height < 43.5) problems.push((el.textContent || 'button').trim() + ' is ' + Math.round(r.height) + 'px tall');
+          if (r.right > innerWidth + 1 || r.left < -1) problems.push((el.textContent || 'button').trim() + ' off screen');
+        }
+        const canvas = document.getElementById('snake-canvas');
+        const touch = getComputedStyle(canvas).touchAction;
+        if (touch !== 'none') problems.push('canvas touch-action is ' + touch);
+        const face = document.getElementById('mines-face');
+        return problems.concat(face ? [] : []);
+      });
+      snake.forEach((p) => fails.push(size.label + ' snake ' + p));
+
+      await page.evaluate(() => { location.hash = 'minesweeper'; });
+      await page.waitForSelector('#mines-face');
+      const mines = await page.evaluate(() => {
+        const el = document.getElementById('mines-face');
+        const r = el.getBoundingClientRect();
+        const problems = [];
+        if ((el.getAttribute('aria-label') || '') !== 'New game') problems.push('face unlabeled');
+        if (r.height < 43.5 || r.width < 43.5) problems.push('face is ' + Math.round(r.width) + '×' + Math.round(r.height));
+        return problems;
+      });
+      mines.forEach((p) => fails.push(size.label + ' mines ' + p));
+    }
+  }
+
+  for (const size of FIT_SIZES) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto(BASE + '/ageofwar/index.html', { waitUntil: 'load' });
+    const welcome = page.locator('#aow-welcome-close');
+    if (await welcome.count()) {
+      try { await welcome.click({ timeout: 8000 }); } catch (e) { /* already dismissed */ }
+    }
+    await page.waitForSelector('#aow-pause-btn');
+    const aow = await page.evaluate(() => {
+      const problems = [];
+      for (const sel of ['#aow-pause-btn', '#aow-restart-btn', '#aow-settings-btn', 'a.ea-back']) {
+        const el = document.querySelector(sel);
+        if (!el) { problems.push(sel + ' missing'); continue; }
+        const r = el.getBoundingClientRect();
+        const wide = sel === '#aow-settings-btn' || sel === 'a.ea-back';
+        if (r.height < 43.5 || (wide && r.width < 43.5 && r.height < 43.5)) {
+          problems.push(sel + ' is ' + Math.round(r.width) + '×' + Math.round(r.height));
+        }
+        if (r.height < 43.5 || (sel === '#aow-settings-btn' && r.width < 43.5)) {
+          problems.push(sel + ' is ' + Math.round(r.width) + '×' + Math.round(r.height));
+        }
+        if (r.top < -1 || r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) {
+          problems.push(sel + ' off screen');
+        }
+        const label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!label) problems.push(sel + ' has no name');
+      }
+      const slot = document.querySelector('.aow-train-slot');
+      if (slot && innerWidth <= 1024 && innerHeight >= 800) {
+        const r = slot.getBoundingClientRect();
+        if (r.height < 43.5) problems.push('train slot is ' + Math.round(r.height) + 'px');
+      }
+      return problems;
+    });
+    aow.forEach((p) => fails.push(size.label + ' aow ' + p));
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + '/voxel-garden.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#helpClose').click({ timeout: 20000 });
+  await page.waitForFunction(() => !document.getElementById('helpOv').classList.contains('open'));
+  const vox = await page.evaluate(() => {
+    const problems = [];
+    for (const id of ['muteBtn', 'musicBtn', 'menuBtn', 'camLeft', 'camRight']) {
+      const el = document.getElementById(id);
+      if (!el) { problems.push(id + ' missing'); continue; }
+      if (!(el.getAttribute('aria-label') || '').trim()) problems.push(id + ' unlabeled');
+      const r = el.getBoundingClientRect();
+      const shown = getComputedStyle(el).display !== 'none' && r.width > 2 && r.height > 2;
+      if (shown && (r.height < 43.5 || r.width < 43.5)) problems.push(id + ' is ' + Math.round(r.width) + '×' + Math.round(r.height));
+    }
+    return problems;
+  });
+  vox.forEach((p) => fails.push('voxel ' + p));
+
+  await assertFlagshipFit(page, fails);
+
+  if (fails.length) throw new Error(fails.slice(0, 14).join('; '));
+}
+
+async function hofToastOverlap(page) {
+  return page.evaluate(() => {
+    const problems = [];
+    const hits = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+    const toasts = [...document.querySelectorAll('#ach-toast-stack .ach-toast:not(.ach-toast-out)')];
+    if (!toasts.length) return ['toast missing'];
+    const rows = [...document.querySelectorAll('#hof-board .hof-row')];
+    const bar = document.querySelector('.hub-chrome').getBoundingClientRect();
+    for (const toast of toasts) {
+      const tr = toast.getBoundingClientRect();
+      const label = (toast.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+      if (toast.getAttribute('role') !== 'status' || toast.getAttribute('aria-live') !== 'polite') {
+        problems.push(label + ' missing status live region');
+      }
+      if (tr.width < 8 || tr.height < 8) problems.push(label + ' has no box');
+      if (tr.left < 12 || tr.right > innerWidth - 12 || tr.top < 0 || tr.bottom > innerHeight) {
+        problems.push(label + ' misses the safe inset');
+      }
+      if (innerWidth < 768) {
+        const mid = (tr.left + tr.right) / 2;
+        if (Math.abs(mid - innerWidth / 2) > 28) problems.push(label + ' is not centered');
+        if (tr.top < bar.bottom - 1) problems.push(label + ' covers the studio bar');
+        if (tr.bottom > innerHeight * 0.5) problems.push(label + ' sits on the middle of the screen');
+      }
+      for (const row of rows) {
+        const rr = row.getBoundingClientRect();
+        if (rr.bottom < 0 || rr.top > innerHeight || rr.height < 2) continue;
+        if (hits(tr, rr)) {
+          const name = (row.querySelector('.hof-name') || {}).textContent || 'row';
+          problems.push(label + ' covers ' + name.trim());
+        }
+      }
+    }
+    return problems;
+  });
+}
+
+async function assertHofToasts(page) {
+  const sizes = [
+    { label: '390×844', width: 390, height: 844, reduced: true, dismiss: 'tap' },
+    { label: '1440×900', width: 1440, height: 900, reduced: false, dismiss: 'auto' },
+  ];
+  for (const size of sizes) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.emulateMedia({ reducedMotion: size.reduced ? 'reduce' : 'no-preference' });
+    await page.evaluate(() => {
+      localStorage.setItem('snake-high', '100');
+      localStorage.removeItem('arcade-coins');
+      localStorage.removeItem('arcade-achievements');
+    });
+    // Same hash does not navigate again. Reload so boot re-reads the score
+    // and mints the coin toast the placement check is looking at.
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('#view-halloffame.active #hof-board .hof-row');
+    await page.waitForFunction(() => {
+      const stack = document.getElementById('ach-toast-stack');
+      return stack && /\+20 coins from achievements/.test(stack.textContent || '');
+    }, null, { timeout: 8000 });
+    await page.waitForTimeout(350);
+    let problems = await hofToastOverlap(page);
+    if (problems.length) throw new Error(size.label + ' ' + problems.join('; '));
+    if (size.reduced) {
+      const motion = await page.evaluate(() => getComputedStyle(document.querySelector('#coin-toast')).animationName);
+      if (motion !== 'none') throw new Error(size.label + ' toast still animates under reduced motion (' + motion + ')');
+    }
+    await page.locator('#hof-lane-quick').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    problems = await hofToastOverlap(page);
+    if (problems.length) throw new Error(size.label + ' scrolled ' + problems.join('; '));
+    const ash = await page.locator('#hof-board .hof-name', { hasText: 'Ashmarch' }).count();
+    if (ash !== 1) throw new Error(size.label + ' lost the Ashmarch row');
+    if (size.dismiss === 'tap') {
+      await page.locator('#coin-toast').click();
+      await page.waitForFunction(() => {
+        const el = document.getElementById('coin-toast');
+        return !el || el.classList.contains('ach-toast-out') || !el.isConnected;
+      });
+    } else {
+      await page.waitForFunction(() => {
+        const el = document.getElementById('coin-toast');
+        return !el || el.classList.contains('ach-toast-out') || !el.isConnected;
+      }, null, { timeout: 5000 });
+    }
+  }
+}
+
+/* Flagship games: phone and iPad keep a 44px primary target,
+   nothing scrolls sideways, and the control under the cursor is the
+   control itself. Age of War's Duel used to sit under The Line on
+   an iPad, and the phone orders were 43px wide. The Quick games
+   (Ashmarch, Gutterlight, Crate Escape, Tetris) take the same check
+   at 390×844 and 768×1024. */
+async function assertFlagshipHud(page) {
+  const fails = [];
+  const sizes = [
+    { label: '390×844', width: 390, height: 844, touch: true },
+    { label: '768×1024', width: 768, height: 1024, touch: true },
+    { label: '1280×800', width: 1280, height: 800, touch: false },
+    { label: '1440×900', width: 1440, height: 900, touch: false },
+  ];
+
+  const problems = (extra) => page.evaluate((opts) => {
+    const out = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) {
+      out.push('scrolls sideways ' + document.documentElement.scrollWidth + '>' + innerWidth);
+    }
+    const check = (el, name, needTap) => {
+      if (!el) { out.push(name + ' missing'); return; }
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const shown = cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2;
+      if (!shown) {
+        if (needTap) out.push(name + ' hidden');
+        return;
+      }
+      if (needTap && (r.width < 43.5 || r.height < 43.5)) {
+        out.push(name + ' is ' + Math.round(r.width) + '×' + Math.round(r.height));
+      }
+      if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) {
+        out.push(name + ' off screen');
+      }
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, innerHeight - r.top - 1));
+      if (!hit || (hit !== el && !el.contains(hit) && !hit.contains(el))) out.push(name + ' covered');
+    };
+    for (const sel of opts.selectors) {
+      const list = (opts.all || sel === '.aow-action' || sel === '.ai-speaker' || sel === '#buildbar .btn')
+        ? [...document.querySelectorAll(sel)]
+        : [document.querySelector(sel)];
+      if (!list.length) out.push(sel + ' missing');
+      let shownActions = 0;
+      list.forEach((el, i) => {
+        const name = sel + (list.length > 1 ? '[' + (el.id || i) + ']' : '');
+        if (sel === '.ai-speaker') {
+          if (!el || el.hidden) { out.push('speaker hidden'); return; }
+        }
+        if (sel === '.aow-action') {
+          if (!el) return;
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          const shown = cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2;
+          if (!shown) return;
+          shownActions += 1;
+        }
+        check(el, name, opts.touch);
+      });
+      if (sel === '.ai-speaker' && opts.touch && list.filter((el) => el && !el.hidden).length < 3) out.push('speakers missing');
+      if (sel === '.aow-action' && shownActions < 8) out.push('actions shown ' + shownActions);
+    }
+    if (opts.build) {
+      document.querySelectorAll('#buildbar .btn').forEach((el) => {
+        if (el.scrollWidth > el.clientWidth + 1) out.push('build button overflows');
+      });
+    }
+    if (opts.min) {
+      Object.keys(opts.min).forEach((sel) => {
+        const shown = [...document.querySelectorAll(sel)].filter((el) => {
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2
+            && r.top >= -1 && r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+        }).length;
+        if (shown < opts.min[sel]) out.push(sel + ' shown ' + shown);
+      });
+    }
+    return out;
+  }, extra);
+
+  const dismiss = async (sel) => {
+    const loc = page.locator(sel);
+    if (await loc.count() && await loc.first().isVisible().catch(() => false)) {
+      await loc.first().click({ timeout: 5000 }).catch(() => {});
+    }
+  };
+
+  for (const size of sizes) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+
+    await page.goto(BASE + '/ageofwar/index.html', { waitUntil: 'load' });
+    await dismiss('#aow-welcome-close');
+    await dismiss('#aow-coach-dismiss');
+    await page.waitForSelector('#aow-duel-btn');
+    if (size.touch) {
+      try {
+        await page.waitForFunction(() => document.querySelectorAll('.ai-speaker:not([hidden])').length >= 3, null, { timeout: 8000 });
+      } catch (e) {
+        throw new Error(size.label + ' age of war speakers did not appear');
+      }
+    }
+    const aow = await problems({
+      touch: size.touch,
+      selectors: size.touch
+        ? ['#aow-duel-btn', '#aow-pause-btn', '#aow-settings-btn', 'a.ea-back', '.aow-action', '.ai-speaker']
+        : ['#aow-duel-btn', '#aow-pause-btn', '#aow-settings-btn', 'a.ea-back', '.aow-action'],
+    });
+    aow.forEach((p) => fails.push(size.label + ' age of war ' + p));
+
+    await page.goto(BASE + '/hearthvale.html', { waitUntil: 'load' });
+    await dismiss('#welcome-close');
+    await page.waitForSelector('#buildbar .btn');
+    const hv = await problems({
+      touch: size.touch,
+      build: true,
+      selectors: size.touch ? ['#menu-btn', '#touch-pause', 'a.ea-back', '#buildbar .btn'] : ['#menu-btn', 'a.ea-back', '#buildbar .btn'],
+    });
+    hv.forEach((p) => fails.push(size.label + ' hearthvale ' + p));
+
+    await page.goto(BASE + '/voxel-garden.html', { waitUntil: 'domcontentloaded' });
+    await dismiss('#helpClose');
+    await page.waitForSelector('#muteBtn');
+    const voxSels = ['#muteBtn', '#musicBtn', '#menuBtn', 'a.ea-back'];
+    if (size.touch && size.width <= 900) voxSels.push('#camLeft', '#camRight');
+    const vox = await problems({ touch: size.touch, selectors: voxSels });
+    vox.forEach((p) => fails.push(size.label + ' voxel isle ' + p));
+
+    await page.evaluate(() => {
+      try {
+        Object.keys(localStorage).forEach((k) => {
+          if (k.indexOf('tycoon:') === 0 || k === 'startup-tycoon-v7' || k === 'welcomeSeen-v1') {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch (e) { /* private mode */ }
+    });
+    await page.goto(BASE + '/tycoon/play.html', { waitUntil: 'load' });
+    await page.locator('#welcome-start-btn').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    await dismiss('#welcome-start-btn');
+    await page.waitForSelector('#elevator-btn');
+    if (size.touch) {
+      try {
+        await page.waitForFunction(() => document.getElementById('left-panel').classList.contains('open'), null, { timeout: 8000 });
+      } catch (e) {
+        throw new Error(size.label + ' startup tycoon drawer did not open');
+      }
+    }
+    const tyc = await problems({
+      touch: size.touch,
+      selectors: size.touch
+        ? ['#elevator-btn', '#sidebar-toggle', '#cash-hud', '#tp-toggle', '#tyc-moments', 'a.ea-back']
+        : ['#elevator-btn', '#cash-hud', '#tp-toggle', 'a.ea-back'],
+    });
+    tyc.forEach((p) => fails.push(size.label + ' startup tycoon ' + p));
+
+    if (size.touch) {
+      const cabinets = [
+        {
+          hash: 'crateescape',
+          selectors: ['#view-crateescape .game-back-btn', '#view-crateescape .game-controls button'],
+          min: { '#view-crateescape .game-controls button': 4 },
+        },
+        {
+          hash: 'gutterlight',
+          selectors: ['#view-gutterlight .game-back-btn', '#view-gutterlight .game-controls button'],
+          min: { '#view-gutterlight .game-controls button': 3 },
+        },
+        {
+          hash: 'tetris',
+          selectors: ['#view-tetris .game-back-btn', '#view-tetris .tetris-touch button', '#view-tetris .game-controls button'],
+          min: { '#view-tetris .tetris-touch button': 7, '#view-tetris .game-controls button': 2 },
+        },
+      ];
+      for (const spec of cabinets) {
+        await page.goto(BASE + '/#' + spec.hash, { waitUntil: 'load' });
+        await page.waitForSelector('#view-' + spec.hash + '.active .game-back-btn');
+        const found = await problems({ touch: true, all: true, selectors: spec.selectors, min: spec.min });
+        found.forEach((p) => fails.push(size.label + ' ' + spec.hash + ' ' + p));
+      }
+
+      await page.goto(BASE + '/games/ashmarch/index.html', { waitUntil: 'load' });
+      await page.waitForSelector('#ash-begin button[type="submit"]');
+      // A saved road puts Continue above the form, so the begin button
+      // starts below the fold. It has to come on screen and stay hittable.
+      await page.locator('.ash-back').scrollIntoViewIfNeeded();
+      const ashBack = await problems({ touch: true, all: true, selectors: ['.ash-back'] });
+      ashBack.forEach((p) => fails.push(size.label + ' ashmarch ' + p));
+      await page.locator('.book-picker button').first().scrollIntoViewIfNeeded();
+      const ashBooks = await problems({
+        touch: true,
+        all: true,
+        selectors: ['.book-picker button'],
+        min: { '.book-picker button': 2 },
+      });
+      ashBooks.forEach((p) => fails.push(size.label + ' ashmarch ' + p));
+      await page.locator('#ash-begin button[type="submit"]').scrollIntoViewIfNeeded();
+      const ashBegin = await problems({
+        touch: true,
+        all: true,
+        selectors: ['#ash-begin button[type="submit"]'],
+      });
+      ashBegin.forEach((p) => fails.push(size.label + ' ashmarch ' + p));
+      await page.locator('#player-name').fill('Nim');
+      await page.locator('#motive').fill('To pay a debt');
+      await page.locator('#ash-begin button[type="submit"]').click();
+      await page.waitForSelector('.suggestions .choice');
+      const ashPlay = await problems({
+        touch: true,
+        all: true,
+        selectors: ['.ash-back', '.suggestions .choice', '#action', '#ash-act .composer-row button'],
+        min: { '.suggestions .choice': 1, '#ash-act .composer-row button': 3 },
+      });
+      ashPlay.forEach((p) => fails.push(size.label + ' ashmarch ' + p));
+    }
+  }
+
+  if (fails.length) throw new Error(fails.slice(0, 12).join('; '));
+}
+
 async function runTarget(browser, target) {
   const context = await browser.newContext({
     viewport: target.viewport || { width: 1280, height: 800 },
@@ -973,8 +1618,15 @@ async function runTarget(browser, target) {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
   });
 
+  const only = process.env.SMOKE_ONLY;
+  const list = only ? TARGETS.filter((t) => t.name === only) : TARGETS;
+  if (only && !list.length) {
+    console.error('no smoke target named ' + only);
+    process.exit(1);
+  }
+
   const results = [];
-  for (const target of TARGETS) {
+  for (const target of list) {
     process.stdout.write(`… ${target.name}\n`);
     results.push(await runTarget(browser, target));
   }

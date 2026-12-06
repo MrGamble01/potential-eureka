@@ -132,6 +132,23 @@
     return Math.min(1, Math.max(0, x));
   }
 
+  // iOS reports "interrupted" after a call, Siri, or the screen lock.
+  // Resuming only from "suspended" left the music bed silent until reload.
+  function needsResume(state) {
+    return state === 'suspended' || state === 'interrupted';
+  }
+
+  // resume() rejects when it runs outside a gesture, and that rejection
+  // is a promise — try/catch does not see it. Swallow it here so a
+  // bird, a wave, or a cash tick cannot leave an unhandled rejection.
+  function safeResume(ctx) {
+    if (!ctx || !needsResume(ctx.state) || typeof ctx.resume !== 'function') return;
+    try {
+      const pending = ctx.resume();
+      if (pending && typeof pending.catch === 'function') pending.catch(function () {});
+    } catch (e) { /* a mock resume that throws still stays silent */ }
+  }
+
   function create(win, opts) {
     win = win || {};
     opts = opts || {};
@@ -369,11 +386,8 @@
     function pump() {
       try {
         if (!ctx || !playing) return;
-        if (ctx.state === 'suspended') {
-          try {
-            const pending = ctx.resume();
-            if (pending && pending.catch) pending.catch(function () {});
-          } catch (e) { /* resume outside a gesture is ignored */ }
+        if (needsResume(ctx.state)) {
+          safeResume(ctx);
           return;
         }
         const lv = levels();
@@ -442,10 +456,7 @@
       }
       buildGraph();
       try {
-        if (ctx.state === 'suspended' && ctx.resume) {
-          const pending = ctx.resume();
-          if (pending && pending.catch) pending.catch(function () {});
-        }
+        safeResume(ctx);
       } catch (e) { /* the next gesture tries again */ }
       unlocked = true;
       if (playing) armScheduler();
@@ -529,12 +540,7 @@
       if (lv.sfx <= 0) return false;
       buildGraph();
       applyBus(lv);
-      if (ctx.state === 'suspended') {
-        try {
-          const pending = ctx.resume();
-          if (pending && pending.catch) pending.catch(function () {});
-        } catch (e) { /* still play into the queue once it runs */ }
-      }
+      safeResume(ctx);
       const t0 = ctx.currentTime;
       let played = false;
       for (let i = 0; i < recipe.length; i++) {
@@ -600,6 +606,7 @@
       unlocked: function () { return unlocked; },
       pump: pump,
       context: function () { return ctx; },
+      safeResume: safeResume,
       MOODS: MOOD_NAMES.slice(),
       SFX: SFX_NAMES.slice(),
     };
@@ -611,5 +618,7 @@
     MOODS: MOOD_NAMES.slice(),
     SFX: SFX_NAMES.slice(),
     SCHEDULER_MS: SCHEDULER_MS,
+    needsResume: needsResume,
+    safeResume: safeResume,
   };
 });

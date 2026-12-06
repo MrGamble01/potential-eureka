@@ -706,6 +706,8 @@
         /* The phone column is measured against a 44px tap target.
            Card 78..134, sprint 142..186, camera 194..238. */
         bottom: calc(142px + env(safe-area-inset-bottom, 0px));
+        box-sizing: border-box;
+        min-height: 44px;
         padding: 9px 14px; font-size: 12px;
       }
     }
@@ -1562,7 +1564,10 @@
       #sidebar-toggle { display: block; }
       #left-panel {
         width: 85vw; max-width: 320px;
-        top: 0; left: 0; bottom: 0;
+        top: 0; left: 0;
+        /* Floors is a 52px control, 14px off the bottom. The open
+           hire drawer used to paint through that corner. */
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
         padding: calc(64px + env(safe-area-inset-top, 0px)) 10px calc(168px + env(safe-area-inset-bottom, 0px)) 10px;
         background: rgba(8,10,18,0.96);
         backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
@@ -1616,6 +1621,7 @@
       #elevator-btn {
         bottom: calc(14px + env(safe-area-inset-bottom, 0px));
         left: calc(14px + env(safe-area-inset-left, 0px));
+        z-index: 125;
       }
       #ipo-btn {
         bottom: calc(14px + env(safe-area-inset-bottom, 0px));
@@ -1670,6 +1676,47 @@
       /* Investor banner moves below the goal HUD on small phones so
          the two don't stack on top of each other. */
       #investor-banner { top: 152px; }
+    }
+
+    /* Stop the hire drawer above the next-step card.
+       On a phone the card is 78px off the bottom. It is about 57px
+       tall and can wrap to 74px. The drawer used to end at 74px, so
+       it ran behind the card and the lower half of an upgrade hired
+       an engineer. 160px is the card offset, a wrapped card, and an
+       8px gap. Tablets stay on the 74px rule so Floors keeps its corner. */
+    @media (max-width: 480px) {
+      #left-panel {
+        bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: 16px;
+      }
+    }
+
+    /* Keep the camera and 3rd person clear of the open hire drawer.
+       On a 390px phone the drawer border box is 341px, so 49px remains.
+       A 44px button, 2px off the right edge, starts at 344. 3rd person
+       keeps the 194px seat and drops its words so it fits that column.
+       The camera sits 8px above it (194 + 44 + 8 = 246). Wider screens
+       keep the 900px seats. */
+    @media (max-width: 480px) {
+      body:has(#left-panel.open) #tyc-moments,
+      body:has(#left-panel.open) #tp-toggle {
+        left: auto;
+        right: calc(2px + env(safe-area-inset-right, 0px));
+        box-sizing: border-box;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        justify-content: center;
+      }
+      body:has(#left-panel.open) #tyc-moments {
+        bottom: calc(246px + env(safe-area-inset-bottom, 0px));
+      }
+      body:has(#left-panel.open) #tp-toggle {
+        gap: 0;
+        overflow: hidden;
+        font-size: 0;
+      }
+      body:has(#left-panel.open) #tp-toggle .tp-ico { font-size: 18px; }
     }
 
     /* ── Virtual joystick (opt-in via settings) ───────── */
@@ -1755,6 +1802,12 @@
   <link rel="stylesheet" href="/css/tokens.css?v=20261025keep">
   <style>
     html.hud body { font-family: var(--ek-font, "Outfit", "Inter", system-ui, sans-serif); }
+    /* The shared HUD drops the Games pill under 44px on a short screen
+       so Age of War can keep its field. This page has room for the tap. */
+    html.hud .ea-back {
+      box-sizing: border-box;
+      min-height: 44px;
+    }
   </style>
 </head>
 <body>
@@ -2090,7 +2143,7 @@
 <div id="joystick"><div id="joy-knob"></div></div>
 <div id="toast-container"></div>
 <button id="sprint-btn" title="30s of 2× engineer speed for the whole team (burns 2× Zyn)">🏃 Sprint<span id="sprint-status" style="font-size:11px;opacity:0.8">Ready</span></button>
-<button id="elevator-btn" title="Floors">🏢</button>
+<button id="elevator-btn" type="button" title="Floors" aria-label="Floors">🏢</button>
 <button id="ipo-btn" title="IPO: cash out for a permanent +2× revenue multiplier. Resets cash/hires/rooms but keeps trophies, achievements, PBs, and theme.">🎉 IPO!</button>
 <div id="tip-modal" role="dialog" aria-modal="true" aria-labelledby="tip-title">
   <div class="tip-panel">
@@ -2621,7 +2674,7 @@ const SFX = (() => {
     if (scale <= 0) return;
     vol *= scale;
     const ac = ensureCtx(); if (!ac) return;
-    if (ac.state === 'suspended') { try { ac.resume(); } catch {} }
+    if (window.EurekaAudio && EurekaAudio.safeResume) EurekaAudio.safeResume(ac);
     const t0 = ac.currentTime;
     const osc = ac.createOscillator();
     osc.type = type;
@@ -13190,13 +13243,18 @@ sfxToggleEl.addEventListener('change', () => {
 });
 if (window.EurekaPersist) {
   const audioHost = document.getElementById('tycoon-audio');
+  const applyTycoonMute = (s) => {
+    if (!s || !s.touched) return;
+    const want = !s.muted;
+    sfxToggleEl.checked = want;
+    if (SFX.isEnabled() !== want) SFX.setEnabled(want);
+  };
+  window.EurekaPersist.settings.subscribe(applyTycoonMute);
   if (audioHost) {
     window.EurekaPersist.mount(audioHost, {
       showMute: false,
       localMuted: () => !SFX.isEnabled(),
-      onChange(s) {
-        sfxToggleEl.checked = !s.muted;
-      },
+      onChange: applyTycoonMute,
     });
   }
 }

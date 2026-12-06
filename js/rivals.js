@@ -41,19 +41,33 @@ const Rivals = (() => {
     'aow-best-run':        { label: 'Age of War ∞',  fmt: v => v + ' waves',                 dir: 'max',
       read: () => jsonField('aow-best-run', o => o.waves) },
     'startup-tycoon-v7':   { label: 'Startup Tycoon', fmt: v => '$' + v.toLocaleString() + ' lifetime', dir: 'max',
-      read: () => jsonField('startup-tycoon-v7', o => o.lifetimeCash) },
+      read: () => jsonField('startup-tycoon-v7', o => o.lifetimeCash || o.allTimeCash || o.cash) },
     'hearthvale-v1':       { label: 'Hearthvale',    fmt: v => v + ' villagers at peak',     dir: 'max',
-      read: () => jsonField('hearthvale-v1', o => o.peakPop) },
+      read: () => jsonField('hearthvale-v1', o => o.peakPop != null ? o.peakPop : (o.state && o.state.peakPop)) },
     'homeless_village_v1': { label: 'Homeless Village', fmt: v => v + ' days survived',      dir: 'max',
       read: () => jsonField('homeless_village_v1', o => o.days) },
     'drug-lab-v1':         { label: 'Grow Op',       fmt: v => '$' + v.toLocaleString() + ' earned', dir: 'max',
       read: () => jsonField('drug-lab-v1', o => o.totalEarned) },
     'voxel-garden-v1':     { label: 'Voxel Isle',    fmt: v => v.toLocaleString() + ' coins earned', dir: 'max',
-      read: () => jsonField('voxel-garden-v1', o => (o.state || {}).totalEarned) },
+      read: () => jsonField('voxel-garden-v1', o => {
+        const st = o.state && typeof o.state === 'object' && !Array.isArray(o.state) ? o.state : o;
+        return st.totalEarned;
+      }) },
+    'ashmarch-chronicle-v1': { label: 'Ashmarch',    fmt: v => v + (v === 1 ? ' road' : ' roads'), dir: 'max',
+      read: () => jsonField('ashmarch-chronicle-v1', o => Array.isArray(o.campaigns) ? o.campaigns.length : 0) },
   };
   function jsonField(key, pick) {
-    try { return Math.max(0, Math.floor(pick(JSON.parse(localStorage.getItem(key) || 'null') || {}) || 0)); }
-    catch { return 0; }
+    try {
+      let parsed = JSON.parse(localStorage.getItem(key) || 'null');
+      if (typeof parsed === 'string') {
+        try { parsed = JSON.parse(parsed); } catch { parsed = null; }
+      }
+      const obj = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      const n = Number(pick(obj));
+      if (!Number.isFinite(n) || n <= 0) return 0;
+      const v = Math.floor(n);
+      return Number.isSafeInteger(v) ? v : 0;
+    } catch { return 0; }
   }
 
   // djb2 over the payload keeps casual link-mangling from producing
@@ -69,18 +83,29 @@ const Rivals = (() => {
   const b64d = s => decodeURIComponent(escape(atob(
     s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))));
 
+  // A stored "12px" used to count as 12. Only a whole number of digits
+  // is a score; anything else is no score.
+  function wholeScore(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    if (!/^\d+$/.test(s)) return 0;
+    const v = Number(s);
+    return Number.isSafeInteger(v) ? v : 0;
+  }
+
   function myScores() {
     const s = {};
     for (const key of Object.keys(GAMES)) {
       const g = GAMES[key];
-      const v = g.read ? g.read() : parseInt(localStorage.getItem(key) || '0', 10);
+      const v = g.read ? g.read() : wholeScore(localStorage.getItem(key));
       if (v > 0) s[key] = v;
     }
     return s;
   }
 
   function myName() { return (localStorage.getItem(NAME_KEY) || '').slice(0, MAX_NAME); }
-  function setMyName(n) { localStorage.setItem(NAME_KEY, String(n).slice(0, MAX_NAME)); }
+  function setMyName(n) {
+    try { localStorage.setItem(NAME_KEY, String(n).slice(0, MAX_NAME)); } catch { /* name stays as it was */ }
+  }
 
   function encode() {
     const payload = JSON.stringify({ v: 1, n: myName() || 'RIVAL', t: Date.now(), s: myScores() });
@@ -127,15 +152,18 @@ const Rivals = (() => {
     }
     return out;
   }
-  function saveList(l) { localStorage.setItem(STORE_KEY, JSON.stringify(l)); }
+  function saveList(l) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(l)); return true; }
+    catch { return false; }
+  }
 
   // Same name = same person: the newer code replaces the older one.
+  // true = stored, false = the hall is full, null = the write did not land.
   function add(rival) {
     const l = list();
     if (!(rival.name in l) && Object.keys(l).length >= MAX_RIVALS) return false;
     l[rival.name] = { t: rival.t, s: rival.s };
-    saveList(l);
-    return true;
+    return saveList(l) ? true : null;
   }
   function remove(name) { const l = list(); delete l[name]; saveList(l); }
 
@@ -156,9 +184,33 @@ const Rivals = (() => {
   function rivalLeads(key) {
     const b = bestFor(key);
     if (!b) return false;
-    const mine = parseInt(localStorage.getItem(key) || '0', 10) || 0;
-    if (mine <= 0) return true;
-    return GAMES[key].dir === 'min' ? b.value < mine : b.value > mine;
+    const g = GAMES[key];
+    // JSON flagship saves are not digit strings. wholeScore() of the blob
+    // is 0, which made every imported rival look like they held the lead.
+    let mine = 0;
+    try {
+      mine = g && g.read ? g.read() : wholeScore(localStorage.getItem(key));
+    } catch { mine = 0; }
+    if (!(mine > 0)) return true;
+    return g && g.dir === 'min' ? b.value < mine : b.value > mine;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function chipHtml(name, count) {
+    const label = String(name == null ? '' : name);
+    const games = Math.max(0, Number(count) || 0);
+    return '<span class="hof-rival-chip">⚔ ' + esc(label) +
+      ' <span class="hof-rival-n">(' + games + ' games)</span>' +
+      '<button type="button" class="hof-rival-x" data-rname="' + esc(encodeURIComponent(label)) +
+      '" aria-label="' + esc('Remove ' + label) + '" title="' + esc('Remove ' + label) + '">✕</button></span>';
   }
 
   function fmt(key, v) { return GAMES[key] ? GAMES[key].fmt(v) : String(v); }
@@ -172,13 +224,15 @@ const Rivals = (() => {
     if (!rival) return { ok: false };
     if (!Object.keys(rival.s).length) return { ok: false };
     const added = add(rival);
-    return added ? { ok: true, name: rival.name } : { ok: false, full: true };
+    if (added === true) return { ok: true, name: rival.name };
+    if (added === false) return { ok: false, full: true };
+    return { ok: false };
   }
 
   function shareUrl() {
     return location.origin + location.pathname.replace(/index\.html$/, '') + '#hof=' + encode();
   }
 
-  return { GAMES, encode, decode, add, remove, list, bestFor, rivalLeads, fmt,
+  return { GAMES, encode, decode, add, remove, list, bestFor, rivalLeads, fmt, chipHtml,
            myName, setMyName, tryImportFromHash, shareUrl };
 })();
