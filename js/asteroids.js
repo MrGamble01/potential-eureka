@@ -110,6 +110,17 @@ const AsteroidsGame = (() => {
     keys.left = keys.right = keys.thrust = false;
   }
 
+  // One tap on iPhone fires pointerdown and then touchstart. Pause has no
+  // cooldown, so both events turned it on and straight back off. The second
+  // event of that pair is ignored; a later tap still counts.
+  const PRESS_PAIR_MS = 40;
+  function takePress(kind, now, state) {
+    if (kind !== 'pointerdown' && kind !== 'touchstart') return false;
+    if (state && state.at != null && kind !== state.kind && now >= state.at && now - state.at < PRESS_PAIR_MS) return false;
+    if (state) { state.kind = kind; state.at = now; }
+    return true;
+  }
+
   function bindTouchButtons() {
     const map = { 'ast-left': 'left', 'ast-right': 'right', 'ast-thrust': 'thrust' };
     Object.keys(map).forEach(id => {
@@ -124,21 +135,36 @@ const AsteroidsGame = (() => {
     const fireBtn = document.getElementById('ast-fire');
     if (fireBtn && !fireBtn.dataset.bound) {
       fireBtn.dataset.bound = '1';
-      const f = e => { if (!running || gameOver) start(); else if (!paused) fire(); e.preventDefault(); };
+      const press = {};
+      const f = e => {
+        if (!takePress(e.type, performance.now(), press)) { e.preventDefault(); return; }
+        if (!running || gameOver) start(); else if (!paused) fire();
+        e.preventDefault();
+      };
       fireBtn.addEventListener('touchstart', f, { passive: false });
       fireBtn.addEventListener('pointerdown', f);
     }
     const hyperBtn = document.getElementById('ast-hyper');
     if (hyperBtn && !hyperBtn.dataset.bound) {
       hyperBtn.dataset.bound = '1';
-      const h = e => { if (!paused) hyperspace(); e.preventDefault(); };
+      const press = {};
+      const h = e => {
+        if (!takePress(e.type, performance.now(), press)) { e.preventDefault(); return; }
+        if (!paused) hyperspace();
+        e.preventDefault();
+      };
       hyperBtn.addEventListener('touchstart', h, { passive: false });
       hyperBtn.addEventListener('pointerdown', h);
     }
     const pauseBtn = document.getElementById('ast-pause');
     if (pauseBtn && !pauseBtn.dataset.bound) {
       pauseBtn.dataset.bound = '1';
-      const p = e => { togglePause(); e.preventDefault(); };
+      const press = {};
+      const p = e => {
+        if (!takePress(e.type, performance.now(), press)) { e.preventDefault(); return; }
+        togglePause();
+        e.preventDefault();
+      };
       pauseBtn.addEventListener('touchstart', p, { passive: false });
       pauseBtn.addEventListener('pointerdown', p);
     }
@@ -229,9 +255,28 @@ const AsteroidsGame = (() => {
     if (touchBtn) touchBtn.textContent = paused ? '▶' : '❚❚';
   }
 
+  // One wrap, not modulo: a point just past an edge comes back in
+  // from the other side, and a point already on the edge stays put.
+  function wrapPoint(x, y, width, height) {
+    let nx = x, ny = y;
+    if (nx < 0) nx += width; else if (nx > width) nx -= width;
+    if (ny < 0) ny += height; else if (ny > height) ny -= height;
+    return { x: nx, y: ny };
+  }
+
+  function capVelocity(vx, vy, max) {
+    const sp = Math.hypot(vx, vy);
+    if (sp > max) {
+      const scale = max / sp;
+      return { vx: vx * scale, vy: vy * scale };
+    }
+    return { vx: vx, vy: vy };
+  }
+
   function wrap(o) {
-    if (o.x < 0) o.x += WIDTH; else if (o.x > WIDTH) o.x -= WIDTH;
-    if (o.y < 0) o.y += HEIGHT; else if (o.y > HEIGHT) o.y -= HEIGHT;
+    const p = wrapPoint(o.x, o.y, WIDTH, HEIGHT);
+    o.x = p.x;
+    o.y = p.y;
   }
 
   function update(dt) {
@@ -253,8 +298,8 @@ const AsteroidsGame = (() => {
         life: 12, color: '#F0883E',
       });
     }
-    const sp = Math.hypot(ship.vx, ship.vy);
-    if (sp > MAX_SPEED) { ship.vx *= MAX_SPEED / sp; ship.vy *= MAX_SPEED / sp; }
+    const capped = capVelocity(ship.vx, ship.vy, MAX_SPEED);
+    ship.vx = capped.vx; ship.vy = capped.vy;
     ship.vx *= DRAG; ship.vy *= DRAG;
     ship.x += ship.vx * dt; ship.y += ship.vy * dt; wrap(ship);
 
@@ -534,5 +579,5 @@ const AsteroidsGame = (() => {
     draw();
   }
 
-  return { init, start, destroy, togglePause };
+  return { init, start, destroy, togglePause, rules: { wrapPoint, capVelocity, takePress, pressPairMs: PRESS_PAIR_MS, width: WIDTH, height: HEIGHT, maxSpeed: MAX_SPEED } };
 })();

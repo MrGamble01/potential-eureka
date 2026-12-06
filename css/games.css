@@ -297,10 +297,12 @@ canvas.game-canvas {
 /* ---- TETRIS TOUCH PAD ---- */
 .tetris-touch {
   display: none;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 6px;
+  width: min(100%, 480px);
   max-width: 480px;
   margin: 12px auto 0;
+  box-sizing: border-box;
   touch-action: manipulation;
 }
 
@@ -441,48 +443,56 @@ canvas.game-canvas {
   .tetris-touch button,
   .ast-touch button { padding: 10px 0; }
 
-  /* One stat row under the board. Two stacked strips were eating the
-     only vertical room a phone has, which left a postage-stamp well. */
+  /* One row of six panels. A second column was wrapping off the screen,
+     and two stacked strips were eating the well. */
   .tetris-layout {
     display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 4px;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    min-width: 0;
     overflow: hidden;
-    align-items: stretch;
   }
   .tetris-layout .canvas-wrapper {
     grid-column: 1 / -1;
     grid-row: 1;
-    width: 100%;
+    width: auto;
     min-height: 0;
-    height: auto;
+    min-width: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
   }
-  .tetris-side {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
+  #tetris-canvas {
+    min-width: 0;
+    min-height: 0;
+  }
+  .tetris-side { display: contents; }
+  .tetris-panel {
     grid-row: 2;
     min-width: 0;
-    gap: 4px;
-    overflow-x: auto;
+    padding: 2px;
+    overflow: hidden;
   }
-  .tetris-side:first-child { grid-column: 1; }
-  .tetris-side:last-child { grid-column: 2; }
-  .tetris-panel {
-    flex: 0 0 auto;
-    padding: 2px 6px;
-  }
-  .tetris-panel canvas {
-    width: 36px;
+  /* Hold is 4:3 and the queue is 5:9. A shared 36×24 box squashed the pieces. */
+  #tetris-hold-canvas {
+    width: 32px;
     height: 24px;
+  }
+  #tetris-next-canvas {
+    width: 22px;
+    height: 40px;
   }
   .tetris-panel-label {
     font-size: 8px;
-    margin-bottom: 2px;
+    letter-spacing: 0;
+    margin-bottom: 1px;
   }
   .tetris-panel-value {
-    font-size: 14px;
+    font-size: 13px;
   }
 }
 
@@ -514,12 +524,51 @@ canvas.game-canvas {
   .ast-touch { margin-top: 4px; }
   .tetris-touch button,
   .ast-touch button { padding: 8px 0; }
+  /* The shared cabinet subtracts a nav budget that these three games
+     do not spend. Give the well that height back so a landscape phone
+     still has a board you can play, and keep the taps at 44px. */
+  #view-crateescape .game-container,
+  #view-gutterlight .game-container,
+  #view-tetris .game-container {
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+  }
+  #view-crateescape .game-subtitle,
+  #view-gutterlight .game-subtitle { display: none; }
+  #view-crateescape .game-controls button,
+  #view-gutterlight .game-controls button,
+  #view-tetris .game-back-btn,
+  #view-crateescape .game-back-btn,
+  #view-gutterlight .game-back-btn,
+  #view-tetris .tetris-touch button {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
   /* Landscape: the stat strips and New Game row would flatten the
      well. Tap the board to start. Pause is on the pad. */
   #view-tetris .game-subtitle,
   #view-tetris .tetris-side,
   #view-tetris .game-controls { display: none; }
   #view-tetris .tetris-layout { grid-template-rows: minmax(0, 1fr); }
+  /* Snake, Stacker, and Word Cascade were still on the short cabinet,
+     so a landscape phone drew a stub of a board and a 23px back button.
+     Same budget as the flagships, and the taps stay 44px. */
+  #view-snake .game-container,
+  #view-stacker .game-container,
+  #view-wordcascade .game-container {
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+  }
+  #view-snake .game-back-btn,
+  #view-stacker .game-back-btn,
+  #view-wordcascade .game-back-btn,
+  #view-snake .game-controls button,
+  #view-stacker .game-controls button,
+  #view-wordcascade .game-controls button {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+  }
   /* Presets and the age key were leaving Conway a strip under 64px. */
   #view-life .game-subtitle,
   #view-life .life-legend { display: none; }
@@ -535,6 +584,41 @@ canvas.game-canvas {
     flex: 0 0 auto;
     padding: 4px 8px;
   }
+  /* Vector Defense, Vector Storm, the maze, Memory Matrix, Minefield,
+     2048, Neon Breaker, and Word Five still drew a 23px back button on
+     a short landscape phone. Minefield's face and 2048's buttons were
+     under 44px too. Same cabinet budget as the flagships. */
+  #view-vectordefense .game-container,
+  #view-asteroids .game-container,
+  #view-maze .game-container,
+  #view-memorymatrix .game-container,
+  #view-minesweeper .game-container,
+  #view-2048 .game-container,
+  #view-breakout .game-container,
+  #view-word5 .game-container {
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+  }
+  #view-vectordefense .game-back-btn,
+  #view-asteroids .game-back-btn,
+  #view-maze .game-back-btn,
+  #view-memorymatrix .game-back-btn,
+  #view-minesweeper .game-back-btn,
+  #view-2048 .game-back-btn,
+  #view-breakout .game-back-btn,
+  #view-word5 .game-back-btn,
+  #view-vectordefense .game-controls button,
+  #view-asteroids .game-controls button,
+  #view-maze .game-controls button,
+  #view-memorymatrix .game-controls button,
+  #view-minesweeper .game-controls button,
+  #view-2048 .game-controls button,
+  #view-breakout .game-controls button,
+  #mines-face {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 
@@ -543,6 +627,49 @@ canvas.game-canvas {
   border-color: var(--primary, #6C63FF);
   color: var(--primary-light, #8B83FF);
   box-shadow: var(--glow-primary, 0 0 16px rgba(108, 99, 255, 0.25));
+}
+
+.game-back-btn:focus-visible,
+.life-presets button:focus-visible,
+.tetris-touch button:focus-visible,
+.ast-touch button:focus-visible,
+#mines-face:focus-visible {
+  outline: 2px solid #8b83ff;
+  outline-offset: 2px;
+}
+
+/* Phone and tablet: every cabinet control is a real tap.
+   Short landscape keeps the tighter chrome so the board stays on screen. */
+@media (max-width: 1024px) and (min-height: 640px) {
+  .game-controls button,
+  .game-controls select,
+  .game-back-btn,
+  .life-presets button,
+  #mines-face,
+  .tetris-touch button,
+  .ast-touch button {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .game-controls button,
+  .game-back-btn,
+  .life-presets button,
+  #mines-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #mines-face {
+    min-width: 44px;
+    padding: 0 8px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font-size: 22px;
+    line-height: 1;
+    touch-action: manipulation;
+  }
 }
 
 /* Word Cascade recent-words strip (ARC-6) */

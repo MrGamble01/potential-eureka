@@ -6,7 +6,18 @@ const TodoList = (() => {
   const escHtml = Utils.escHtml;
 
   // ========== TODO LIST ==========
-  let todos = Utils.store.get('eureka-todos') || [];
+  // A saved list that isn't an array ({} or a string) used to survive
+  // `|| []` and then throw on .push / .map the first time the view opened.
+  function readTodos(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(t => t && typeof t === 'object' && !Array.isArray(t));
+  }
+  function readLists(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(l => l && typeof l === 'object' && !Array.isArray(l) && l.id != null);
+  }
+
+  let todos = readTodos(Utils.store.get('eureka-todos'));
   let todoFilter = 'all';
 
   function todoSave() { Utils.store.set('eureka-todos', todos); }
@@ -105,6 +116,14 @@ const TodoList = (() => {
     renderTodos();
   }
 
+  function visibleTodos(list, filter) {
+    return list.filter(t => {
+      if (filter === 'active') return !t.done;
+      if (filter === 'done') return t.done;
+      return true;
+    });
+  }
+
   // Color for a list name — consistent hue
   function listColor(name) {
     if (!name) return 'var(--text-dim)';
@@ -120,11 +139,7 @@ const TodoList = (() => {
     const countEl = document.getElementById('todo-count');
     if (!list) return;
 
-    const filtered = todos.filter(t => {
-      if (todoFilter === 'active') return !t.done;
-      if (todoFilter === 'done') return t.done;
-      return true;
-    });
+    const filtered = visibleTodos(todos, todoFilter);
 
     list.innerHTML = filtered.map(t => {
       const tag = t.listName
@@ -179,7 +194,7 @@ const TodoList = (() => {
   const gt = {
     token: null,
     clientId: Utils.store.getRaw('eureka-gt-clientid'),
-    selectedLists: Utils.store.get('eureka-gt-lists') || [],
+    selectedLists: readLists(Utils.store.get('eureka-gt-lists')),
     connected: false,
     allLists: [],
   };
@@ -421,7 +436,7 @@ const TodoList = (() => {
   }
 
   return {
-    init, addTodo, setTodoFilter, clearCompleted,
+    init, addTodo, setTodoFilter, clearCompleted, rules: { listColor, visibleTodos, readTodos, readLists },
     openGTSettings, closeGTSettings, gtConnect, gtSync, gtDisconnect,
   };
 })();

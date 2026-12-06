@@ -134,17 +134,39 @@ const TetrisGame = (() => {
     );
   }
 
-  function collides(shape, px, py) {
+  // Pure overlap test. The live board is the usual field; the search the
+  // tests run passes its own grid so a rotation can be checked without a canvas.
+  function blocked(field, cols, rows, shape, px, py) {
     for (let r = 0; r < shape.length; r++) {
       for (let c = 0; c < shape[r].length; c++) {
         if (!shape[r][c]) continue;
         const nx = px + c, ny = py + r;
-        if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+        if (nx < 0 || nx >= cols || ny >= rows) return true;
         if (ny < 0) continue;
-        if (board[ny][nx]) return true;
+        if (field[ny][nx]) return true;
       }
     }
     return false;
+  }
+
+  function collides(shape, px, py) {
+    return blocked(board, COLS, ROWS, shape, px, py);
+  }
+
+  // Line-clear payout. `comboN` is the combo AFTER this clear (1 = first
+  // clear). A back-to-back Tetris is 1.5×, then the combo adds on top.
+  function linePoints(cleared, lvl, comboN, backToBack) {
+    let pts = [0, 100, 300, 500, 800][Math.min(cleared, 4)] * lvl;
+    if (cleared === 4 && backToBack) pts = Math.round(pts * 1.5);
+    if (comboN > 1) pts += 50 * (comboN - 1) * lvl;
+    return pts;
+  }
+
+  // A soft drop pays for a cell the piece actually entered. Holding down
+  // on the floor, or tapping down while a line is flashing, used to add
+  // a point per repeat even though nothing moved.
+  function softDropAward(moved) {
+    return moved ? 1 : 0;
   }
 
   function move(dx, dy) {
@@ -265,11 +287,11 @@ const TetrisGame = (() => {
     }
     clearingRows = null;
     combo++;
-    let pts = [0, 100, 300, 500, 800][Math.min(cleared, 4)] * level;
+    const pts = linePoints(cleared, level, combo, lastWasTetris);
     const tags = [];
-    if (cleared === 4 && lastWasTetris) { pts = Math.round(pts * 1.5); tags.push('B2B TETRIS ×1.5'); }
+    if (cleared === 4 && lastWasTetris) tags.push('B2B TETRIS ×1.5');
     lastWasTetris = cleared === 4;
-    if (combo > 1) { pts += 50 * (combo - 1) * level; tags.push('COMBO ×' + combo); }
+    if (combo > 1) tags.push('COMBO ×' + combo);
     score += pts;
     if (tags.length) bonusFlash = { text: tags.join(' · ') + '  +' + pts, until: performance.now() + 1600 };
     linesCleared += cleared;
@@ -453,13 +475,15 @@ const TetrisGame = (() => {
     switch (e.key) {
       case 'ArrowLeft':  if (move(-1, 0)) touchLockDelay(); break;
       case 'ArrowRight': if (move(1, 0))  touchLockDelay(); break;
-      case 'ArrowDown':
+      case 'ArrowDown': {
         // Soft drop rides the lock delay too — landing softly no longer
         // slams the piece in place before you can slide it.
-        if (move(0, 1)) { cancelLock(); lockResets = 0; }
+        const dropped = move(0, 1);
+        if (dropped) { cancelLock(); lockResets = 0; }
         else scheduleLock();
-        score += 1;
+        score += softDropAward(dropped);
         break;
+      }
       case 'ArrowUp': case 'x': case 'X': rotateCW();  touchLockDelay(); break;
       case 'z': case 'Z':                 rotateCCW(); touchLockDelay(); break;
       // Falls through to the draw()/updateInfo() below like every other
@@ -559,14 +583,34 @@ const TetrisGame = (() => {
     if (!running && !gameOver) {
       ctx.fillStyle = 'rgba(13,17,23,0.75)';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      ctx.fillStyle = '#E6EDF3';
-      ctx.font = 'bold 18px Inter, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('Press SPACE or tap New Game to start', WIDTH / 2, HEIGHT / 2);
-      ctx.font = '11px Inter, monospace';
-      ctx.fillStyle = '#7D8590';
-      ctx.fillText('← → move  ·  ↑ / X rotate  ·  ↓ soft drop', WIDTH / 2, HEIGHT / 2 + 22);
-      ctx.fillText('Space hard drop  ·  C hold  ·  P pause', WIDTH / 2, HEIGHT / 2 + 38);
+      const max = WIDTH - 28;
+      // The well is 300px wide. A single start line used to run off both edges.
+      const write = (text, y, font, color, gap) => {
+        ctx.font = font;
+        ctx.fillStyle = color;
+        const words = text.split(' ');
+        const lines = [];
+        let line = '';
+        for (const word of words) {
+          const next = line ? line + ' ' + word : word;
+          if (line && ctx.measureText(next).width > max) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = next;
+          }
+        }
+        if (line) lines.push(line);
+        for (const row of lines) {
+          ctx.fillText(row, WIDTH / 2, y);
+          y += gap;
+        }
+        return y;
+      };
+      let y = write('Press SPACE or tap New Game to start', HEIGHT / 2 - 8, 'bold 16px Inter, monospace', '#E6EDF3', 20);
+      y = write('← → move   ·   ↑ / X rotate   ·   ↓ soft drop', y + 4, '11px Inter, monospace', '#7D8590', 16);
+      write('Space hard drop   ·   C hold   ·   P pause', y, '11px Inter, monospace', '#7D8590', 16);
       ctx.textAlign = 'left';
     }
   }
@@ -637,5 +681,8 @@ const TetrisGame = (() => {
     draw();
   }
 
-  return { init, start, destroy, togglePause };
+  return {
+    init, start, destroy, togglePause,
+    rules: { cols: COLS, rows: ROWS, pieces: PIECES, rotate: rotateMat, blocked, linePoints, softDropAward },
+  };
 })();

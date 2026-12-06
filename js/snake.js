@@ -124,14 +124,42 @@ const SnakeGame = (() => {
     }
   }
 
+  // Buffs are stamped on the play clock. Pause used to leave them on
+  // the wall clock, so a ghost or a gold apple could expire while the
+  // snake stood still. The play clock stops at the pause and catches
+  // up by the time spent away.
+  let clockOffset = 0;
+  let pauseStamp = 0;
+
+  function playClock(wall, isPaused, stamp, offset) {
+    const base = Number.isFinite(offset) ? offset : 0;
+    if (isPaused && Number.isFinite(stamp)) return stamp - base;
+    const now = Number.isFinite(wall) ? wall : 0;
+    return now - base;
+  }
+
+  function resumeOffset(offset, wall, stamp) {
+    const base = Number.isFinite(offset) ? offset : 0;
+    if (!Number.isFinite(stamp) || !Number.isFinite(wall) || wall <= stamp) return base;
+    return base + (wall - stamp);
+  }
+
+  function gameNow() {
+    return playClock(Date.now(), paused, pauseStamp, clockOffset);
+  }
+
   // Freezes the tick loop in place; direction changes are ignored while
   // paused so a queued turn can't land the instant play resumes.
   function togglePause() {
     if (!running || gameOver) return;
-    paused = !paused;
-    if (paused) {
+    if (!paused) {
+      paused = true;
+      pauseStamp = Date.now();
       clearInterval(gameLoop);
     } else {
+      clockOffset = resumeOffset(clockOffset, Date.now(), pauseStamp);
+      pauseStamp = 0;
+      paused = false;
       gameLoop = setInterval(tick, speed);
     }
     draw();
@@ -149,6 +177,9 @@ const SnakeGame = (() => {
     particles = [];
     gameOver = false;
     running = true;
+    paused = false;
+    clockOffset = 0;
+    pauseStamp = 0;
     dailyRun = (typeof Daily !== 'undefined') && Daily.begin('snake');
     // Daily runs always play Classic pace: a shared-fate board isn't
     // comparable if one player crawled it on Chill.
@@ -164,14 +195,49 @@ const SnakeGame = (() => {
     gameLoop = setInterval(tick, speed);
   }
 
+  // Random tries first (so a daily run spends the same draws it used to),
+  // then a scan. Giving up is null — the old food loop never gave up, so a
+  // full board froze the tab inside the tick.
+  function findOpenCell(cols, rows, blocked, rand) {
+    const tries = Math.max(0, cols * rows);
+    for (let i = 0; i < tries; i++) {
+      const x = Math.floor(rand() * cols);
+      const y = Math.floor(rand() * rows);
+      if (!blocked(x, y)) return { x, y };
+    }
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (!blocked(x, y)) return { x, y };
+      }
+    }
+    return null;
+  }
+
+  // A pickup that is still blocked after its tries is not placed. The old
+  // loop exited at the cap and dropped the bonus on the last blocked cell.
+  function placePickup(cols, rows, blocked, rand, limit) {
+    const cap = limit == null ? 100 : limit;
+    for (let i = 0; i < cap; i++) {
+      const x = Math.floor(rand() * cols);
+      const y = Math.floor(rand() * rows);
+      if (!blocked(x, y)) return { x, y };
+    }
+    return null;
+  }
+
+  function cellBlocked(x, y) {
+    return snake.some(s => s.x === x && s.y === y) ||
+      walls.some(w => w.x === x && w.y === y) ||
+      (food && food.x === x && food.y === y) ||
+      (bonusFood && bonusFood.x === x && bonusFood.y === y) ||
+      (powerUp && powerUp.x === x && powerUp.y === y);
+  }
+
   function spawnFood() {
-    do {
-      food = {
-        x: Math.floor(drand() * COLS),
-        y: Math.floor(drand() * ROWS),
-      };
-    } while (snake.some(s => s.x === food.x && s.y === food.y) ||
-             walls.some(w => w.x === food.x && w.y === food.y));
+    const cell = findOpenCell(COLS, ROWS, (x, y) =>
+      snake.some(s => s.x === x && s.y === y) || walls.some(w => w.x === x && w.y === y), drand);
+    if (!cell) { endGame(); return; }
+    food = cell;
   }
 
   // Each level past the first drops a short rock wall onto the board — the
@@ -195,45 +261,29 @@ const SnakeGame = (() => {
         (food && c.x === food.x && c.y === food.y) ||
         (bonusFood && c.x === bonusFood.x && c.y === bonusFood.y));
       if (bad) continue;
-      const born = Date.now();
+      const born = gameNow();
       walls.push(...cells.map(c => ({ ...c, born })));
       return;
     }
   }
 
   function spawnBonusFood() {
-    let pos, attempts = 0;
-    do {
-      pos = {
-        x: Math.floor(drand() * COLS),
-        y: Math.floor(drand() * ROWS),
-      };
-      attempts++;
-    } while (attempts < 100 && (
-      snake.some(s => s.x === pos.x && s.y === pos.y) ||
-      walls.some(w => w.x === pos.x && w.y === pos.y) ||
-      (food && food.x === pos.x && food.y === pos.y)
-    ));
-    bonusFood = { ...pos, expireAt: Date.now() + 5000 };
+    const pos = placePickup(COLS, ROWS, cellBlocked, drand, 100);
+    if (!pos) { bonusFood = null; return; }
+    bonusFood = { ...pos, expireAt: gameNow() + 5000 };
   }
 
   function spawnPowerUp() {
-    let pos, attempts = 0;
-    do {
-      pos = { x: Math.floor(drand() * COLS), y: Math.floor(drand() * ROWS) };
-      attempts++;
-    } while (attempts < 100 && (
-      snake.some(s => s.x === pos.x && s.y === pos.y) ||
-      walls.some(w => w.x === pos.x && w.y === pos.y) ||
-      (food && food.x === pos.x && food.y === pos.y) ||
-      (bonusFood && bonusFood.x === pos.x && bonusFood.y === pos.y)
-    ));
+    const pos = placePickup(COLS, ROWS, cellBlocked, drand, 100);
+    if (!pos) { powerUp = null; return; }
     const def = POWER_KINDS[Math.floor(drand() * POWER_KINDS.length)];
-    powerUp = { ...pos, ...def, expireAt: Date.now() + 8000 };
+    powerUp = { ...pos, ...def, expireAt: gameNow() + 8000 };
   }
 
+  function levelFor(foods) { return Math.floor(foods / 3) + 1; }
+
   function getLevel() {
-    return Math.floor(foodCount / 3) + 1;
+    return levelFor(foodCount);
   }
 
   function toggleWallWrap() {
@@ -246,20 +296,36 @@ const SnakeGame = (() => {
     }
   }
 
+  function nextCell(x, y, dir, cols, rows, wrap) {
+    let nx = x + dir.x;
+    let ny = y + dir.y;
+    if (wrap) {
+      nx = (nx + cols) % cols;
+      ny = (ny + rows) % rows;
+      return { x: nx, y: ny, dead: false };
+    }
+    if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) return { x: nx, y: ny, dead: true };
+    return { x: nx, y: ny, dead: false };
+  }
+
+  // The tail cell is free unless this tick grows the snake. Entering that
+  // cell on a non-eating move is the tail vacating, not a crash. `tail` is
+  // the same object as the last body segment, so the check is by identity.
+  function hitsSelf(body, x, y, willEat) {
+    const tail = body[body.length - 1];
+    for (let i = 0; i < body.length; i++) {
+      const s = body[i];
+      if (s.x === x && s.y === y && (willEat || s !== tail)) return true;
+    }
+    return false;
+  }
+
   function tick() {
     if (window.EurekaFocus && window.EurekaFocus.held()) return;
     direction = { ...nextDirection };
-    let head = {
-      x: snake[0].x + direction.x,
-      y: snake[0].y + direction.y,
-    };
-
-    if (wallWrap) {
-      head.x = (head.x + COLS) % COLS;
-      head.y = (head.y + ROWS) % ROWS;
-    } else if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
-      return endGame();
-    }
+    const stepped = nextCell(snake[0].x, snake[0].y, direction, COLS, ROWS, wallWrap);
+    if (stepped.dead) return endGame();
+    const head = { x: stepped.x, y: stepped.y };
 
     // Rocks are solid even with wrap on.
     if (walls.some(w => w.x === head.x && w.y === head.y)) return endGame();
@@ -268,30 +334,29 @@ const SnakeGame = (() => {
     // this tick, because a non-growing snake vacates its tail as the head
     // moves; killing the player for entering that cell would be unfair.
     const willEat = (head.x === food.x && head.y === food.y) ||
-      (bonusFood && Date.now() <= bonusFood.expireAt &&
+      (bonusFood && gameNow() <= bonusFood.expireAt &&
        head.x === bonusFood.x && head.y === bonusFood.y) ||
-      (powerUp && Date.now() <= powerUp.expireAt &&
+      (powerUp && gameNow() <= powerUp.expireAt &&
        head.x === powerUp.x && head.y === powerUp.y);
-    const tail = snake[snake.length - 1];
-    const ghosting = Date.now() < ghostUntil;   // 👻: your own tail is vapor
-    if (!ghosting && snake.some(s => s.x === head.x && s.y === head.y && (willEat || s !== tail))) {
+    const ghosting = gameNow() < ghostUntil;   // 👻: your own tail is vapor
+    if (!ghosting && hitsSelf(snake, head.x, head.y, willEat)) {
       return endGame();
     }
 
     snake.unshift(head);
 
     // Expire bonus food
-    if (bonusFood && Date.now() > bonusFood.expireAt) {
+    if (bonusFood && gameNow() > bonusFood.expireAt) {
       bonusFood = null;
     }
-    if (powerUp && Date.now() > powerUp.expireAt) powerUp = null;
+    if (powerUp && gameNow() > powerUp.expireAt) powerUp = null;
 
     let ate = false;
 
     // Eat regular food
     if (head.x === food.x && head.y === food.y) {
       ate = true;
-      score += Date.now() < goldUntil ? 20 : 10;   // 🟨 doubles the take
+      score += gameNow() < goldUntil ? 20 : 10;   // 🟨 doubles the take
       const prevLevel = getLevel();
       foodCount++;
       if (getLevel() > prevLevel && getLevel() >= 2) { addWallSegment(); sfx('lock'); }
@@ -299,6 +364,7 @@ const SnakeGame = (() => {
       spawnBurst(head.x, head.y, '#F778BA');
       highScore = Utils.highScore.save('snake-high', score, highScore);
       spawnFood();
+      if (gameOver) return;
       // Spawn bonus food every 5 regular foods
       if (foodCount % 5 === 0) spawnBonusFood();
       // Power-up every 7th food (offset so it never collides with bonus)
@@ -312,15 +378,15 @@ const SnakeGame = (() => {
     } else if (bonusFood && head.x === bonusFood.x && head.y === bonusFood.y) {
       // Eat bonus food (snake also grows)
       ate = true;
-      score += Date.now() < goldUntil ? 100 : 50;
+      score += gameNow() < goldUntil ? 100 : 50;
       bonusFood = null;
       sfx('bonus');
       spawnBurst(head.x, head.y, '#F7C948');
       highScore = Utils.highScore.save('snake-high', score, highScore);
     } else if (powerUp && head.x === powerUp.x && head.y === powerUp.y) {
       ate = true;
-      if (powerUp.kind === 'gold') goldUntil = Date.now() + 15000;
-      else if (powerUp.kind === 'ghost') ghostUntil = Date.now() + 8000;
+      if (powerUp.kind === 'gold') goldUntil = gameNow() + 15000;
+      else if (powerUp.kind === 'ghost') ghostUntil = gameNow() + 8000;
       else if (powerUp.kind === 'slow' && speed < 140) {
         speed = Math.min(140, speed + 30);
         clearInterval(gameLoop);
@@ -404,7 +470,7 @@ const SnakeGame = (() => {
 
     // Rock walls (fade in when they appear so they never blindside you)
     for (const w of walls) {
-      const a = Math.min(1, (Date.now() - w.born) / 500);
+      const a = Math.min(1, (gameNow() - w.born) / 500);
       ctx.globalAlpha = 0.35 + 0.65 * a;
       ctx.fillStyle = '#8B949E';
       ctx.fillRect(w.x * GRID + 1, w.y * GRID + 1, GRID - 2, GRID - 2);
@@ -414,7 +480,7 @@ const SnakeGame = (() => {
     ctx.globalAlpha = 1;
 
     // Snake (translucent while ghosting — the tail is vapor)
-    if (Date.now() < ghostUntil) ctx.globalAlpha = 0.55;
+    if (gameNow() < ghostUntil) ctx.globalAlpha = 0.55;
     snake.forEach((seg, i) => {
       const brightness = 1 - (i / snake.length) * 0.5;
       if (i === 0) {
@@ -443,7 +509,7 @@ const SnakeGame = (() => {
 
     // Power-up (pulsing ring so it reads as special, fading near expiry)
     if (powerUp) {
-      const left = powerUp.expireAt - Date.now();
+      const left = powerUp.expireAt - gameNow();
       ctx.globalAlpha = left < 1500 ? Math.max(0.15, left / 1500) : 1;
       const cx = powerUp.x * GRID + GRID / 2, cy = powerUp.y * GRID + GRID / 2;
       ctx.fillStyle = powerUp.color;
@@ -453,7 +519,7 @@ const SnakeGame = (() => {
       ctx.strokeStyle = powerUp.color;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(cx, cy, GRID / 2 + 1 + Math.sin(Date.now() / 150) * 2, 0, Math.PI * 2);
+      ctx.arc(cx, cy, GRID / 2 + 1 + Math.sin(gameNow() / 150) * 2, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -466,8 +532,8 @@ const SnakeGame = (() => {
         ctx.fillText(txt, bx, 16);
         bx += ctx.measureText(txt).width + 12;
       };
-      if (Date.now() < goldUntil) badge(`🟨 2× ${Math.ceil((goldUntil - Date.now()) / 1000)}s`, '#F7C948');
-      if (Date.now() < ghostUntil) badge(`👻 ${Math.ceil((ghostUntil - Date.now()) / 1000)}s`, '#a78bfa');
+      if (gameNow() < goldUntil) badge(`🟨 2× ${Math.ceil((goldUntil - gameNow()) / 1000)}s`, '#F7C948');
+      if (gameNow() < ghostUntil) badge(`👻 ${Math.ceil((ghostUntil - gameNow()) / 1000)}s`, '#a78bfa');
     }
 
     // Food-burst particles
@@ -480,9 +546,9 @@ const SnakeGame = (() => {
 
     // Bonus food — gold, pulsing, fades out in last 1.5s
     if (bonusFood) {
-      const timeLeft = bonusFood.expireAt - Date.now();
+      const timeLeft = bonusFood.expireAt - gameNow();
       const alpha = timeLeft < 1500 ? timeLeft / 1500 : 1;
-      const pulse = Math.sin(Date.now() / 120) * 1.5;
+      const pulse = Math.sin(gameNow() / 120) * 1.5;
       ctx.fillStyle = `rgba(247, 201, 72, ${alpha})`;
       ctx.shadowColor = '#F7C948';
       ctx.shadowBlur = 14 + pulse;
@@ -558,5 +624,8 @@ const SnakeGame = (() => {
     }
   }
 
-  return { init, start, destroy, toggleWallWrap, cyclePace, togglePause };
+  return {
+    init, start, destroy, toggleWallWrap, cyclePace, togglePause,
+    rules: { cols: COLS, rows: ROWS, nextCell, hitsSelf, levelFor, findOpenCell, placePickup, playClock, resumeOffset },
+  };
 })();
