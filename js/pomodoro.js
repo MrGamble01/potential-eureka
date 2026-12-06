@@ -19,7 +19,18 @@ const Pomodoro = (() => {
   // time from Date.now() makes the clock honest no matter how the tab is
   // treated; the tick interval only controls how often the UI repaints.
   let pomoEndAt = null;
-  let pomoSessions = parseInt(Utils.store.getRaw('eureka-pomo-sessions') || '0');
+  // A stored count is a whole number of finished focus blocks. "12px",
+  // "nope", and a throw from a locked-down browser used to become NaN,
+  // and then every later phase and the session label stayed NaN.
+  function readSessions(raw) {
+    const text = String(raw == null ? '' : raw).trim();
+    if (!/^\d+$/.test(text)) return 0;
+    const n = Number(text);
+    return Number.isSafeInteger(n) ? n : 0;
+  }
+  let pomoSessions = 0;
+  try { pomoSessions = readSessions(Utils.store.getRaw('eureka-pomo-sessions')); }
+  catch { pomoSessions = 0; }
 
   function toggle() {
     if (pomoRunning) {
@@ -35,8 +46,25 @@ const Pomodoro = (() => {
     pomoUpdateUI();
   }
 
+  // Seconds left on the wall clock. A frozen block (endAt null) keeps
+  // the paused remainder; a running block never goes negative.
+  function secondsLeft(endAt, nowMs, frozen) {
+    return endAt == null ? frozen : Math.max(0, Math.ceil((endAt - nowMs) / 1000));
+  }
+
+  // Focus counts toward the long break. Every fourth finished focus
+  // is a long break; a break always returns to focus.
+  function nextMode(mode, sessions) {
+    const base = Number.isFinite(sessions) && sessions >= 0 ? sessions : 0;
+    if (mode === 'focus') {
+      const count = base + 1;
+      return { mode: count % 4 === 0 ? 'long' : 'short', sessions: count };
+    }
+    return { mode: 'focus', sessions: base };
+  }
+
   function remaining() {
-    return pomoEndAt === null ? pomoTime : Math.max(0, Math.ceil((pomoEndAt - Date.now()) / 1000));
+    return secondsLeft(pomoEndAt, Date.now(), pomoTime);
   }
 
   function pomoTick() {
@@ -45,13 +73,10 @@ const Pomodoro = (() => {
       pomoBeep();
       clearInterval(pomoInterval);
       pomoRunning = false;
-      if (pomoMode === 'focus') {
-        pomoSessions++;
-        Utils.store.setRaw('eureka-pomo-sessions', pomoSessions);
-        pomoMode = pomoSessions % 4 === 0 ? 'long' : 'short';
-      } else {
-        pomoMode = 'focus';
-      }
+      const finished = nextMode(pomoMode, pomoSessions);
+      if (pomoMode === 'focus') Utils.store.setRaw('eureka-pomo-sessions', finished.sessions);
+      pomoMode = finished.mode;
+      pomoSessions = finished.sessions;
       pomoTime = POMO_MODES[pomoMode].duration;
       pomoEndAt = null;
     }
@@ -62,13 +87,10 @@ const Pomodoro = (() => {
     clearInterval(pomoInterval);
     pomoRunning = false;
     pomoEndAt = null;
-    if (pomoMode === 'focus') {
-      pomoSessions++;
-      Utils.store.setRaw('eureka-pomo-sessions', pomoSessions);
-      pomoMode = pomoSessions % 4 === 0 ? 'long' : 'short';
-    } else {
-      pomoMode = 'focus';
-    }
+    const finished = nextMode(pomoMode, pomoSessions);
+    if (pomoMode === 'focus') Utils.store.setRaw('eureka-pomo-sessions', finished.sessions);
+    pomoMode = finished.mode;
+    pomoSessions = finished.sessions;
     pomoTime = POMO_MODES[pomoMode].duration;
     pomoUpdateUI();
   }
@@ -115,9 +137,27 @@ const Pomodoro = (() => {
     if (document.visibilityState === 'visible' && pomoRunning) pomoTick();
   });
 
+  // A new AudioContext per chime never resumes, and browsers only allow a
+  // handful of them. After a few finished sessions the constructor throws
+  // and the chime goes silent. One context is resumed from suspended or
+  // interrupted (the state iOS uses after a call or the screen lock).
+  let beepCtx = null;
+  function beepContext(AC) {
+    if (!AC) return null;
+    if (!beepCtx || beepCtx.state === 'closed') beepCtx = new AC();
+    if (beepCtx.state === 'suspended' || beepCtx.state === 'interrupted') {
+      try {
+        const pending = beepCtx.resume();
+        if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+      } catch (e) { /* the tone still queues once the context is running */ }
+    }
+    return beepCtx;
+  }
+
   function pomoBeep() {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = beepContext(window.AudioContext || window.webkitAudioContext);
+      if (!ctx) return;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain); gain.connect(ctx.destination);
@@ -141,5 +181,5 @@ const Pomodoro = (() => {
     pomoUpdateUI();
   }
 
-  return { init, toggle, skip, reset };
+  return { init, toggle, skip, reset, rules: { secondsLeft, nextMode, readSessions, beepContext, modes: POMO_MODES } };
 })();

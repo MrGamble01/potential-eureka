@@ -42,17 +42,19 @@
   <link rel="stylesheet" href="css/tokens.css?v=20261025keep">
   <link rel="stylesheet" href="css/base.css?v=20261017moments4">
   <link rel="stylesheet" href="css/effects.css?v=20261017moments4" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/arcade.css?v=20261017moments4">
+  <link rel="stylesheet" href="css/arcade.css?v=20261127toast">
   <link rel="stylesheet" href="css/feel.css?v=20261017moments4" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/game-cards.css?v=20261017moments4">
   <link rel="stylesheet" href="css/hub-pages.css?v=20261018sparkdark">
   <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="css/games.css?v=20261127flag">
   <noscript>
     <link rel="stylesheet" href="css/effects.css?v=20261017moments4">
     <link rel="stylesheet" href="css/feel.css?v=20261017moments4">
     <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark">
+    <link rel="stylesheet" href="css/games.css?v=20261127flag">
   </noscript>
-<link rel="stylesheet" href="css/studio-face.css?v=20261106h2">
+<link rel="stylesheet" href="css/studio-face.css?v=20261127play">
 </head>
 <body>
 
@@ -74,19 +76,19 @@
       <a class="studio-nav-link" href="#arcade" data-view="arcade">Games</a>
       <a class="studio-nav-link" href="#halloffame" data-view="halloffame">Hall of Fame</a>
     </div>
+    <button class="nav-sfx-toggle studio-icon-btn" id="nav-sfx-toggle" type="button" title="Toggle sound" aria-label="Toggle sound" aria-pressed="false">&#128266;</button>
+    <button type="button" class="studio-menu" id="studio-menu" aria-controls="studio-links" aria-expanded="false" aria-label="Open studio menu">Menu</button>
   </nav>
 
-  <nav class="arcade-secondary-nav arcade-shell" id="studio-links" aria-label="Studio tools" hidden>
+  <nav class="arcade-secondary-nav arcade-shell" id="studio-links" aria-label="Studio tools">
     <a class="career-chip" href="#trophy" data-view="trophy" id="career-chip" aria-label="Your profile and trophy room">
       <span class="career-chip-face" aria-hidden="true">&#127918;</span>
       <span class="career-chip-text">Lv 1</span>
     </a>
     <div class="nav-icon-cluster">
-      <button class="nav-sfx-toggle" id="nav-theme-toggle" title="Theme" aria-label="Cycle color theme">&#127912;</button>
-      <button class="nav-sfx-toggle" id="nav-sfx-toggle" title="Toggle sound" aria-label="Toggle sound">&#128266;</button>
-      <button class="nav-utils-toggle" id="nav-utils-toggle" title="Dashboard, productivity &amp; other tools" aria-controls="nav-utils" aria-expanded="false">&#8943; more</button>
+      <button class="nav-sfx-toggle" id="nav-theme-toggle" type="button" title="Theme" aria-label="Cycle color theme">&#127912;</button>
+      <button class="nav-utils-toggle" id="nav-utils-toggle" type="button" title="Dashboard, productivity &amp; other tools" aria-controls="nav-utils" aria-expanded="false">&#8943; more</button>
     </div>
-    <button type="button" class="studio-menu" id="studio-menu" aria-controls="studio-links" aria-expanded="false" aria-label="Open studio menu">Menu</button>
     <a class="sec-link" href="#halloffame" data-view="halloffame">&#127942; Hall of Fame</a>
     <button type="button" class="sec-link" id="patch-notes-btn" title="What the studio shipped lately">&#128240; Patch Notes</button>
     <button type="button" class="sec-link" id="primer-btn" title="What this place is and how it fits together">&#10024; How it works</button>
@@ -870,6 +872,7 @@
       <p class="hub-kicker">Scoreboard</p>
       <h1 class="hof-title">Hall of Fame</h1>
       <p class="hof-sub">Your personal bests</p>
+      <p id="hof-empty" class="hof-empty" hidden>No personal bests yet. Play a game and it lands here.</p>
       <div id="hof-rivals" class="hof-rivals">
         <div class="hof-rivals-row">
           <button id="hof-share" class="hof-share">⚔ Share my scores</button>
@@ -887,6 +890,7 @@
       <div id="hof-shop"></div>
       <div id="hof-insights"></div>
       <div class="hof-footer">
+        <p id="hof-status" class="hof-status" role="status" aria-live="polite" hidden></p>
         <button id="hof-reset" class="hof-reset" title="Erase every score, save, achievement, coin and unlock in the arcade">Reset progress</button>
         <button id="hof-backup" class="hof-reset" title="Download every score, save and unlock as a JSON file">&#11015; Backup</button>
         <button id="hof-restore" class="hof-reset" title="Restore progress from a backup file">&#11014; Restore</button>
@@ -925,8 +929,44 @@
       .w5-key.w5-correct{background:#3FB950;color:#0d1117}
       .w5-key.w5-present{background:#D9A62E;color:#0d1117}
       .w5-key.w5-absent{background:#21262d;color:#6e7681}
-      @media(max-width:480px){.w5-tile{width:44px;height:44px;font-size:22px}.w5-key{height:44px;min-width:26px}}
-      @media(max-height:520px){.w5-tile{width:28px;height:28px;font-size:14px}.w5-key{height:34px;min-width:18px;padding:0 4px}#view-word5 .w5-wrap{gap:6px}}
+      #view-word5 .game-info button{padding:4px 12px}
+      /* A phone row is about 366px. Ten keys cannot be 44px wide in
+         one line, so the three rows flatten and wrap seven across.
+         (366 - 6*4) / 7 is 48px. A short landscape phone undoes this
+         below so the board still fits. */
+      @media(max-width:480px){
+        .w5-tile{width:44px;height:44px;font-size:22px}
+        #word5-kb{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;justify-content:center}
+        .w5-kb-row{display:contents}
+        .w5-key,.w5-key-wide{
+          flex:0 0 calc((100% - 24px) / 7);width:calc((100% - 24px) / 7);max-width:none;
+          height:44px;min-height:44px;padding:0;box-sizing:border-box
+        }
+        #view-word5 .w5-wrap{gap:6px}
+        #view-word5 .game-header{margin-bottom:4px}
+      }
+      /* New Word lives in the score row, outside .game-controls, so the
+         cabinet 44px rule never reached it. */
+      @media (max-width: 1024px) and (min-height: 640px) {
+        #view-word5 .game-info button { box-sizing: border-box; min-height: 44px; min-width: 44px; padding: 8px 14px; }
+      }
+      /* A short landscape phone used to stack the board over a 34px
+         keyboard, so A through Enter sat below the fold. Put the grid
+         beside the keys and keep every key a 44px tap. */
+      @media(max-height:520px){
+        #view-word5 .game-subtitle{display:none}
+        #view-word5 .game-header{margin-bottom:2px}
+        #view-word5 .w5-wrap{flex-direction:row;align-items:center;justify-content:center;gap:10px;width:100%}
+        .w5-tile{width:26px;height:26px;font-size:13px}
+        #word5-grid{gap:3px}
+        .w5-row{gap:3px}
+        #word5-msg{min-height:0}
+        #word5-kb{display:flex;flex-direction:column;flex-wrap:nowrap;gap:4px;width:auto;max-width:none;flex:1 1 auto}
+        .w5-kb-row{display:flex;gap:4px;width:100%}
+        .w5-key,.w5-key-wide{height:44px;min-height:44px;min-width:0;width:auto;flex:1;max-width:none;padding:0;box-sizing:border-box}
+        #view-word5 .w5-wrap{gap:10px}
+        #view-word5 .game-info button{box-sizing:border-box;min-height:44px;min-width:44px;padding:8px 12px}
+      }
     </style>
     <div class="game-container">
       <div class="game-header">
@@ -937,8 +977,8 @@
       <div class="game-info" role="status" aria-live="polite">
         <span>Streak: <strong id="word5-streak">0</strong></span>
         <span>Best: <strong id="word5-best">0</strong></span>
-        <button class="primary" onclick="WordFiveGame.newGame()" style="padding:4px 12px">New Word</button>
-        <button id="w5-share-btn" onclick="WordFiveGame.share()" style="padding:4px 12px;display:none">📋 Share</button>
+        <button class="primary" onclick="WordFiveGame.newGame()">New Word</button>
+        <button id="w5-share-btn" onclick="WordFiveGame.share()" style="display:none">📋 Share</button>
       </div>
       <div class="w5-wrap">
         <div id="word5-msg" class="w5-msg" role="status" aria-live="polite"></div>
@@ -995,7 +1035,7 @@
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>💣 <strong id="mines-count">0</strong></span>
-        <span><button type="button" id="mines-face" onclick="MinesweeperGame.newGame()" title="New game" aria-label="New game" style="background:none;border:0;cursor:pointer;font-size:20px;line-height:1">🙂</button></span>
+        <span><button id="mines-face" type="button" onclick="MinesweeperGame.newGame()" title="New game" aria-label="New game">🙂</button></span>
         <span>⏱ <strong id="mines-time">0</strong>s</span>
         <span>Best: <strong id="mines-best">—</strong></span>
         <span id="mines-status" style="color:#F7C948"></span>
@@ -1273,6 +1313,7 @@
   <script src="js/achievements.js" defer></script>
   <script src="js/telemetry.js" defer></script>
   <script src="js/coins.js" defer></script>
+  <script src="js/hof-backup.js" defer></script>
   <script src="js/view-assets.js" defer></script>
   <script>
   // PWA (IDEA-SITE-1): the arcade installs and runs fully offline. The
@@ -1396,8 +1437,11 @@
       document.documentElement.style.setProperty('--studio-menu-h', shellH + 'px');
     }
     function placeStudioChrome() {
-      if (!iconCluster || !studioLinks || !studioMenu) return;
-      if (iconCluster.parentElement !== studioLinks) studioLinks.appendChild(iconCluster);
+      const nav = document.querySelector('nav.site-nav');
+      const sound = document.getElementById('nav-sfx-toggle');
+      if (sound && nav && sound.parentElement !== nav) nav.insertBefore(sound, studioMenu);
+      if (studioMenu && nav && studioMenu.parentElement !== nav) nav.appendChild(studioMenu);
+      if (iconCluster && studioLinks && iconCluster.parentElement !== studioLinks) studioLinks.appendChild(iconCluster);
       syncChrome();
     }
     function setStudioMenu(open) {
@@ -1421,6 +1465,12 @@
         setStudioMenu(!(header && header.classList.contains('is-menu-open')));
       });
     }
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const header = document.querySelector('.hub-chrome');
+      if (!header || !header.classList.contains('is-menu-open')) return;
+      setStudioMenu(false);
+    });
     if (studioLinks) {
       studioLinks.addEventListener('click', (e) => {
         if (e.target.closest('.nav-icon-cluster')) return;
@@ -1548,16 +1598,12 @@
     }
 
     // ---- HALL OF FAME (derived from HubRoutes.SHOWCASE) ----
-    const HOF_BEST = {
-      ageofwar:    () => { const a = Scores.readJSON('aow-achievements'); const n = a ? Object.values(a).filter(Boolean).length : 0; return n > 0 ? n + ' achievements' : null; },
-      tycoon:      () => { const s = Scores.readJSON('startup-tycoon-v7'); const v = s && (s.allTimeCash || s.cash) || 0; return v > 0 ? Scores.fmtMoney(v) + ' raised' : null; },
-      hearthvale:  () => { const s = Scores.readJSON('hearthvale-v1'); const v = s && s.peakPop || 0; return v > 0 ? v + ' villagers at peak' : null; },
-      voxel:       () => { const s = Scores.readJSON('voxel-garden-v1'); const st = s && s.state; const v = st && st.totalEarned || 0; return v > 0 ? Scores.fmtMoney(v) + ' harvested · LV ' + (st.level || 1) : null; },
-      ashmarch:    () => { const s = Scores.readJSON('ashmarch-chronicle-v1'); const n = s && Array.isArray(s.campaigns) ? s.campaigns.length : 0; return n > 0 ? n + (n === 1 ? ' road' : ' roads') : null; },
-      gutterlight: () => { const v = Scores.num('gutter-best'); return v > 0 ? v + ' strokes' : null; },
-      crateescape: () => { const v = Scores.num('crate-best'); return v > 0 ? v + ' puzzles' : null; },
-      tetris:      () => { const v = Scores.num('tetris-high'); return v > 0 ? v.toLocaleString() + ' pts' : null; },
-    };
+    function hofText(id) {
+      try {
+        if (typeof Scores !== 'undefined' && Scores.flagship) return Scores.flagship(id);
+      } catch { /* a bad save is an empty row, not a blank board */ }
+      return null;
+    }
     const HOF_GAMES = ((typeof HubRoutes !== 'undefined' && HubRoutes.showcaseGames) ? HubRoutes.showcaseGames() : []).map(g => ({
       id: g.id,
       name: g.name,
@@ -1570,11 +1616,13 @@
         if (g.view) switchView(g.view);
         else location.href = g.href;
       },
-      best: HOF_BEST[g.id] || (() => {
-        if (!g.rid) return null;
+      best: () => {
+        const fromSave = hofText(g.id);
+        if (fromSave) return fromSave;
+        if (!g.rid || typeof Scores === 'undefined') return null;
         const v = Scores.num(g.rid);
         return v > 0 ? v.toLocaleString() + ' pts' : null;
-      }),
+      },
     }));
     // What the reset clears is derived, never listed. Backup takes the whole
     // origin on purpose — new games' keys are covered without a registry to
@@ -1613,37 +1661,58 @@
     function renderHallOfFame() {
       const board = document.getElementById('hof-board');
       if (!board) return;
+      const hofEsc = s => String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       let played = 0;
       const rowHtml = (g, i, laneN) => {
-        const best = g.best();
+        let best = null;
+        try { best = g.best(); } catch { best = null; }
         if (best) played++;
-        // Leftover after the Long/Quick board: rank still used the
-        // flat 01–21 index, so Quick opened at 07. Number inside the lane.
+        // Rank restarts inside the lane so Quick opens at 01.
         const rank = String((laneN != null ? laneN : i) + 1).padStart(2, '0');
         // Rivals (SITE-2): show the best imported mark beside your own,
         // lit up when the rival currently holds the lead.
         let rivalHtml = '';
         if (g.rid && typeof Rivals !== 'undefined') {
-          const r = Rivals.bestFor(g.rid);
+          let r = null;
+          try { r = Rivals.bestFor(g.rid); } catch { r = null; }
           if (r) {
-            const leads = Rivals.rivalLeads(g.rid);
+            let leads = false;
+            try { leads = Rivals.rivalLeads(g.rid); } catch { leads = false; }
             rivalHtml = '<span class="hof-rival' + (leads ? ' hof-rival-leads' : '') + '" title="' +
               (leads ? 'They hold the lead' : 'You hold the lead') + '">⚔ ' +
-              r.name + ' · ' + Rivals.fmt(g.rid, r.value) + '</span>';
+              hofEsc(r.name) + ' · ' + hofEsc(Rivals.fmt(g.rid, r.value)) + '</span>';
           }
         }
-        return '<a class="hof-row' + (best ? '' : ' hof-row-empty') + '" href="' + g.href + '" data-hof="' + i + '" style="--accent:' + g.accent + '">' +
+        return '<a class="hof-row' + (best ? '' : ' hof-row-empty') + '" href="' + hofEsc(g.href) + '" data-hof="' + i + '" style="--accent:' + hofEsc(g.accent) + '">' +
                  '<span class="hof-rank">' + rank + '</span>' +
                  '<span class="hof-dot"></span>' +
-                 '<span class="hof-name">' + g.name + '</span>' +
+                 '<span class="hof-name">' + hofEsc(g.name) + '</span>' +
                  '<span class="hof-dots"></span>' +
                  rivalHtml +
-                 '<span class="hof-score">' + (best || '— not played —') + '</span>' +
+                 '<span class="hof-score">' + hofEsc(best || '— not played —') + '</span>' +
                '</a>';
       };
-      // Leftover after the homepage Long/Quick split: the board was still
-      // a flat pre-#988 list, and it skipped the sixth flagship.
-      board.innerHTML = HOF_GAMES.map((g, i) => rowHtml(g, i, i)).join('');
+      const lanes = [
+        { id: 'long', title: 'Long games', chip: 'Hours' },
+        { id: 'quick', title: 'Quick games', chip: 'Few minutes' },
+      ];
+      board.innerHTML = lanes.map(lane => {
+        const items = [];
+        HOF_GAMES.forEach((g, i) => {
+          const which = g.lane === 'quick' ? 'quick' : 'long';
+          if (which === lane.id) items.push({ g, i });
+        });
+        const rows = items.map(({ g, i }, n) => rowHtml(g, i, n)).join('');
+        return '<section class="hof-lane hof-lane--' + lane.id + '">' +
+          '<div class="hof-lane-head">' +
+            '<h2 class="hof-lane-title" id="hof-lane-' + lane.id + '">' + lane.title + '</h2>' +
+            '<span class="hof-lane-count">' + items.length + '</span>' +
+            '<span class="hof-lane-chip">' + lane.chip + '</span>' +
+          '</div>' + rows + '</section>';
+      }).join('');
+      const empty = document.getElementById('hof-empty');
+      if (empty) empty.hidden = played !== 0;
       board.querySelectorAll('.hof-row').forEach(row => {
         row.addEventListener('click', (e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -1755,22 +1824,44 @@
     }
     document.getElementById('hof-card-btn').addEventListener('click', renderHofCard);
 
-    // P6: whole-arcade backup/restore. Everything the arcade owns lives in
-    // same-origin localStorage, so the backup is simply all of it — new
-    // games' keys are covered automatically without a registry to forget.
-    document.getElementById('hof-backup').addEventListener('click', () => {
-      const data = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        data[k] = localStorage.getItem(k);
+    // Backup is the allowlisted saves only: the eight flagship games,
+    // achievement coins (including the equipped accent), rivals, and
+    // the cabinet scores the board already reads. Restore checks the
+    // shape and the allowlist before it writes. A bad file leaves
+    // localStorage alone. A good one reloads so every module re-reads
+    // its key instead of writing a stale copy back over the restore.
+    function hofStatus(msg, kind) {
+      const el = document.getElementById('hof-status');
+      if (!el) return;
+      if (!msg) { el.hidden = true; el.textContent = ''; return; }
+      el.hidden = false;
+      el.dataset.kind = kind || 'ok';
+      el.textContent = msg;
+    }
+    try {
+      const note = sessionStorage.getItem('hof-restore-status');
+      if (note) {
+        sessionStorage.removeItem('hof-restore-status');
+        hofStatus(note, 'ok');
       }
-      const payload = JSON.stringify({ v: 1, when: new Date().toISOString(), data }, null, 1);
+    } catch { /* a private window can refuse sessionStorage; the board still restored */ }
+    document.getElementById('hof-backup').addEventListener('click', () => {
+      if (typeof HofBackup === 'undefined') {
+        hofStatus('Backup is not available in this browser. Your progress was left as it was.', 'err');
+        return;
+      }
+      const payload = HofBackup.exportPayload(localStorage, new Date().toISOString());
+      const text = JSON.stringify(payload, null, 1);
       const a = document.createElement('a');
-      a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(payload);
+      a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(text);
       a.download = 'eureka-backup-' + Utils.todayKey() + '.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
+      const n = Object.keys(payload.data).length;
+      hofStatus(n
+        ? 'Downloaded a backup of ' + n + ' saved ' + (n === 1 ? 'entry' : 'entries') + '.'
+        : 'Downloaded a backup. There was no saved progress yet.', 'ok');
     });
     document.getElementById('hof-restore').addEventListener('click', () => {
       document.getElementById('hof-restore-file').click();
@@ -1779,17 +1870,17 @@
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!file) return;
+      if (typeof HofBackup === 'undefined') {
+        hofStatus('Restore is not available in this browser. Your progress was left as it was.', 'err');
+        return;
+      }
       const reader = new FileReader();
+      reader.onerror = () => hofStatus('That file could not be read. Your progress was left as it was.', 'err');
       reader.onload = () => {
-        let obj = null;
-        try { obj = JSON.parse(reader.result); } catch {}
-        const data = obj && obj.data;
-        const keys = data && typeof data === 'object' ? Object.keys(data).filter(k => typeof data[k] === 'string') : [];
-        if (!keys.length) { alert('That file didn’t look like a Eureka backup.'); return; }
-        if (!confirm('Restore ' + keys.length + ' saved entries from ' +
-          (obj.when ? obj.when.slice(0, 10) : 'this backup') + '? Matching progress here will be overwritten.')) return;
-        keys.forEach(k => { try { localStorage.setItem(k, data[k]); } catch {} });
-        location.reload();   // every module re-reads its keys on boot
+        const result = HofBackup.restore(localStorage, String(reader.result == null ? '' : reader.result));
+        if (!result.ok) { hofStatus(result.error, 'err'); return; }
+        try { sessionStorage.setItem('hof-restore-status', result.message); } catch { /* the reload still applies the file */ }
+        location.reload();
       };
       reader.readAsText(file);
     });
@@ -1858,6 +1949,8 @@
       const m = SFX.isMuted();
       sfxToggle.innerHTML = m ? '&#128263;' : '&#128266;'; // 🔇 / 🔊
       sfxToggle.classList.toggle('muted', m);
+      sfxToggle.setAttribute('aria-pressed', m ? 'true' : 'false');
+      sfxToggle.setAttribute('aria-label', m ? 'Unmute' : 'Mute');
     };
     syncSfxIcon();
     sfxToggle.addEventListener('click', () => { SFX.toggle(); syncSfxIcon(); if (!SFX.isMuted()) SFX.play('start'); });
@@ -1937,7 +2030,8 @@
       document.querySelectorAll('.arcade-card-hi').forEach(el => {
         const fn = HI[el.dataset.hi];
         if (!fn) return;
-        const txt = fn();
+        let txt = '';
+        try { txt = fn() || ''; } catch { txt = ''; }
         el.textContent = txt;
         el.style.display = txt ? 'block' : 'none';
       });

@@ -95,15 +95,41 @@ const MinesweeperGame = (() => {
   }
 
   // ---- mine placement (first-click-safe) ----
-  function placeMines(safeR, safeC) {
-    // Exclude the first-clicked cell AND its neighbours, so the first reveal
-    // always opens a cascade rather than a lone number.
+  function safeZone(boardCols, boardRows, safeR, safeC) {
     const safe = new Set();
     for (let dr = -1; dr <= 1; dr++)
       for (let dc = -1; dc <= 1; dc++) {
         const nr = safeR + dr, nc = safeC + dc;
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) safe.add(idx(nr, nc));
+        if (nr >= 0 && nr < boardRows && nc >= 0 && nc < boardCols) safe.add(nr * boardCols + nc);
       }
+    return safe;
+  }
+
+  function minesAround(boardCols, boardRows, isMine, r, c) {
+    let n = 0;
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < boardRows && nc >= 0 && nc < boardCols && isMine(nr, nc)) n++;
+      }
+    return n;
+  }
+
+  function chordOpens(count, flagged) {
+    return count > 0 && flagged === count;
+  }
+
+  function hiddenSafe(list) {
+    let hidden = 0;
+    for (const cell of list) if (!cell.mine && !cell.revealed) hidden++;
+    return hidden;
+  }
+
+  function placeMines(safeR, safeC) {
+    // Exclude the first-clicked cell AND its neighbours, so the first reveal
+    // always opens a cascade rather than a lone number.
+    const safe = safeZone(cols, rows, safeR, safeC);
     const pool = [];
     for (let i = 0; i < cols * rows; i++) if (!safe.has(i)) pool.push(i);
     // Fisher–Yates partial shuffle for the mine positions.
@@ -116,9 +142,7 @@ const MinesweeperGame = (() => {
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
         if (cells[idx(r, c)].mine) continue;
-        let n = 0;
-        forNeighbors(r, c, (nr, nc) => { if (cells[idx(nr, nc)].mine) n++; });
-        cells[idx(r, c)].count = n;
+        cells[idx(r, c)].count = minesAround(cols, rows, (nr, nc) => cells[idx(nr, nc)].mine, r, c);
       }
     placed = true;
   }
@@ -140,6 +164,10 @@ const MinesweeperGame = (() => {
     const r = Math.floor((clientY - rect.top) * sy / CELL);
     if (r < 0 || r >= rows || c < 0 || c >= cols) return null;
     return { r, c };
+  }
+
+  function sameCell(a, b) {
+    return !!(a && b && a.r === b.r && a.c === b.c);
   }
 
   function onMouse(e) {
@@ -172,7 +200,12 @@ const MinesweeperGame = (() => {
       else primary(startAt.r, startAt.c);
       e.preventDefault();
     }, { passive: false });
-    canvas.addEventListener('touchmove', () => { clearTimeout(pressTimer); });
+    // A resting finger jitters a pixel or two. That is still the same cell —
+    // cancelling on any move meant the long-press flag almost never fired.
+    canvas.addEventListener('touchmove', e => {
+      const t = e.touches && e.touches[0];
+      if (!t || !sameCell(startAt, cellAt(t.clientX, t.clientY))) clearTimeout(pressTimer);
+    });
   }
 
   // Primary action: reveal, or chord on an already-revealed number.
@@ -204,10 +237,10 @@ const MinesweeperGame = (() => {
   // Chord: click a satisfied number to reveal its unflagged neighbours.
   function chord(r, c) {
     const cell = cells[idx(r, c)];
-    if (!cell.revealed || cell.count === 0) return;
+    if (!cell.revealed) return;
     let flagged = 0;
     forNeighbors(r, c, (nr, nc) => { if (cells[idx(nr, nc)].flagged) flagged++; });
-    if (flagged !== cell.count) return;
+    if (!chordOpens(cell.count, flagged)) return;
     forNeighbors(r, c, (nr, nc) => {
       const n = cells[idx(nr, nc)];
       if (!n.revealed && !n.flagged) reveal(nr, nc);
@@ -241,9 +274,7 @@ const MinesweeperGame = (() => {
   function checkWin() {
     if (state !== 'playing') return;
     // Win when every non-mine cell is revealed.
-    let hidden = 0;
-    for (const cell of cells) if (!cell.mine && !cell.revealed) hidden++;
-    if (hidden > 0) return;
+    if (hiddenSafe(cells) > 0) return;
     state = 'won';
     lastFace = '😎';
     sfx('bonus');
@@ -258,17 +289,40 @@ const MinesweeperGame = (() => {
     updateHud();
   }
 
+  // A best time is a whole number of seconds, or no record. "+v" turned
+  // "nope" into NaN (and the HUD printed "NaNs") and turned "-1" into a
+  // record no real clear could beat, because every time is greater.
+  function readBest(raw) {
+    if (raw == null) return null;
+    const text = String(raw).trim();
+    if (!/^\d+$/.test(text)) return null;
+    const n = Number(text);
+    return Number.isSafeInteger(n) ? n : null;
+  }
+  function beatsBest(secs, prev) {
+    if (!Number.isSafeInteger(secs) || secs < 0) return false;
+    return prev == null || secs < prev;
+  }
+
+  // A hidden tab stops delivering frames. The next timestamp is the whole
+  // absence; billing it turned a phone-lock into a ruined best time.
+  // A slow frame, up to a second, still counts.
+  function clockGap(dt) {
+    if (!Number.isFinite(dt) || dt < 0 || dt > 1000) return 0;
+    return dt;
+  }
+
   function saveBest() {
     const key = 'mines-best-' + diff;
     const secs = Math.floor(elapsed / 1000);
-    let prev = Infinity;
-    try { const v = localStorage.getItem(key); if (v != null) prev = +v; } catch (e) {}
-    if (secs < prev) {
+    let prev = null;
+    try { prev = readBest(localStorage.getItem(key)); } catch (e) {}
+    if (beatsBest(secs, prev)) {
       try { localStorage.setItem(key, String(secs)); } catch (e) {}
     }
   }
   function bestTime() {
-    try { const v = localStorage.getItem('mines-best-' + diff); return v == null ? null : +v; } catch (e) { return null; }
+    try { return readBest(localStorage.getItem('mines-best-' + diff)); } catch (e) { return null; }
   }
 
   function burstConfetti() {
@@ -293,7 +347,7 @@ const MinesweeperGame = (() => {
       const dt = now - last; last = now;
       rafId = requestAnimationFrame(frame);
       if (!viewActive()) return;
-      if (state === 'playing') elapsed += dt;
+      if (state === 'playing') elapsed += clockGap(dt);
       if (shake > 0) shake *= 0.86;
       if (flash > 0) flash -= 1;
       for (let i = confetti.length - 1; i >= 0; i--) {
@@ -416,5 +470,8 @@ const MinesweeperGame = (() => {
     if (typeof Daily !== 'undefined') Daily.disarm('minesweeper');
   }
 
-  return { init, newGame, setDifficulty, toggleFlagMode, destroy };
+  return {
+    init, newGame, setDifficulty, toggleFlagMode, destroy,
+    rules: { diffs: DIFFS, safeZone, minesAround, chordOpens, hiddenSafe, readBest, beatsBest, clockGap, sameCell },
+  };
 })();
