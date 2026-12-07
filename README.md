@@ -60,6 +60,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `maze-best`, `maze-golds` | Gem Labyrinth (score best + lifetime par-beating gold medals) |
 | `maze-scout` | Maze Runner scout difficulty (Quiet / Fair / Sharp). Score and golds stay in their own keys |
 | `mines-best-beginner` / `-intermediate` / `-expert`, `mines-diff` | Minefield |
+| `mines-dot` | Minefield spotter difficulty (Quiet / Fair / Sharp). Best times stay in `mines-best-*` |
 | `connect4-streak`, `c4-diff` | Drop Four |
 | `word5-streak` | Word Five |
 | `word5-rival` | Word Five rival difficulty (Quiet / Fair / Sharp). The win streak stays in `word5-streak` |
