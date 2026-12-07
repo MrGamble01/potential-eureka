@@ -825,12 +825,18 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">2048</div>
-        <div class="game-subtitle">Swipe or arrow keys &middot; combine tiles to reach 2048</div>
+        <div class="game-subtitle">Swipe or arrow keys. Combine tiles to reach 2048. Ply names a slide after a few moves with no merge.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Score: <strong id="g2048-score">0</strong></span>
         <span>Best: <strong id="g2048-best">0</strong></span>
+        <select id="g2048-ply-level" aria-label="Coach difficulty">
+          <option value="quiet">Ply · Quiet</option>
+          <option value="fair" selected>Ply · Fair</option>
+          <option value="sharp">Ply · Sharp</option>
+        </select>
       </div>
+      <p id="g2048-ply">Ply is watching.</p>
       <div class="canvas-wrapper">
         <canvas id="g2048-canvas" class="game-canvas" role="img" aria-label="2048 board"></canvas>
         <div id="g2048-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
