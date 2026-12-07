@@ -58,6 +58,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `asteroids-wing` | Vector Storm wingman difficulty (Quiet / Fair / Sharp). The high score stays in `asteroids-high` |
 | `snake-pace` | Snake pace setting (Chill/Classic/Blitz; daily runs always play Classic) |
 | `maze-best`, `maze-golds` | Gem Labyrinth (score best + lifetime par-beating gold medals) |
+| `maze-scout` | Maze Runner scout difficulty (Quiet / Fair / Sharp). Score and golds stay in their own keys |
 | `mines-best-beginner` / `-intermediate` / `-expert`, `mines-diff` | Minefield |
 | `connect4-streak`, `c4-diff` | Drop Four |
 | `word5-streak` | Word Five |
