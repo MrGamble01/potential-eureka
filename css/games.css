@@ -552,13 +552,16 @@ canvas.game-canvas {
   #view-crateescape .game-subtitle,
   #view-gutterlight .game-subtitle,
   #view-memorymatrix .game-subtitle,
-  #mm-lark { display: none; }
+  #mm-lark,
+  #view-breakout .game-subtitle,
+  #breakout-powers { display: none; }
   #view-memorymatrix .game-container {
     height: calc(100dvh - 72px);
     max-height: calc(100dvh - 72px);
   }
   #view-crateescape .game-controls button,
   #view-gutterlight .game-controls button,
+  #view-breakout .game-controls button,
   #view-tetris .game-back-btn,
   #view-crateescape .game-back-btn,
   #view-gutterlight .game-back-btn,
@@ -595,7 +598,8 @@ canvas.game-canvas {
   #view-life .game-subtitle,
   #view-life .life-legend,
   #mines-dot,
-  #g2048-ply { display: none; }
+  #g2048-ply,
+  #breakout-lens { display: none; }
   #view-life .life-presets {
     flex-wrap: nowrap;
     justify-content: flex-start;
@@ -700,6 +704,19 @@ canvas.game-canvas {
   text-align: center;
 }
 #view-2048 .game-info select {
+  min-height: 44px;
+  max-width: 100%;
+}
+#breakout-lens {
+  margin: 4px 0 0;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #7ee0ff;
+  text-align: center;
+}
+#view-breakout .game-info select {
   min-height: 44px;
   max-width: 100%;
 }

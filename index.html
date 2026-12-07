@@ -854,14 +854,20 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">NEON BREAKER</div>
-        <div class="game-subtitle">Move to aim &middot; catch power-ups &middot; clear every brick &middot; mouse, touch or &larr; &rarr; moves the paddle &middot; Space launches</div>
+        <div class="game-subtitle">Clear every brick. Lens marks the one the ball is flying toward. mouse, touch or &larr; &rarr; moves the paddle. Space launches.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Score: <strong id="breakout-score">0</strong></span>
         <span>High Score: <strong id="breakout-high">0</strong></span>
         <span>Level: <strong id="breakout-level">1</strong></span>
         <span>Lives: <strong id="breakout-lives">&hearts;&hearts;&hearts;</strong></span>
+        <select id="breakout-lens-level" aria-label="Spotter difficulty">
+          <option value="quiet">Lens · Quiet</option>
+          <option value="fair" selected>Lens · Fair</option>
+          <option value="sharp">Lens · Sharp</option>
+        </select>
       </div>
+      <p id="breakout-lens">Lens is watching.</p>
       <div class="canvas-wrapper">
         <canvas id="breakout-canvas" class="game-canvas" role="img" aria-label="Neon Breaker play field"></canvas>
         <div id="breakout-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
@@ -870,7 +876,7 @@
         <button class="primary" onclick="BreakoutGame.start()">New Game</button>
         <button type="button" id="breakout-pause" onclick="BreakoutGame.togglePause()">Pause</button>
       </div>
-      <div style="font-size:11px; color: var(--text-dim); margin-top:6px; text-align:center">
+      <div id="breakout-powers" style="font-size:11px; color: var(--text-dim); margin-top:6px; text-align:center">
         Power-ups: <span style="color:#58A6FF">×3 multiball</span> &nbsp;·&nbsp;
         <span style="color:#3FB950">↔ wide paddle</span> &nbsp;·&nbsp;
         <span style="color:#D29922">⏱ slow-mo</span> &nbsp;·&nbsp;
