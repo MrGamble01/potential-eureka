@@ -947,7 +947,9 @@
          (366 - 6*4) / 7 is 48px. A short landscape phone undoes this
          below so the board still fits. */
       @media(max-width:480px){
-        .w5-tile{width:44px;height:44px;font-size:22px}
+        .w5-tile{width:34px;height:34px;font-size:18px}
+        #word5-rival{min-height:0;font-size:12px;margin:0}
+        #view-word5 .w5-wrap{gap:4px}
         #word5-kb{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;justify-content:center}
         .w5-kb-row{display:contents}
         .w5-key,.w5-key-wide{
@@ -962,38 +964,52 @@
       @media (max-width: 1024px) and (min-height: 640px) {
         #view-word5 .game-info button { box-sizing: border-box; min-height: 44px; min-width: 44px; padding: 8px 14px; }
       }
+      @media (min-width: 700px) and (max-height: 860px) {
+        .w5-tile{width:44px;height:44px;font-size:22px}
+        #word5-grid{gap:4px}
+        .w5-row{gap:4px}
+        #view-word5 .w5-wrap{gap:8px}
+      }
       /* A short landscape phone used to stack the board over a 34px
          keyboard, so A through Enter sat below the fold. Put the grid
-         beside the keys and keep every key a 44px tap. */
+         beside the keys and keep every key a 44px tap. Quill's line
+         takes the full width so it does not steal a key. */
       @media(max-height:520px){
         #view-word5 .game-subtitle{display:none}
         #view-word5 .game-header{margin-bottom:2px}
-        #view-word5 .w5-wrap{flex-direction:row;align-items:center;justify-content:center;gap:10px;width:100%}
+        #view-word5 .w5-wrap{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:100%}
         .w5-tile{width:26px;height:26px;font-size:13px}
         #word5-grid{gap:3px}
         .w5-row{gap:3px}
-        #word5-msg{min-height:0}
+        #word5-msg,#word5-rival{min-height:0;margin:0;flex:1 1 100%}
         #word5-kb{display:flex;flex-direction:column;flex-wrap:nowrap;gap:4px;width:auto;max-width:none;flex:1 1 auto}
         .w5-kb-row{display:flex;gap:4px;width:100%}
         .w5-key,.w5-key-wide{height:44px;min-height:44px;min-width:0;width:auto;flex:1;max-width:none;padding:0;box-sizing:border-box}
-        #view-word5 .w5-wrap{gap:10px}
-        #view-word5 .game-info button{box-sizing:border-box;min-height:44px;min-width:44px;padding:8px 12px}
+        #view-word5 .game-info button,#view-word5 .game-info select{box-sizing:border-box;min-height:44px;min-width:44px;padding:8px 12px}
       }
+      #word5-rival{margin:0;min-height:18px;font-size:13px;line-height:1.35;font-weight:600;color:#7ee0ff;text-align:center}
+      #view-word5 .game-info select{min-height:44px;max-width:100%}
     </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">WORD FIVE</div>
-        <div class="game-subtitle">Guess the five-letter word in six tries &middot; green = right spot, gold = wrong spot &middot; type or tap the keys &middot; Enter submits, Backspace deletes</div>
+        <div class="game-subtitle">Guess the five-letter word in six tries. Quill races the same word and does not show you the letters. type or tap the keys. Enter submits, Backspace deletes.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Streak: <strong id="word5-streak">0</strong></span>
         <span>Best: <strong id="word5-best">0</strong></span>
         <button class="primary" onclick="WordFiveGame.newGame()">New Word</button>
         <button id="w5-share-btn" onclick="WordFiveGame.share()" style="display:none">📋 Share</button>
+        <select id="word5-rival-level" aria-label="Rival difficulty">
+          <option value="quiet">Quill · Quiet</option>
+          <option value="fair" selected>Quill · Fair</option>
+          <option value="sharp">Quill · Sharp</option>
+        </select>
       </div>
       <div class="w5-wrap">
         <div id="word5-msg" class="w5-msg" role="status" aria-live="polite"></div>
+        <p id="word5-rival">Quill will open with CRANE.</p>
         <div id="word5-grid"></div>
         <div id="word5-kb"></div>
       </div>

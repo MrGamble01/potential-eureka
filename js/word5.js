@@ -16,6 +16,17 @@ const WordFiveGame = (() => {
   let streak = 0, bestStreak = 0;
   let keyState = {};   // letter -> 'correct' | 'present' | 'absent'
   let bound = false;
+  let rivalLevel = 'fair';
+  let rivalGuesses = [];
+  let rivalSolved = 0;
+  // Quill races the same word and never shows a later guess.
+  // The opener is said up front, before either of you knows anything.
+  const RIVAL = {
+    quiet: { id: 'quiet', opener: 'audio' },
+    fair: { id: 'fair', opener: 'crane' },
+    sharp: { id: 'sharp', opener: 'slate' },
+  };
+  const LETTER_WEIGHT = { e: 12, a: 9, r: 9, i: 8, o: 8, t: 7, n: 7, s: 7, l: 6, c: 5, u: 4, d: 4, p: 4, m: 4, h: 4, g: 3, b: 3, f: 3, y: 2, w: 2, k: 2, v: 2, x: 1, z: 1, j: 1, q: 1 };
 
   function init() {
     gridEl = document.getElementById('word5-grid');
@@ -23,6 +34,15 @@ const WordFiveGame = (() => {
     msgEl = document.getElementById('word5-msg');
     if (!gridEl) return;
     bestStreak = Utils.highScore.load('word5-streak');
+    rivalLevel = loadRival();
+    const rivalSel = document.getElementById('word5-rival-level');
+    if (rivalSel) {
+      rivalSel.value = rivalLevel;
+      if (!rivalSel.dataset.bound) {
+        rivalSel.dataset.bound = '1';
+        rivalSel.addEventListener('change', () => setRival(rivalSel.value));
+      }
+    }
     buildKeyboard();
     if (!bound) {
       bound = true;
@@ -40,11 +60,14 @@ const WordFiveGame = (() => {
     row = 0;
     state = 'playing';
     keyState = {};
+    rivalGuesses = [];
+    rivalSolved = 0;
     buildGrid();
     buildKeyboard();
     updateHud();
     msg('');
     shareBtn(false);
+    paintRival();
   }
 
   // ── P5: spoiler-free emoji result grid ──
@@ -161,6 +184,122 @@ const WordFiveGame = (() => {
     return res;
   }
 
+  function rivalPool(secret, guesses) {
+    const out = [];
+    for (let i = 0; i < WORDS.length; i++) {
+      const word = WORDS[i];
+      let ok = true;
+      for (let g = 0; g < guesses.length; g++) {
+        if (score(guesses[g], word).join('') !== score(guesses[g], secret).join('')) { ok = false; break; }
+      }
+      if (ok) out.push(word);
+    }
+    return out;
+  }
+
+  function sampleWords(pool, count) {
+    if (pool.length <= count) return pool.slice();
+    const out = [];
+    const step = pool.length / count;
+    for (let i = 0; i < count; i++) out.push(pool[Math.min(pool.length - 1, Math.floor(i * step))]);
+    return out;
+  }
+
+  function letterWeight(word) {
+    let total = 0;
+    const seen = {};
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i];
+      if (seen[ch]) continue;
+      seen[ch] = 1;
+      total += LETTER_WEIGHT[ch] || 1;
+    }
+    return total;
+  }
+
+  function rivalPick(secret, levelId, guesses) {
+    const level = RIVAL[levelId] || RIVAL.fair;
+    const pool = rivalPool(secret, guesses);
+    if (!pool.length) return level.opener;
+    if (!guesses.length && pool.indexOf(level.opener) >= 0) return level.opener;
+    if (level.id === 'quiet') {
+      let n = guesses.length * 17;
+      for (let i = 0; i < secret.length; i++) n = (n * 33 + secret.charCodeAt(i)) >>> 0;
+      return pool[n % pool.length];
+    }
+    if (level.id === 'fair') {
+      let best = pool[0];
+      let bestScore = -1;
+      for (let i = 0; i < pool.length; i++) {
+        const weight = letterWeight(pool[i]);
+        if (weight > bestScore) { bestScore = weight; best = pool[i]; }
+      }
+      return best;
+    }
+    const sample = sampleWords(pool, 28);
+    let best = sample[0];
+    let bestWorst = Infinity;
+    for (let i = 0; i < sample.length; i++) {
+      const guess = sample[i];
+      const buckets = {};
+      let worst = 0;
+      for (let w = 0; w < pool.length; w++) {
+        const key = score(guess, pool[w]).join('');
+        const next = (buckets[key] || 0) + 1;
+        buckets[key] = next;
+        if (next > worst) worst = next;
+      }
+      if (worst < bestWorst) { bestWorst = worst; best = guess; }
+    }
+    return best;
+  }
+
+  function rivalStatus(opener, guesses, solvedAt, close) {
+    if (!guesses.length) return 'Quill will open with ' + String(opener || '').toUpperCase() + '.';
+    if (solvedAt) return 'Quill has it in ' + solvedAt + '. Your board is still yours.';
+    if (close) return 'Quill is close, on guess ' + guesses.length + '.';
+    return 'Quill is still hunting, on guess ' + guesses.length + '.';
+  }
+
+  function loadRival() {
+    try {
+      const saved = localStorage.getItem('word5-rival');
+      if (saved === 'quiet' || saved === 'fair' || saved === 'sharp') return saved;
+    } catch (e) { /* private mode */ }
+    return 'fair';
+  }
+
+  function setRival(levelId) {
+    if (!RIVAL[levelId]) return;
+    rivalLevel = levelId;
+    try { localStorage.setItem('word5-rival', levelId); } catch (e) { /* private mode */ }
+    const sel = document.getElementById('word5-rival-level');
+    if (sel && sel.value !== levelId) sel.value = levelId;
+    paintRival();
+  }
+
+  function rivalClose() {
+    if (!rivalGuesses.length || !answer) return false;
+    const marks = score(rivalGuesses[rivalGuesses.length - 1]);
+    let hot = 0;
+    for (let i = 0; i < marks.length; i++) if (marks[i] !== 'absent') hot++;
+    return hot >= 3;
+  }
+
+  function paintRival() {
+    const el = document.getElementById('word5-rival');
+    if (!el) return;
+    const opener = (RIVAL[rivalLevel] || RIVAL.fair).opener;
+    el.textContent = rivalStatus(opener, rivalGuesses, rivalSolved, rivalClose());
+  }
+
+  function rivalStep() {
+    if (rivalSolved || rivalGuesses.length >= ROWS || !answer) return;
+    const guess = rivalPick(answer, rivalLevel, rivalGuesses);
+    rivalGuesses.push(guess);
+    if (guess === answer) rivalSolved = rivalGuesses.length;
+  }
+
   function submit() {
     if (current.length < LEN) { shakeRow(); msg('Not enough letters'); return; }
     const res = score(current);
@@ -179,6 +318,8 @@ const WordFiveGame = (() => {
     setTimeout(buildKeyboard, LEN * 130);
 
     guesses.push(current);
+    rivalStep();
+    paintRival();
     const won = current === answer;
     const guessRow = row;
     current = ''; row++;
@@ -232,5 +373,8 @@ const WordFiveGame = (() => {
   // read as the game quietly ignoring you rather than as a broken listener.
   function destroy() {}
 
-  return { init, newGame, share, destroy, rules: { score, len: LEN, rows: ROWS, shareLines } };
+  return {
+    init, newGame, share, destroy, setRival,
+    rules: { score, len: LEN, rows: ROWS, shareLines, rivalPick, rivalStatus, rival: RIVAL },
+  };
 })();
