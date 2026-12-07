@@ -642,7 +642,7 @@
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">VECTOR DEFENSE</div>
-        <div class="game-subtitle">Hold ten waves &mdash; every leak costs one of your ten lives &middot; Click pads to build &middot; keys 1/2 pick the turret &middot; SPACE launches the wave &middot; P pauses</div>
+        <div class="game-subtitle">Hold ten waves. Quill marks the leader and never spends your cash. Click pads to build, keys 1/2 pick the turret, SPACE launches, P pauses.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Cash: <strong id="vd-cash">$120</strong></span>
@@ -650,6 +650,7 @@
         <span>Wave: <strong id="vd-wave">0 / 10</strong></span>
         <span>Best: <strong id="vd-best">0</strong></span>
       </div>
+      <p id="vd-note" class="companion-note">Quill is on the perch.</p>
       <div class="canvas-wrapper">
         <canvas id="vd-canvas" class="game-canvas" role="img" aria-label="Vector Defense battlefield"></canvas>
         <div id="vd-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
@@ -658,6 +659,11 @@
         <button id="vd-pulse-btn" class="active">⚡ Pulse $50</button>
         <button id="vd-rail-btn">▭ Rail $120</button>
         <button id="vd-pause-btn" type="button">Pause</button>
+        <select id="vd-spotter" aria-label="Spotter difficulty">
+          <option value="quiet">Quill · Quiet</option>
+          <option value="fair" selected>Quill · Fair</option>
+          <option value="sharp">Quill · Sharp</option>
+        </select>
         <button id="vd-upg-btn" hidden>⬆ Upgrade</button>
         <button id="vd-sell-btn" hidden>♻ Sell</button>
       </div>
