@@ -67,6 +67,7 @@
     html, body { margin: 0; height: 100%; background: #0d1117; overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     canvas { display: block; touch-action: none; }
+    button, a, input, select, textarea, .floor-card { touch-action: manipulation; }
 
     /* ── HUD ──────────────────────────────────────────── */
     #cash-hud {
@@ -1595,6 +1596,20 @@
         z-index: 110;
       }
       #left-panel.open { transform: translateX(0); }
+      /* The career banner is centered on the office. With the hire
+         drawer open it lands on the buttons. Park it under the top
+         bar and start the list below it. The banner does not take taps. */
+      body:has(#left-panel.open) .career-toast {
+        top: calc(48px + env(safe-area-inset-top, 0px)) !important;
+        bottom: auto !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        transform: none !important;
+      }
+      body:has(#left-panel.open):has(.career-toast:not(.career-toast-out)) #left-panel {
+        padding-top: calc(128px + env(safe-area-inset-top, 0px));
+      }
 
       #cash-hud {
         top: calc(12px + env(safe-area-inset-top, 0px));
@@ -1796,6 +1811,25 @@
       padding: 3px 6px; font-family: inherit; font-size: 11px;
     }
     .setting-row select:focus { outline: none; border-color: rgba(108,99,255,0.6); }
+    /* Achievement banner paints above every dialog. While one is open,
+       park the banner in the top margin so the dialog's text and
+       buttons stay readable. It still does not take taps. */
+    body:has([role="dialog"].open) .career-toast {
+      top: calc(56px + env(safe-area-inset-top, 0px)) !important;
+      bottom: auto !important;
+      left: 16px !important;
+      right: auto !important;
+      width: min(280px, calc(100vw - 32px)) !important;
+      transform: none !important;
+    }
+    @media (max-width: 900px) {
+      body:has([role="dialog"].open) .career-toast {
+        top: calc(112px + env(safe-area-inset-top, 0px)) !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+      }
+    }
   </style>
   <link rel="stylesheet" href="/css/arcade-chrome.css">
   <style>
@@ -1852,7 +1886,7 @@
 </div>
 <div id="tyc-sky" role="status" aria-live="polite"></div>
 <div id="labels"></div>
-<button id="cash-hud" type="button" title="Total cash on hand. Spend on hires, rooms, upgrades, and amenities. Tap to cheat — single $1k, double $10k, triple $100k"><span class="bill"></span><span id="cash-val">0</span></button>
+<button id="cash-hud" type="button" title="Total cash on hand. Spend on hires, rooms, upgrades, and amenities."><span class="bill"></span><span id="cash-val">0</span></button>
 <div id="metrics-hud">
   <div class="m-row" tabindex="0" title="Total recurring revenue banked this season. Fills the goal bar. Resets on IPO. One-time cash (funding, investor gifts, events) moves your $ but not this bar."><span class="m-lbl">Revenue</span><span class="m-val" id="m-arr">$0</span></div>
   <div class="m-row" tabindex="0" title="Live earn rate — smoothed over the last 30s of recurring income. Goes up when the team is shipping, decays when it's quiet."><span class="m-lbl">Rate</span><span class="m-val" id="m-rate">$0/min</span></div>
@@ -7001,16 +7035,24 @@ function renderHirePanel() {
 
 hireBtnEl.addEventListener('click', () => {
   const cost = ideaWorkerHireCost();
-  if (state.cash < cost) return;
+  if (state.cash < cost) {
+    showToast(`Need $${fmtCash(cost - state.cash)} more to hire an engineer.`, '', 'standard');
+    return;
+  }
   const hasDesk = plots.some(p => p.active && !p.occupied && deskAcceptsRole(p, 'eng'));
-  if (!hasDesk) return;
+  if (!hasDesk) {
+    showToast('No open engineer desk. Add a desk, then hire.', '', 'standard');
+    return;
+  }
   state.cash -= cost; showSpendPop(cost);
   if (!spawnIdeaWorker()) { state.cash += cost; return; }
+  const hired = VARIANT.id === 'beagle'
+    ? `🐶 Adopted beagle #${ideaWorkers.length}!`
+    : `💻 Hired engineer #${ideaWorkers.length}!`;
   refreshHud();
   renderHirePanel();
-  addFeedEntry(VARIANT.id === 'beagle'
-    ? `🐶 Adopted beagle #${ideaWorkers.length}!`
-    : `💻 Hired engineer #${ideaWorkers.length}!`);
+  addFeedEntry(hired);
+  showToast(hired, 'milestone');
   changeMorale(+3, 'Grew from within');
   SFX.hire(); Haptics.hire();
   showTip('goal');
@@ -7019,9 +7061,15 @@ const hireExtEngBtnEl  = document.getElementById('hire-ext-eng-btn');
 const hireExtEngCostEl = document.getElementById('hire-ext-eng-cost');
 hireExtEngBtnEl.addEventListener('click', () => {
   const cost = ideaWorkerHireCost() * EXTERNAL_COST_MULT;
-  if (state.cash < cost) return;
+  if (state.cash < cost) {
+    showToast(`Need $${fmtCash(cost - state.cash)} more for an external engineer.`, '', 'standard');
+    return;
+  }
   const hasDesk = plots.some(p => p.active && !p.occupied && deskAcceptsRole(p, 'eng'));
-  if (!hasDesk) return;
+  if (!hasDesk) {
+    showToast('No open engineer desk. Add a desk, then hire.', '', 'standard');
+    return;
+  }
   state.cash -= cost; showSpendPop(cost);
   // Same refund guard the in-house hire above uses. Both callers already
   // check for a free desk with the identical predicate spawnIdeaWorker uses,
@@ -7029,11 +7077,13 @@ hireExtEngBtnEl.addEventListener('click', () => {
   // way should also fail the same way, and an unguarded spend is exactly the
   // shape BAL-1 flagged.
   if (!spawnIdeaWorker({ external: true })) { state.cash += cost; return; }
+  const hiredExt = VARIANT.id === 'beagle'
+    ? `🦮 Adopted a pedigree beagle (+${Math.round((EXTERNAL_ENG_RATE_BONUS - 1) * 100)}% dig rate)`
+    : `👔 Hired external engineer (+${Math.round((EXTERNAL_ENG_RATE_BONUS - 1) * 100)}% rate)`;
   refreshHud();
   renderHirePanel();
-  addFeedEntry(VARIANT.id === 'beagle'
-    ? `🦮 Adopted a pedigree beagle (+${Math.round((EXTERNAL_ENG_RATE_BONUS - 1) * 100)}% dig rate)`
-    : `👔 Hired external engineer (+${Math.round((EXTERNAL_ENG_RATE_BONUS - 1) * 100)}% rate)`);
+  addFeedEntry(hiredExt);
+  showToast(hiredExt, 'milestone');
   changeMorale(-2, 'External hire rattles the team');
   SFX.hire(); Haptics.hire();
 });
@@ -10434,9 +10484,12 @@ function resolveNextAction() {
       action: () => _clickBtn('hire-btn'),
     };
     return {
-      title: `💼 Stand at your CEO desk to ship a feature`,
-      sub:   `Earn $${featurePrice} so you can afford your first engineer ($${fmtCash(c)})`,
-      action: null,
+      title: `💼 Walk to your CEO desk and ship`,
+      sub:   `A feature pays $${featurePrice}. The first engineer is $${fmtCash(c)}.`,
+      action: () => {
+        target = { x: CEO_CHAIR_POS.x, z: CEO_CHAIR_POS.z };
+        showToast('Walking to the CEO desk. Ship a feature from the chair.', '', 'standard');
+      },
     };
   }
   // 2. Free funding round available (pre-seed is always free-gated to true)
@@ -10557,12 +10610,35 @@ function resolveNextAction() {
     sub:   `Reset progress for 2× revenue forever`,
     action: () => _clickBtn('ipo-btn'),
   };
-  // 13. Default: earn more.
+  // 13. Default: name the nearest thing the cash does not cover yet.
+  const gap = nearestShortfall();
   return {
-    title: `⏳ Let the team work`,
-    sub:   `Earn more cash to unlock your next move`,
-    action: null,
+    title: gap ? `⏳ Earn $${fmtCash(gap.need)} more` : `⏳ Let the team work`,
+    sub:   gap ? `That covers ${gap.name}.` : `The next hire or room will show up here.`,
+    action: () => {
+      const again = nearestShortfall();
+      showToast(again
+        ? `$${fmtCash(again.need)} more covers ${again.name}. Keep shipping.`
+        : 'Nothing left to buy. Let the team ship.', '', 'standard');
+    },
   };
+}
+
+function nearestShortfall() {
+  const options = [];
+  const push = (name, cost) => {
+    if (Number.isFinite(cost) && cost > state.cash) options.push({ name, need: cost - state.cash });
+  };
+  if (ideaWorkers.length === 0 || _hasOpenEngDesk()) push('the next engineer', ideaWorkerHireCost());
+  const pricingUpg = UPGRADES.find(u => u.id === 'pricing');
+  if (pricingUpg && _pricingLv() < pricingUpg.max) push('Premium Tier', upgCost(pricingUpg));
+  for (const r of ROOM_DEFS) {
+    if (!ownedRooms.has(r.id)) push(roomLabel(r), r.cost);
+  }
+  if (bdrs.length === 0 && _hasOpenBdrDesk()) push('the first BDR', bdrCost());
+  if (!options.length) return null;
+  options.sort((a, b) => a.need - b.need);
+  return options[0];
 }
 
 function renderNextAction() {
@@ -12958,7 +13034,9 @@ function hireResearcher() {
   if (state.cash < cost) return false;
   state.cash -= cost; showSpendPop(cost);
   labResearchers++;
-  addFeedEntry(`🥼 Researcher #${labResearchers} took the elevator up`);
+  const hiredLab = `🥼 Researcher #${labResearchers} took the elevator up`;
+  addFeedEntry(hiredLab);
+  showToast(hiredLab, 'milestone');
   SFX.hire(); refreshHud();
   return true;
 }
@@ -12971,15 +13049,29 @@ function renderFloors() {
     const isUnlocked = unlocked[f.id];
     const card = document.createElement('div');
     card.className = 'floor-card' + (isUnlocked ? '' : ' locked');
+    const floorLive = f.id === 'office' || f.id === 'lab';
+    const sub = isCurrent
+      ? 'Currently here'
+      : !floorLive
+        ? (isUnlocked ? 'On the lease — crew stays downstairs' : 'Not open yet')
+        : isUnlocked
+          ? 'Tap to travel'
+          : 'Unlock for $' + f.cost.toLocaleString();
     card.innerHTML = `
       <span class="icon">${isUnlocked ? f.icon : '🔒'}</span>
       <div style="flex:1">
         ${f.name}
-        <span class="sub">${isCurrent ? 'Currently here' : isUnlocked ? 'Tap to travel' : 'Unlock for $' + f.cost.toLocaleString()}</span>
+        <span class="sub">${sub}</span>
       </div>
       ${isCurrent ? '<span class="check">✓</span>' : ''}
     `;
     card.onclick = () => {
+      if (!floorLive) {
+        elevMsgEl.textContent = isUnlocked
+          ? `${f.name} stays on the lease. The crew still works on the office and the lab.`
+          : `${f.name} isn't open. Your cash stays in the company.`;
+        return;
+      }
       if (!isUnlocked) {
         if (state.cash >= f.cost) {
           state.cash -= f.cost; showSpendPop(f.cost);
@@ -13002,7 +13094,7 @@ function renderFloors() {
       } else if (f.id === currentFloor) {
         elevMsgEl.textContent = "You're already here.";
       } else {
-        elevMsgEl.textContent = `${f.name} is a placeholder — drop in a Floor subclass to activate.`;
+        elevMsgEl.textContent = "You're already on this floor.";
       }
     };
     // The lab card doubles as its status readout once unlocked.
@@ -13044,11 +13136,6 @@ addEventListener('keydown', e => {
     const helpEl = document.getElementById('help-modal');
     if (helpEl) helpEl.classList.toggle('open');
   }
-  // Cheat: press M to add $10,000 (or use window.giveMoney(n) in console)
-  if (k === 'm' && !e.repeat) {
-    addCash(10000);
-    showToast('💰 +$10,000 (cheat)', 'milestone');
-  }
   // V toggles the 3rd-person "walk the office" camera (not while typing in a field)
   if (k === 'v' && !e.repeat) {
     const ae = document.activeElement;
@@ -13065,36 +13152,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 window.giveMoney = (n = 10000) => { addCash(n); showToast(`💰 +$${fmtCash(n)} (cheat)`, 'milestone'); };
-
-// Cheat: click the cash HUD. Back-to-back taps escalate the amount:
-// 1 tap = $1k, double-tap = $10k, triple-tap = $100k. Pause >600ms
-// resets the streak.
 const cashHudEl = document.getElementById('cash-hud');
-const CHEAT_AMOUNTS = [1000, 10000, 100000];
-const CHEAT_WINDOW_MS = 600;
-let cheatStreak = 0;
-let cheatLastT = 0;
-// Touch-primary devices (phones, tablets) ALWAYS trigger this when
-// the user just glances at their cash, which is hostile. Disable the
-// click-cheat on those devices and update the tooltip to match. Mouse
-// users still get the rapid-tap escalator.
-const _isTouchPrimary = window.matchMedia('(pointer: coarse)').matches;
-if (_isTouchPrimary) {
-  cashHudEl.title = 'Total cash on hand. Spend on hires, rooms, upgrades, and amenities.';
-}
-if (!_isTouchPrimary) cashHudEl.addEventListener('click', () => {
-  const now = performance.now();
-  cheatStreak = (now - cheatLastT < CHEAT_WINDOW_MS)
-    ? Math.min(cheatStreak + 1, CHEAT_AMOUNTS.length)
-    : 1;
-  cheatLastT = now;
-  const amt = CHEAT_AMOUNTS[cheatStreak - 1];
-  addCash(amt);
-  showCashPop(amt);
-  cashHudEl.classList.remove('cash-bump');
-  void cashHudEl.offsetWidth; // restart animation
-  cashHudEl.classList.add('cash-bump');
-});
 
 // Tap-to-move: project pointer onto ground plane, walk toward target.
 // Skipped while two fingers are down (pinch-to-zoom).
@@ -13132,6 +13190,7 @@ let pinchLastMid = null;
 function panScale() { return cameraZoom / 200; }
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch') return;
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
   activeCanvasTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (activeCanvasTouches.size === 2) {
     const pts = Array.from(activeCanvasTouches.values());
@@ -13858,6 +13917,10 @@ function frameBody(now) {
     const d = Math.hypot(tx, tz);
     if (d < 0.1) target = null;
     else { wx = tx / d; wz = tz / d; }
+  }
+
+  if (document.querySelector('[role="dialog"].open')) {
+    dx = 0; dz = 0; wx = 0; wz = 0; target = null;
   }
 
   if (wx || wz) {
@@ -15170,7 +15233,23 @@ addEventListener('beforeunload', saveGame);
 // iOS Safari (and other mobile browsers) can kill a backgrounded tab
 // without ever firing beforeunload, so also save on the events that
 // reliably fire when a tab is hidden/backgrounded/closed on mobile.
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveGame(); });
+function releaseHeldInputs() {
+  for (const k of Object.keys(keys)) keys[k] = false;
+  joyDx = 0; joyDz = 0;
+  joyPointerId = null;
+  if (joyKnobEl) joyKnobEl.style.transform = '';
+  activeCanvasTouches.clear();
+  pinchStartDist = 0;
+  pinchLastMid = null;
+  tpLookId = null;
+  target = null;
+}
+addEventListener('blur', releaseHeldInputs);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden') return;
+  releaseHeldInputs();
+  saveGame();
+});
 addEventListener('pagehide', () => saveGame());
 
 // First-play welcome: show once, only when this really is a fresh
