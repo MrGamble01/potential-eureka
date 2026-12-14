@@ -1,0 +1,27 @@
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+const root = join(__dirname, '..');
+const sw = readFileSync(join(root, 'sw.js'), 'utf8');
+const index = readFileSync(join(root, 'index.html'), 'utf8');
+const views = readFileSync(join(root, 'js/view-assets.js'), 'utf8');
+
+test('the service worker stamp moved past the December 6 shell', () => {
+  assert.match(sw, /const SW_VERSION = 'eureka-20261214-2215-shell'/);
+  assert.doesNotMatch(sw, /eureka-20261206-2135-earlyfetch/);
+});
+
+test('new scripts the pages load are in the offline shell', () => {
+  assert.match(sw, /'\/tycoon\/rival-pace\.js'/);
+  assert.match(sw, /'\/homeless-village\/js\/reed\.js'/);
+});
+
+test('the board stylesheet uses one cache-busting query', () => {
+  const query = 'css/games.css?v=20261214shell';
+  assert.equal(index.split(query).length - 1, 2);
+  assert.match(views, new RegExp(query.replace('?', '\\?')));
+  assert.doesNotMatch(views, /20261021cabinet/);
+  assert.doesNotMatch(index, /20261127flag/);
+});
