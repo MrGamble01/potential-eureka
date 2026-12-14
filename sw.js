@@ -27,7 +27,11 @@
 // HV-169: Theft takes cardboard with existing stash protections.
 // HV-168: Winter garden beds sleep without spending compost or stored rain
 // HV-167: Winter halves the scrapyard haul and preserves the toolbox bonus
-const SW_VERSION = 'eureka-20261206-2135-earlyfetch';
+// 20261214: the shell had not moved since Dec 6, so installed copies kept
+// the old games.css and the hub scripts (Minefield, 2048, Breaker, Maze,
+// Memory Matrix, Word Five, Vector Storm, Vector Defense) while navigations
+// loaded the new HTML. Rival pace and Reed were also missing from the list.
+const SW_VERSION = 'eureka-20261214-2215-shell';
 const PRECACHE = SW_VERSION + '-shell';
 const RUNTIME = SW_VERSION + '-runtime';
 
@@ -52,6 +56,7 @@ const SHELL = [
   '/ageofwar/aow.css',
   '/tycoon/index.html',
   '/tycoon/play.html',
+  '/tycoon/rival-pace.js',
   '/vendor/three.module.js',
   '/vendor/three-r128.min.js',
   '/css/arcade-chrome.css',
@@ -98,6 +103,7 @@ const SHELL = [
   '/css/productivity.css',
   '/homeless-village/css/game.css',
   '/homeless-village/js/config.js',
+  '/homeless-village/js/reed.js',
   '/homeless-village/js/save.js',
   '/homeless-village/js/scene.js',
   '/homeless-village/js/ui.js',
