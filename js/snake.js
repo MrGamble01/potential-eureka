@@ -117,8 +117,12 @@ const SnakeGame = (() => {
         if (gameOver) start();
         e.preventDefault();
         break;
-      case 'p': case 'P':
+      case 'p': case 'P': case 'Escape':
         togglePause();
+        e.preventDefault();
+        break;
+      case 'r': case 'R':
+        start();
         e.preventDefault();
         break;
     }
@@ -573,7 +577,7 @@ const SnakeGame = (() => {
       ctx.fillText('PAUSED', WIDTH / 2, HEIGHT / 2);
       ctx.font = '12px Inter, sans-serif';
       ctx.fillStyle = '#7D8590';
-      ctx.fillText('Press P to resume', WIDTH / 2, HEIGHT / 2 + 24);
+      ctx.fillText('Press Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 24);
       ctx.textAlign = 'left';
     }
 
