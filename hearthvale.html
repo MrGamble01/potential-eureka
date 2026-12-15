@@ -409,6 +409,10 @@
     }
     .goals-title { font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px; color: var(--gold); margin-bottom: 3px; }
     .goals-text { font-size: 13px; font-weight: 600; line-height: 1.25; margin-bottom: 7px; }
+    @media (min-width: 1100px) and (min-height: 700px) {
+      .goals-text { font-size: 15px; }
+      #goals { width: 280px; }
+    }
     .goals-bar { height: 6px; border-radius: 4px; background: rgba(0,0,0,0.35); overflow: hidden; }
     .goals-fill { height: 100%; width: 0%; border-radius: 4px; background: linear-gradient(90deg, #8ec26b, #f2c14e); transition: width .4s ease; }
     #happy-chip .ic { font-size: 15px; }
@@ -2587,8 +2591,19 @@
     const g = GOALS[state.goalIndex], p = g.prog();
     const cur = Math.max(0, Math.floor(Number(p[0]) || 0));
     const need = Math.max(1, Math.floor(Number(p[1]) || 1));
-    tEl.textContent = g.text + ' (' + cur + '/' + need + ')';
-    fEl.style.width = Math.max(0, Math.min(100, (cur / need) * 100)) + '%';
+    let line = g.text + ' (' + cur + '/' + need + ')';
+    let shown = cur;
+    if (g.text === 'Build two cottages') {
+      const up = state.buildings.filter(b => b.type === 'house' && b.done === false).length;
+      if (up) {
+        line += ' · ' + up + ' going up';
+        shown = cur + up * 0.5;
+      } else if (buildMode === 'house' && cur < need) {
+        line += ' · green box, then click';
+      }
+    }
+    tEl.textContent = line;
+    fEl.style.width = Math.max(0, Math.min(100, (shown / need) * 100)) + '%';
   }
 
   // Terrain codes
@@ -2788,6 +2803,32 @@
         if (inHollow(gx, gy)) return false;
       }
     return true;
+  }
+  function placeBlockReason(type, tx, ty) {
+    const def = BUILDINGS[type];
+    if (tierLocked(type)) return 'That opens when the town grows.';
+    if (def.unique && state.buildings.some(b => b.type === type)) return 'You already have one of those.';
+    let tree = false, rock = false, water = false, busy = false, edge = false;
+    for (let dy = 0; dy < def.h; dy++)
+      for (let dx = 0; dx < def.w; dx++) {
+        const gx = tx + dx, gy = ty + dy;
+        if (!inMap(gx, gy)) { edge = true; continue; }
+        const t = tiles[idx(gx, gy)];
+        if (t === T_WATER || t === T_BRIDGE) water = true;
+        else if (occ[idx(gx, gy)] >= 0 || inHollow(gx, gy)) busy = true;
+        else {
+          const o = tileObj[idx(gx, gy)];
+          if (o === O_TREE || o === O_BUSH) tree = true;
+          else if (o === O_ROCK || o === O_MTN) rock = true;
+        }
+      }
+    const spot = def.w + '×' + def.h;
+    if (tree) return 'A tree is in the ' + spot + ' footprint. Click open grass.';
+    if (rock) return 'A rock is in the ' + spot + ' footprint. Click open grass.';
+    if (water) return 'That sits on the water. Click open grass.';
+    if (busy) return 'Something already stands there.';
+    if (edge) return 'That runs off the map.';
+    return "Can't build there.";
   }
   function canAfford(type) {
     const cost = BUILDINGS[type].cost;
@@ -6181,7 +6222,7 @@
       if (def._sprite) ctx.drawImage(def._sprite, Math.round(sx + hoverTile.tx * TILE * z), Math.round(sy + (hoverTile.ty * TILE - (def._rise || 6)) * z), def.w * TILE * z, (def.h * TILE + (def._rise || 6)) * z);
       ctx.globalAlpha = 1;
       ctx.strokeStyle = ok ? '#8ec26b' : '#e06a5c';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 3;
       ctx.strokeRect(Math.round(sx + hoverTile.tx * TILE * z) + 1, Math.round(sy + hoverTile.ty * TILE * z) + 1, def.w * TILE * z - 2, def.h * TILE * z - 2);
     }
     if (buildMode === 'demolish' && hoverTile) {
@@ -7919,7 +7960,7 @@
     }
     if (buildMode) {
       if (!canAfford(buildMode)) { toast("Can't afford that yet."); SFX('error'); return; }
-      if (!canPlaceAt(buildMode, t.tx, t.ty)) { toast("Can't build there."); SFX('error'); return; }
+      if (!canPlaceAt(buildMode, t.tx, t.ty)) { toast(placeBlockReason(buildMode, t.tx, t.ty)); SFX('error'); return; }
       const b = placeBuilding(buildMode, t.tx, t.ty);
       if (b) feelPunch('build', px, py, BUILDINGS[buildMode].emoji, '#7DCE7A');
       refreshBarState();
