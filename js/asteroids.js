@@ -124,6 +124,13 @@ const AsteroidsGame = (() => {
       else if (paused) togglePause();
       else fire();
     });
+    // The game-over card covers the canvas, so the pointerdown above never
+    // hears a click on the card. The hint tells you to tap; the card has to.
+    const ov = document.getElementById('asteroids-overlay');
+    if (ov && !ov.dataset.bound) {
+      ov.dataset.bound = '1';
+      ov.addEventListener('click', () => { if (!running || gameOver) start(); });
+    }
     updateInfo();
     draw();
   }
@@ -549,7 +556,7 @@ const AsteroidsGame = (() => {
     if (dailyRun && typeof Daily !== 'undefined') lines.push(Daily.result('asteroids', score));
     Utils.showGameOver('asteroids-overlay', {
       lines,
-      hint: 'Press Space or tap to play again',
+      hint: 'Press R or Space, or click, to play again',
     });
     updateInfo();
   }
