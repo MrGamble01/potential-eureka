@@ -31,7 +31,7 @@
 // the old games.css and the hub scripts (Minefield, 2048, Breaker, Maze,
 // Memory Matrix, Word Five, Vector Storm, Vector Defense) while navigations
 // loaded the new HTML. Rival pace and Reed were also missing from the list.
-const SW_VERSION = 'eureka-20261215-tycoonfire';
+const SW_VERSION = 'eureka-20261215-soc2';
 const PRECACHE = SW_VERSION + '-shell';
 const RUNTIME = SW_VERSION + '-runtime';
 
@@ -58,6 +58,7 @@ const SHELL = [
   '/tycoon/play.html',
   '/tycoon/rival-pace.js',
   '/tycoon/staff-math.js',
+  '/tycoon/soc2.js',
   '/vendor/three.module.js',
   '/vendor/three-r128.min.js',
   '/css/arcade-chrome.css',
