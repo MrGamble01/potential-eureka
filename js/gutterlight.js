@@ -20,6 +20,9 @@ const GutterlightGame = (() => {
   let canvas, ctx, loop;
   let hole, ball, angle, power, strokes, total, best, moving, paused, over, pulse;
   let drag = null;
+  let trail = [];
+  let callout = null;
+  let lipped = false;
   let dailyRun = false;
 
   function init() {
@@ -67,6 +70,13 @@ const GutterlightGame = (() => {
     power = 0.55;
     strokes = 0;
     moving = false;
+    trail = [];
+    callout = null;
+    lipped = false;
+  }
+
+  function say(text) {
+    callout = { text, frames: 110 };
   }
 
   function start() {
@@ -109,6 +119,7 @@ const GutterlightGame = (() => {
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restart(); return; }
+    if ((e.key === ' ' || e.key === 'Enter') && over) { e.preventDefault(); start(); return; }
     if (paused || over || moving) return;
     const key = e.key.toLowerCase();
     if (e.key === 'ArrowLeft' || key === 'a') { angle -= 0.08; e.preventDefault(); }
@@ -210,8 +221,14 @@ const GutterlightGame = (() => {
 
   function tick() {
     pulse += 0.08;
+    if (callout) {
+      callout.frames -= 1;
+      if (callout.frames <= 0) callout = null;
+    }
     if (!paused && moving && !over) {
       const layout = course();
+      trail.push({ x: ball.x, y: ball.y });
+      if (trail.length > 14) trail.shift();
       ball.x += ball.vx;
       ball.y += ball.vy;
       ball.vx *= 0.985;
@@ -233,15 +250,20 @@ const GutterlightGame = (() => {
         ball.vx = 0;
         ball.vy = 0;
         moving = false;
+        trail = [];
+        say(wet ? 'Water. Back to the tee.' : 'Out of bounds. Back to the tee.');
       }
       const cup = layout.cup;
       const dist = Math.hypot(ball.x - cup[0], ball.y - cup[1]);
       const speed = Math.hypot(ball.vx, ball.vy);
+      if (dist > 48) lipped = false;
       if (dist < 16 && speed < 2.4) sink();
+      else if (dist < 18 && speed >= 2.4 && !lipped) { say('Too fast for the cup.'); lipped = true; }
       else if (speed < 0.08) {
         ball.vx = 0;
         ball.vy = 0;
         moving = false;
+        trail = [];
         if (strokes >= 8) sink(true);
       }
     }
@@ -272,7 +294,7 @@ const GutterlightGame = (() => {
     if (dailyRun && typeof Daily !== 'undefined') lines.push(Daily.result('gutterlight', total, 'min'));
     Utils.showGameOver('gutter-overlay', {
       lines,
-      hint: 'New round deals the nine again',
+      hint: 'Press R or Space for a new round',
     });
     updateInfo();
   }
@@ -326,6 +348,15 @@ const GutterlightGame = (() => {
       ctx.setLineDash([]);
       ctx.restore();
     }
+    for (let i = 0; i < trail.length; i++) {
+      const t = trail[i];
+      ctx.globalAlpha = ((i + 1) / trail.length) * 0.4;
+      ctx.fillStyle = '#f4efe4';
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 2 + (i / trail.length) * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#f4efe4';
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, 9, 0, Math.PI * 2);
@@ -336,13 +367,21 @@ const GutterlightGame = (() => {
     ctx.shadowBlur = 4;
     ctx.fillText('Hole ' + (hole + 1) + ' / ' + HOLES.length, 24, 36);
     ctx.shadowBlur = 0;
+    if (callout) {
+      ctx.fillStyle = '#f4efe4';
+      ctx.font = '600 18px Outfit, Inter, sans-serif';
+      ctx.fillText(callout.text, 24, 62);
+    }
     if (paused) {
       ctx.fillStyle = 'rgba(7,8,13,0.55)';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#e6edf3';
       ctx.font = '600 28px Outfit, Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Paused', W / 2, H / 2);
+      ctx.fillText('Paused', W / 2, H / 2 - 8);
+      ctx.font = '15px Outfit, Inter, sans-serif';
+      ctx.fillStyle = '#9aa4b2';
+      ctx.fillText('Esc or P to resume', W / 2, H / 2 + 22);
       ctx.textAlign = 'left';
     }
   }
