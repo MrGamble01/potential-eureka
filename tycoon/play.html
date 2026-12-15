@@ -2026,6 +2026,7 @@
       html.hud #m-morale-hud.up { color: #3fb950; }
       html.hud #m-morale-hud.down { color: #ff8a82; }
     }
+    html.hud #office-tray { display: none; }
     /* Laptop purchase column: one radius, one title size, costs that
        read at the same scale as the stat card. Phones keep the drawer. */
     @media (min-width: 1100px) {
@@ -2052,6 +2053,49 @@
         top: 210px; right: 16px; width: 248px; box-sizing: border-box; border-radius: 16px;
       }
       html.hud .toast { border-radius: 16px; font-size: 14px; padding: 12px 14px; }
+      /* One dismissible stack, centered under the session pill.
+         Achievements and the live feed share one tray under the stat card. */
+      html.hud #toast-container {
+        top: 78px; bottom: auto; left: 50%; right: auto;
+        transform: translateX(-50%);
+        width: min(360px, calc(100vw - 680px));
+        max-width: min(360px, calc(100vw - 680px));
+        z-index: 40;
+      }
+      html.hud #toast-container .career-toast,
+      html.hud #toast-container .spark-toast,
+      html.hud #toast-container .ach-toast {
+        position: relative !important;
+        top: auto !important; left: auto !important; right: auto !important; bottom: auto !important;
+        transform: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0;
+      }
+      html.hud #office-tray {
+        display: block;
+        position: fixed; top: 214px; right: 16px; z-index: 21;
+        width: 248px; box-sizing: border-box;
+        border-radius: 16px;
+        background: rgba(8,10,18,0.94);
+        border: 1px solid rgba(255,255,255,0.1);
+        box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+      }
+      html.hud #tray-toggle {
+        width: 100%; min-height: 44px;
+        padding: 10px 14px; border: 0; border-radius: 16px;
+        background: transparent; color: #e6edf3;
+        font: 700 13px/1.2 inherit; text-align: left; cursor: pointer;
+      }
+      html.hud #office-tray.open #tray-toggle { border-radius: 16px 16px 0 0; }
+      html.hud #office-tray .tray-body { display: none; padding: 0 12px 12px; }
+      html.hud #office-tray.open .tray-body { display: block; }
+      html.hud #office-tray #activity-feed {
+        position: static; width: auto; max-height: 160px;
+        margin-top: 8px; padding: 0; border: 0; box-shadow: none; background: transparent;
+      }
+      html.hud #tray-ach { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow: auto; }
+      html.hud .tray-row { font-size: 13px; font-weight: 650; color: #d6deea; line-height: 1.35; }
     }
     /* A fresh office leads with the hire. SOC 2 stays a one-line lock
        until three people are on the team. Tech debt stays out until
@@ -2332,6 +2376,12 @@
 <div id="activity-feed" class="feed-collapsed">
   <div class="feed-title">📡 Live Feed</div>
   <div id="feed-list"></div>
+</div>
+<div id="office-tray">
+  <button type="button" id="tray-toggle" aria-expanded="false" aria-controls="tray-body">Achievements</button>
+  <div id="tray-body" class="tray-body">
+    <div id="tray-ach"></div>
+  </div>
 </div>
 <div id="left-panel">
   <button type="button" id="rival-pace" onclick="cycleRivalPace(event)" aria-label="Rival pace">Pace: Normal</button>
@@ -10866,6 +10916,7 @@ function showToast(msg, cls = '', level = 'standard') {
   const el = document.createElement('div');
   el.className = 'toast' + (cls ? ' ' + cls : '') + ' toast-' + level;
   el.textContent = msg;
+  if (cls && String(cls).includes('milestone')) noteAchievement(msg);
   const fadeStart = Math.max(0, (dur - 350) / 1000);
   el.style.animation = `toastIn 0.25s ease, toastOut 0.35s ease ${fadeStart}s forwards`;
   toastContainer.appendChild(el);
@@ -10964,6 +11015,34 @@ function refreshHud() {
   refreshAffordability();
   if (archiveChipReady) refreshArchiveChip();
   syncFirstMinute();
+}
+
+function noteAchievement(msg) {
+  const list = document.getElementById('tray-ach');
+  const toggle = document.getElementById('tray-toggle');
+  if (!list || !toggle) return;
+  const text = String(msg).replace(/^[^\p{L}\p{N}$]+/u, '').trim();
+  if (!text || (list.firstElementChild && list.firstElementChild.textContent === text)) return;
+  const row = document.createElement('div');
+  row.className = 'tray-row';
+  row.textContent = text;
+  list.prepend(row);
+  while (list.children.length > 8) list.lastElementChild.remove();
+  const n = list.children.length;
+  toggle.textContent = n === 1 ? '1 achievement' : n + ' achievements';
+}
+
+function parkOfficeNotices() {
+  if (!window.matchMedia('(min-width: 1100px)').matches) return;
+  const host = document.getElementById('toast-container');
+  if (host) {
+    document.querySelectorAll('.career-toast, #spark-toast, .ach-toast').forEach((el) => {
+      if (el.parentElement !== host) host.appendChild(el);
+    });
+  }
+  const body = document.getElementById('tray-body');
+  const feed = document.getElementById('activity-feed');
+  if (body && feed && feed.parentElement !== body) body.appendChild(feed);
 }
 
 function syncFirstMinute() {
@@ -14512,6 +14591,7 @@ function frameBody(now) {
   if (!frameBody._minuteAt || now - frameBody._minuteAt > 400) {
     frameBody._minuteAt = now;
     syncFirstMinute();
+    parkOfficeNotices();
   }
 
   let dx = 0, dz = 0;
@@ -15930,6 +16010,14 @@ tickTimer();
 setInterval(tickTimer, 1000);
 
 loadGame();
+const trayToggle = document.getElementById('tray-toggle');
+if (trayToggle) {
+  trayToggle.addEventListener('click', () => {
+    const tray = document.getElementById('office-tray');
+    const open = tray.classList.toggle('open');
+    trayToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+}
 attachSoc2();
 attachTechDebt();
 loadHallGhost();
