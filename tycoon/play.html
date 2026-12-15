@@ -52,6 +52,7 @@
   <link rel="preload" href="/tycoon/rival-pace.js" as="script">
   <link rel="preload" href="/tycoon/staff-math.js" as="script">
   <link rel="preload" href="/tycoon/soc2.js" as="script">
+  <link rel="preload" href="/tycoon/techdebt.js" as="script">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Startup Tycoon</title>
@@ -2378,6 +2379,7 @@
 <script src="/tycoon/rival-pace.js"></script>
 <script src="/tycoon/staff-math.js"></script>
 <script src="/tycoon/soc2.js"></script>
+<script src="/tycoon/techdebt.js"></script>
 <script type="importmap">
 { "imports": { "three": "/vendor/three.module.js" } }
 </script>
@@ -5628,7 +5630,7 @@ function updateIdeaWorkers(dt) {
       // Bug outbreak (TYC-7): a bugged desk works at half speed; while the
       // fix is running the engineer does no feature work at all.
       const bugMult = w.fixingT > 0 ? 0 : (w.bugged ? 0.5 : 1);
-      const rate = CONFIG.workRateBase * ideaRateMult() * scaleWorkMult() * engTeamMultiplier * moraleWorkMult(w) * sprintRateMult() * (w.externalMult || 1) * (w.caffeinated ? CONFIG.caffeineBoost : 1.0) * stimWorkMult(w) * (rushActive ? CONFIG.rushBoost : 1.0) * w.bossBoost * waltAura * bugMult * xpWorkMult(w) * boardSpeedMult * climateWorkMult() * acqWorkMult() * onsiteWorkMult() * retreatWorkMult() * hackWorkMult() * mentorSelfMult(w) * warWorkMult() * outageWorkMult() * stageWorkMult() * retroWorkMult() * beagleWorkMult();
+      const rate = CONFIG.workRateBase * ideaRateMult() * scaleWorkMult() * engTeamMultiplier * moraleWorkMult(w) * sprintRateMult() * (w.externalMult || 1) * (w.caffeinated ? CONFIG.caffeineBoost : 1.0) * stimWorkMult(w) * (rushActive ? CONFIG.rushBoost : 1.0) * w.bossBoost * waltAura * bugMult * xpWorkMult(w) * boardSpeedMult * climateWorkMult() * acqWorkMult() * onsiteWorkMult() * retreatWorkMult() * hackWorkMult() * mentorSelfMult(w) * warWorkMult() * outageWorkMult() * stageWorkMult() * retroWorkMult() * beagleWorkMult() * debtWorkMult();
       // Tweaking jitter: a dosed engineer visibly buzzes at their desk.
       // Seated workers never set rotation otherwise, so this is safe to
       // drive directly and reset to 0 once the high wears off.
@@ -7388,9 +7390,21 @@ function soc2DealMult() {
   const m = TycoonSoc2.revenueMult();
   return Number.isFinite(m) && m > 0 ? m : 1;
 }
+function debtDealMult() {
+  if (typeof VARIANT !== 'undefined' && VARIANT.id === 'beagle') return 1;
+  if (!window.TycoonTechDebt || typeof TycoonTechDebt.revenueMult !== 'function') return 1;
+  const m = TycoonTechDebt.revenueMult();
+  return Number.isFinite(m) && m > 0 ? m : 1;
+}
+function debtWorkMult() {
+  if (typeof VARIANT !== 'undefined' && VARIANT.id === 'beagle') return 1;
+  if (!window.TycoonTechDebt || typeof TycoonTechDebt.workMult !== 'function') return 1;
+  const m = TycoonTechDebt.workMult();
+  return Number.isFinite(m) && m > 0 ? m : 1;
+}
 function computeDealValue({ paperBoost = 1, pingPongBoost = 1 } = {}) {
   const v = Math.round(
-    featurePrice * dealValueMult * eventDealMult * corpDealMult * scaleDealMult() * productVersionMult * legacyBonus() * paperBoost * pingPongBoost * boardDealMult * patentBonus() * climateDealMult() * trophyBonus() * bridgeDealMult() * keynoteLeadMult() * analystDealMult() * annexDealMult() * soc2DealMult()
+    featurePrice * dealValueMult * eventDealMult * corpDealMult * scaleDealMult() * productVersionMult * legacyBonus() * paperBoost * pingPongBoost * boardDealMult * patentBonus() * climateDealMult() * trophyBonus() * bridgeDealMult() * keynoteLeadMult() * analystDealMult() * annexDealMult() * soc2DealMult() * debtDealMult()
   );
   // Never let a bad multiplier (e.g. from a corrupted save) emit NaN —
   // one NaN deal would poison state.cash permanently via addCash.
@@ -10004,7 +10018,7 @@ function updateMetricsHUD() {
   // "Per ship" base deal value + live breakdown tooltip so the player
   // can see WHY a feature is worth $X — base × v × prestige × Ent × events.
   if (metricsPerShipEl) {
-    const per = Math.round(featurePrice * productVersionMult * dealValueMult * legacyBonus() * soc2DealMult());
+    const per = Math.round(featurePrice * productVersionMult * dealValueMult * legacyBonus() * soc2DealMult() * debtDealMult());
     metricsPerShipEl.textContent = '$' + fmtCash(per);
     const parts = [`base $${featurePrice}`];
     if (productVersionMult !== 1) parts.push(`${currentProductVersion.ver} ×${productVersionMult}`);
@@ -10017,6 +10031,7 @@ function updateMetricsHUD() {
     if (eventFactor > 1.05) parts.push(`Event ×${eventFactor.toFixed(1)}`);
     else if (eventFactor < 0.95) parts.push(`Penalty ×${eventFactor.toFixed(2)}`);
     if (soc2DealMult() > 1) parts.push(`SOC 2 ×${soc2DealMult().toFixed(2)}`);
+    if (debtDealMult() < 1) parts.push(`Outage ×${debtDealMult().toFixed(2)}`);
     if (metricsPerShipRowEl) metricsPerShipRowEl.title = parts.join(' × ') + ` = $${per} per shipped feature`;
   }
   if (metricsMoraleRowEl) {
@@ -14309,6 +14324,7 @@ function frameBody(now) {
   updateWar(dt);
   updateOutage(dt);
   if (window.TycoonSoc2) TycoonSoc2.tickLive(dt);
+  if (window.TycoonTechDebt) TycoonTechDebt.tickLive(dt);
   updateBridge(dt);
   updateKeynote(dt);
   updateSre(dt);
@@ -15483,6 +15499,10 @@ function saveGame() {
       const soc2 = TycoonSoc2.serialize();
       if (soc2) p.soc2 = soc2;
     }
+    if (window.TycoonTechDebt) {
+      const techDebt = TycoonTechDebt.serialize();
+      if (techDebt) p.techDebt = techDebt;
+    }
     localStorage.setItem(SAVE_KEY, JSON.stringify(p));
     if (window.EurekaPersist) {
       window.EurekaPersist.progress.note(VARIANT.id === 'beagle' ? 'beagle' : 'tycoon', {
@@ -15528,6 +15548,30 @@ function attachSoc2() {
     console.warn('SOC 2 panel failed to start', err);
   }
 }
+function attachTechDebt() {
+  try {
+    if (!window.TycoonTechDebt || VARIANT.id === 'beagle') return;
+    TycoonTechDebt.attach({
+      ships: () => totalFeaturesShipped,
+      engineers: () => ideaWorkers.length,
+      users: () => totalUsers,
+      cash: () => state.cash,
+      revenue: () => seasonRecurringRevenue,
+      applyHit(hit) {
+        if (!hit) return;
+        if (hit.users > 0) totalUsers = Math.max(0, totalUsers - hit.users);
+        if (hit.cash > 0) state.cash = Math.max(0, state.cash - hit.cash);
+        if (hit.revenue > 0) seasonRecurringRevenue = Math.max(0, seasonRecurringRevenue - hit.revenue);
+        refreshHud();
+      },
+      toast(msg) { showToast(msg, 'event', 'critical'); },
+      feed(msg) { addFeedEntry(msg); },
+      save() { saveGame(); },
+    });
+  } catch (err) {
+    console.warn('Tech debt meter failed to start', err);
+  }
+}
 function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -15543,6 +15587,7 @@ function loadGame() {
     void saveVersion; // reserved for future migrate() branching
     for (const f of SAVE_SCHEMA) f.read(p);
     if (window.TycoonSoc2) TycoonSoc2.hydrate(p.soc2);
+    if (window.TycoonTechDebt) TycoonTechDebt.hydrate(p.techDebt);
     applyOfflineEarnings(p);
     // Fast-forward milestone pointer
     while (nextMilestoneIdx < MILESTONES.length && state.allTimeCash >= MILESTONES[nextMilestoneIdx].at) {
@@ -15603,6 +15648,7 @@ setInterval(tickTimer, 1000);
 
 loadGame();
 attachSoc2();
+attachTechDebt();
 loadHallGhost();
 initRival(false);   // TYC-3: name the rival (kept from the save when mid-season)
 // Fresh-start players get $400 (enough to hire engineer #1 with
