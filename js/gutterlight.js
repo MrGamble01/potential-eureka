@@ -105,13 +105,16 @@ const GutterlightGame = (() => {
   }
 
   function onKey(e) {
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restart(); return; }
     if (paused || over || moving) return;
-    if (e.key === 'ArrowLeft') { angle -= 0.08; e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { angle += 0.08; e.preventDefault(); }
-    else if (e.key === 'ArrowUp') { power = Math.min(1, power + 0.06); e.preventDefault(); }
-    else if (e.key === 'ArrowDown') { power = Math.max(0.15, power - 0.06); e.preventDefault(); }
+    const key = e.key.toLowerCase();
+    if (e.key === 'ArrowLeft' || key === 'a') { angle -= 0.08; e.preventDefault(); }
+    else if (e.key === 'ArrowRight' || key === 'd') { angle += 0.08; e.preventDefault(); }
+    else if (e.key === 'ArrowUp' || key === 'w') { power = Math.min(1, power + 0.06); e.preventDefault(); }
+    else if (e.key === 'ArrowDown' || key === 's') { power = Math.max(0.15, power - 0.06); e.preventDefault(); }
     else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); putt(angle, power); }
     draw();
   }
