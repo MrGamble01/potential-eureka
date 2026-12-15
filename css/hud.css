@@ -520,8 +520,8 @@ html.hud .aow-coach {
     gap: 6px;
   }
   html.hud .aow-coach p {
-    font-size: 11px;
-    line-height: 1.2;
+    font-size: 13px;
+    line-height: 1.3;
   }
   html.hud .aow-era-pill {
     flex: 1 1 auto;
@@ -551,6 +551,15 @@ html.hud .aow-coach {
     bottom: auto;
     left: 8px;
     max-width: calc(100% - 16px);
+  }
+}
+
+/* Tall phone: the tip used to sit on the marchers. The order row is
+   pinned to the bottom, and the tip sits just above it. */
+@media (max-width: 720px) and (min-height: 640px) {
+  html.hud .aow-coach {
+    top: auto;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
 }
 

@@ -2239,6 +2239,7 @@
     max-height: none;
     overflow: hidden;
     margin: 0;
+    margin-top: auto;
     padding: 0;
     background: transparent;
     border: 0;
@@ -2262,6 +2263,12 @@
     min-height: 44px;
     padding: 4px 2px;
   }
-  .aow-action-lbl { font-size: 9px; max-width: none; letter-spacing: 0; }
+  .aow-action-lbl { font-size: 11px; max-width: none; letter-spacing: 0; font-weight: 700; }
+  .aow-spawn-name { font-size: 12px; font-weight: 700; line-height: 1.15; }
+  .aow-spawn-cost { font-size: 13px; }
+  .aow-era-name { font-size: 13px; font-weight: 800; }
+  .aow-era-sub { font-size: 11px; }
+  .aow-wave-num { font-size: 13px; }
+  .aow-wave-sub { font-size: 11px; }
   .aow-hint { display: none; }
 }

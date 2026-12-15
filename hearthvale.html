@@ -118,7 +118,7 @@
     }
     .btn {
       position: relative; flex: 0 0 auto;
-      width: 60px; height: 66px; border: 1px solid #6b4e30;
+      width: 60px; height: 66px; overflow: hidden; border: 1px solid #6b4e30;
       border-radius: 10px; background: linear-gradient(180deg, #5a4531, #46351f); color: var(--ink);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 2px; cursor: pointer; transition: transform .12s, border-color .12s, background .12s;
@@ -129,8 +129,8 @@
     .btn.locked { opacity: 0.4; }
     .btn.cantafford .cost { color: #e06a5c; }
     .btn .emoji { font-size: 24px; line-height: 1; }
-    .btn .lbl { font-size: 9px; letter-spacing: .3px; color: var(--ink-dim); text-transform: uppercase; }
-    .btn .cost { font-family: var(--mono); font-size: 8.5px; color: var(--ink-dim); white-space: nowrap; }
+    .btn .lbl { font-size: 11px; letter-spacing: 0; color: #eef3ea; text-transform: none; font-weight: 700; line-height: 1.1; max-width: 100%; min-width: 0; white-space: normal; }
+    .btn .cost { font-family: var(--mono); font-size: 10px; color: #f2c14e; white-space: nowrap; font-weight: 700; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .btn.tool { width: 52px; }
     .bardiv { flex: 0 0 auto; width: 2px; align-self: stretch; margin: 2px 3px; border-radius: 2px; background: linear-gradient(180deg, transparent, rgba(242,193,78,0.5), transparent); }
 
@@ -568,7 +568,10 @@
         display: block; max-width: 100%; overflow: hidden;
         text-overflow: ellipsis; white-space: nowrap; text-align: center;
       }
-      #buildbar .btn .lbl { font-size: 8px; letter-spacing: 0; line-height: 1.05; }
+      #buildbar .btn .lbl {
+        font-size: 10px; letter-spacing: 0; line-height: 1.05; font-weight: 700;
+        text-transform: none; white-space: normal;
+      }
       #buildbar .bardiv { margin: 2px 1px; }
       #buildtabs { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
       #toasts { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
@@ -686,6 +689,23 @@
   html.hud-b[data-game="hearthvale"] { --hud-career-bottom: 168px; }
   @media (max-width: 640px) {
     html.hud-b[data-game="hearthvale"] { --hud-career-bottom: 200px; }
+  }
+  /* Keep the banner off the road and off the build row. */
+  html.hud-b[data-game="hearthvale"] .career-toast {
+    top: 168px !important;
+    bottom: auto !important;
+    left: 16px !important;
+    right: auto !important;
+    transform: none !important;
+    width: min(260px, 32vw) !important;
+  }
+  @media (max-width: 640px) {
+    html.hud-b[data-game="hearthvale"] .career-toast {
+      top: auto !important;
+      left: 8px !important;
+      width: min(210px, calc(100vw - 16px)) !important;
+      bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important;
+    }
   }
   /* A short landscape phone parked the town goal on the build tabs and
      shrank those tabs to clear it. Lift the goal so the tabs can be tapped. */
