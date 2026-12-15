@@ -1,4 +1,4 @@
-const { createPlayTracker, gameId, deviceClass, playPayload } = require('../js/play-track.js');
+const { createPlayTracker, gameId, deviceClass, playPayload, postPlays } = require('../js/play-track.js');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
@@ -88,6 +88,41 @@ test('the buffer holds records until a send function accepts them', () => {
   assert.equal(sent[0].game, 'tycoon');
   assert.equal(sent[0].site, 'eureka');
   assert.equal(h.tracker.snapshot().length, 0);
+});
+
+test('a short visit is not posted, and a blocked send stays quiet', async () => {
+  const h = harness(1280);
+  let calls = 0;
+  h.tracker.setSend((rows) => { calls += 1; return true; });
+  h.tracker.start('snake');
+  h.at(200);
+  h.tracker.flush();
+  assert.equal(calls, 0);
+  assert.equal(h.tracker.snapshot().length, 1);
+  h.tracker.stop();
+  assert.equal(calls, 0);
+  assert.equal(h.tracker.snapshot().length, 0);
+
+  const row = {
+    game: 'tetris',
+    sessionId: 'e825b245-7f0a-4d9d-b1ad-c76e75b93ec3',
+    deviceId: 'bb319f67-56a9-4cd0-b030-b2a6dc1b18bb',
+    deviceClass: 'laptop',
+    activeMs: 499,
+    startedAt: new Date().toISOString(),
+  };
+  let fetches = 0;
+  globalThis.fetch = () => { fetches += 1; return Promise.reject(new Error('blocked')); };
+  assert.equal(await postPlays([row]), false);
+  assert.equal(fetches, 0);
+  row.activeMs = 800;
+  assert.equal(await postPlays([row]), false);
+  assert.equal(fetches, 1);
+  globalThis.fetch = () => { throw new Error('csp'); };
+  assert.equal(await postPlays([row]), false);
+  globalThis.fetch = () => Promise.resolve({ ok: false });
+  assert.equal(await postPlays([row]), false);
+  delete globalThis.fetch;
 });
 
 test('the hub and Grow Op are not play sessions', () => {

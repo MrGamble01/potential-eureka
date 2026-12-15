@@ -7,7 +7,13 @@
    receives the buffered records and should return true (or a promise of
    true) once they are accepted. A false or a throw leaves them in the
    buffer for the next flush. The same event id is sent again so a retry
-   updates that visit instead of adding another one. */
+   updates that visit instead of adding another one.
+
+   The store rejects a visit under 500ms with HTTP 400. The browser logs
+   that as a console error even when the promise is caught, so a short
+   visit is not posted. A finished visit that never reaches 500ms is
+   dropped. A network failure or a blocked request resolves false and
+   stays in the buffer. */
 (function (root) {
   var BUFFER_KEY = 'eureka-play-buffer-v1';
   var DEVICE_KEY = 'eureka-play-device-v1';
@@ -42,6 +48,7 @@
   }
 
   var PLAY_URL = 'https://lawson-omega.vercel.app/api/play';
+  var MIN_DURATION_MS = 500;
 
   function playPayload(record) {
     var started = record && record.startedAt;
@@ -59,16 +66,39 @@
     };
   }
 
+  function canSend(record) {
+    var payload = playPayload(record || {});
+    if (!payload.gameId || !payload.eventId || !payload.deviceId) return false;
+    if (!(payload.startedAt > 0)) return false;
+    if (!(payload.durationMs >= MIN_DURATION_MS)) return false;
+    return true;
+  }
+
   function postPlays(rows) {
-    if (!root.fetch) return false;
-    return Promise.all(rows.map(function (record) {
-      return root.fetch(PLAY_URL, {
-        method: 'POST',
-        keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(playPayload(record))
-      }).then(function (res) { return !!(res && res.ok); }, function () { return false; });
-    })).then(function (oks) { return oks.length > 0 && oks.every(Boolean); });
+    if (!root.fetch || !rows || !rows.length) return false;
+    var ready = [];
+    for (var i = 0; i < rows.length; i++) {
+      if (canSend(rows[i])) ready.push(rows[i]);
+    }
+    if (!ready.length) return false;
+    var pending;
+    try {
+      pending = Promise.all(ready.map(function (record) {
+        return Promise.resolve().then(function () {
+          return root.fetch(PLAY_URL, {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(playPayload(record))
+          });
+        }).then(function (res) { return !!(res && res.ok); }, function () { return false; });
+      }));
+    } catch (e) {
+      return false;
+    }
+    return pending.then(function (oks) {
+      return oks.length === ready.length && oks.every(Boolean);
+    }, function () { return false; });
   }
 
   function gameId(path, hash) {
@@ -193,16 +223,34 @@
 
     function flush() {
       if (!send) return;
-      var rows = readBuffer();
-      if (!rows.length) return;
+      var activeId = active && active.sessionId;
+      var rows = readBuffer().filter(function (row) {
+        if (!row) return false;
+        if (row.activeMs >= MIN_DURATION_MS) return true;
+        return row.sessionId === activeId;
+      });
+      writeBuffer(rows);
+      var outbound = [];
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].activeMs >= MIN_DURATION_MS) outbound.push(rows[i]);
+      }
+      if (!outbound.length) return;
       var result;
-      try { result = send(rows.slice()); }
+      try { result = send(outbound.slice()); }
       catch (e) { return; }
+      function accept(ok) {
+        if (!ok) return;
+        var sent = {};
+        for (var n = 0; n < outbound.length; n++) sent[outbound[n].sessionId] = outbound[n].activeMs;
+        writeBuffer(readBuffer().filter(function (row) {
+          return !(row && sent[row.sessionId] != null && row.activeMs === sent[row.sessionId]);
+        }));
+      }
       if (result && typeof result.then === 'function') {
-        result.then(function (ok) { if (ok) writeBuffer([]); }).catch(function () {});
+        result.then(accept, function () {});
         return;
       }
-      if (result) writeBuffer([]);
+      accept(!!result);
     }
 
     function setSend(fn) {
@@ -243,7 +291,7 @@
     return tracker;
   }
 
-  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass, playPayload: playPayload };
+  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass, playPayload: playPayload, postPlays: postPlays };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root && root.document && root.document.head) root.EurekaPlay = boot();
   else if (root) root.EurekaPlay = api;
