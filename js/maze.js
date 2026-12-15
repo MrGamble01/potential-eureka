@@ -6,10 +6,10 @@
    ============================================ */
 
 const MazeGame = (() => {
-  const CELL = 16;
+  let CELL = 16;
   const COLS = 31;   // must be odd
   const ROWS = 21;   // must be odd
-  const W = COLS * CELL, H = ROWS * CELL;
+  let W = COLS * CELL, H = ROWS * CELL;
 
   let canvas, ctx;
   let cols = COLS, rows = ROWS;
@@ -46,6 +46,10 @@ const MazeGame = (() => {
   function init() {
     canvas = document.getElementById('maze-canvas');
     if (!canvas) return;
+    const laptop = window.innerWidth >= 1100 && window.innerHeight >= 700;
+    CELL = laptop ? 26 : 16;
+    W = COLS * CELL;
+    H = ROWS * CELL;
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
@@ -274,8 +278,10 @@ const MazeGame = (() => {
     const k = e.key.toLowerCase();
     const map = { arrowup: [-1, 0], w: [-1, 0], arrowdown: [1, 0], s: [1, 0],
                   arrowleft: [0, -1], a: [0, -1], arrowright: [0, 1], d: [0, 1] };
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (map[k]) { move(map[k][0], map[k][1]); e.preventDefault(); }
-    else if (k === 'n') { newGame(); e.preventDefault(); }
+    else if (k === 'n' || k === 'r') { newGame(); e.preventDefault(); }
   }
 
   function move(dr, dc) {

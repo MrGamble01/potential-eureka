@@ -864,6 +864,26 @@
 
   <!-- ===================== MAZE ===================== -->
   <section id="view-maze" class="view">
+    <style>
+      #view-maze .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-maze.view.active) .hub-footer { display: none !important; }
+        #view-maze.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-maze .game-container { max-width: 960px; }
+        #view-maze .game-header { margin-bottom: 4px; }
+        #view-maze .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-maze .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-maze .game-subtitle { display: none; }
+        #view-maze .game-controls { margin: 6px 0; }
+        #maze-canvas {
+          width: auto !important;
+          height: auto !important;
+          max-width: min(820px, 90vw) !important;
+          max-height: calc(100dvh - 280px) !important;
+        }
+        #view-maze .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -892,6 +912,7 @@
       <div class="canvas-wrapper">
       <canvas id="maze-canvas" class="game-canvas" role="img" aria-label="Maze runner — use arrow keys, WASD, or swipe to reach the exit"></canvas>
       </div>
+      <p class="lap-keys">Arrows or WASD walk. R or N starts a new maze.</p>
       <div class="maze-legend">
         <span class="path" style="color:#3FB950">● You</span>
         <span class="solution" style="color:#F778BA">● Exit</span>
