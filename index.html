@@ -673,8 +673,8 @@
         #view-stacker .game-info { margin: 2px 0 8px; }
         #view-stacker .game-controls { margin: 6px 0 0; }
         #stacker-canvas {
-          width: auto !important;
-          height: calc(100dvh - 230px) !important;
+          width: min(520px, 42vw, calc((100dvh - 230px) * 420 / 560)) !important;
+          height: auto !important;
           max-width: min(520px, 42vw) !important;
           max-height: calc(100dvh - 230px) !important;
           aspect-ratio: 420 / 560;
