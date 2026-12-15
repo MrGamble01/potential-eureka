@@ -13,4 +13,5 @@ test('the laptop card shows cash, payroll, and morale without hiding the phone s
   assert.match(phone, /#metrics-hud \{/);
   assert.match(play, /#goal-hud \{[\s\S]{0,500}pointer-events: none/);
   assert.match(play, /#goal-hud \{[\s\S]{0,700}z-index: 8/);
+  assert.match(play, /#goal-hud:not\(\.goal-compact\) \{\s*top: auto;\s*bottom: 58px;/);
 });

@@ -1064,11 +1064,18 @@
     @keyframes goalPulse {
       50% { transform: translateX(-50%) scale(1.03); border-color: rgba(252,211,77,0.9); }
     }
-    /* The career toast and the sparks pill own the top-center for a
-       few seconds. Drop the open bar below them so the season goal
-       stays readable while that feedback is on screen. */
+    /* The career toast, the sparks pill, and the "Milestone" punch
+       own the top of the office. The open season bar sits on the
+       floor, above the key hint, so the target stays readable. */
     @media (min-width: 1100px) and (min-height: 700px) {
-      #goal-hud:not(.goal-compact) { top: 156px; }
+      #goal-hud:not(.goal-compact) {
+        top: auto;
+        bottom: 58px;
+        width: min(460px, calc(100vw - 580px));
+        max-width: 460px;
+        z-index: 22;
+        background: rgba(8,10,18,0.96);
+      }
     }
     #goal-hud .goal-header { pointer-events: auto; cursor: pointer; }
     #annex-chip { display: none; font-size: 9px; color: #86efac; margin-top: 2px; letter-spacing: 0.3px; }
@@ -1116,6 +1123,8 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #goal-hall-label.lead { animation: none; }
+      #goal-hud.goal-pulse, #goal-hud.complete { animation: none; }
+      .goal-fill { transition: none; }
     }
     #goal-hud.complete {
       border-color: rgba(252,211,77,0.7);
