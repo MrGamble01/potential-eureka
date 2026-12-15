@@ -2096,6 +2096,35 @@
       }
       html.hud #tray-ach { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow: auto; }
       html.hud .tray-row { font-size: 13px; font-weight: 650; color: #d6deea; line-height: 1.35; }
+      /* One warm ink, one gold accent, green for money, red for danger.
+         Cash and the earn rate sit above every other label. */
+      html.hud #left-panel .panel,
+      html.hud #upgrades,
+      html.hud #office-tray,
+      html.hud #goal-hud:not(.goal-compact),
+      html.hud #metrics-hud {
+        background: #1a1612;
+        border-color: rgba(227, 179, 65, 0.32);
+      }
+      html.hud #cash-hud {
+        font-size: 34px;
+        background: #14301c;
+        border-color: rgba(63, 185, 80, 0.55);
+      }
+      html.hud #metrics-hud #m-rate { font-size: 22px; color: #7ee787; }
+      html.hud .panel-title,
+      html.hud .feed-title,
+      html.hud .na-label {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #e3b341;
+      }
+      html.hud .upg-btn .cost,
+      html.hud .hire-btn .cost { color: #7ee787; }
+      html.hud .fire-btn,
+      html.hud .hire-btn.role-danger { color: #ff7b72; border-color: rgba(255, 123, 114, 0.55); }
     }
     /* A fresh office leads with the hire. SOC 2 stays a one-line lock
        until three people are on the team. Tech debt stays out until
@@ -11045,6 +11074,15 @@ function parkOfficeNotices() {
   if (body && feed && feed.parentElement !== body) body.appendChild(feed);
 }
 
+function quietTitles() {
+  document.querySelectorAll('.panel-title, .feed-title, .na-label').forEach((el) => {
+    if (el.dataset.quiet === '1') return;
+    const next = el.textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    if (next && next !== el.textContent) el.textContent = next;
+    el.dataset.quiet = '1';
+  });
+}
+
 function syncFirstMinute() {
   const panel = document.getElementById('left-panel');
   const team = document.getElementById('office-panel');
@@ -11063,6 +11101,7 @@ function syncFirstMinute() {
   }
   panel.classList.toggle('soc-locked', !socOpen);
   panel.classList.toggle('debt-locked', !(totalFeaturesShipped > 0));
+  quietTitles();
 }
 
 // Toggle .can-afford on every purchasable button after a render pass.
