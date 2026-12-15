@@ -1605,6 +1605,22 @@ async function runTarget(browser, target) {
   });
   await context.addInitScript(PAINT_JS);
   const page = await context.newPage();
+  // Score posts stay inside this process. A smoke run pointed at production
+  // still answers the POST locally and never writes the shared board.
+  await page.route('**/api/tycoon-leaderboard', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    let host = '';
+    try { host = new URL(route.request().url()).host; } catch (e) { host = ''; }
+    const local = new URL(BASE).host;
+    if (host && host !== local) {
+      throw new Error('smoke tried to post a leaderboard score off the local server: ' + host);
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, dry: true }),
+    });
+  });
   const bucket = [];
   attach(page, bucket);
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
