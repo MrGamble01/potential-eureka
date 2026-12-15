@@ -1209,7 +1209,10 @@ function refreshDareHud(){
   const chip=$('dareChip'), txt=$('dareTxt'), q=$('qDare');
   const line=v.paid?'Kept':(v.cur>=v.goal?'Claim +'+v.reward+' 🪙':v.label+' '+Math.min(v.cur,v.goal)+'/'+v.goal);
   if(chip){chip.hidden=false;chip.classList.toggle('ready', !!v.ready);if(txt)txt.textContent=line;}
-  if(q)q.textContent='📮 '+v.text+' · '+(v.paid?'claimed':Math.min(v.cur,v.goal)+'/'+v.goal+(v.cur>=v.goal?' · claim':''));
+  // The first garden goal is also a till count. A second "Till N" on
+  // that card reads as a second job. The dare still counts, and it
+  // comes back once the hoe quest is done.
+  if(q)q.textContent=(state.questIdx|0)===0?'':'📮 '+v.text+' · '+(v.paid?'claimed':Math.min(v.cur,v.goal)+'/'+v.goal+(v.cur>=v.goal?' · claim':''));
 }
 function buildDarePanel(){
   const p=$('darePanel');if(!p)return;
