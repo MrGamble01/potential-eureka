@@ -837,6 +837,29 @@
   </section>
 
   <section id="view-memorymatrix" class="view">
+    <style>
+      #view-memorymatrix .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-memorymatrix.view.active) .hub-footer { display: none !important; }
+        #view-memorymatrix.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-memorymatrix .game-container { max-width: 820px; }
+        #view-memorymatrix .game-header { margin-bottom: 4px; }
+        #view-memorymatrix .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-memorymatrix .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-memorymatrix .game-subtitle { display: none; }
+        #view-memorymatrix .game-info { margin: 2px 0 6px; }
+        #view-memorymatrix #mm-lark { margin: 0 0 6px; }
+        #mm-canvas {
+          width: min(720px, 62vw, calc(100dvh - 250px)) !important;
+          height: auto !important;
+          max-width: min(720px, 62vw, calc(100dvh - 250px)) !important;
+          max-height: calc(100dvh - 250px) !important;
+          aspect-ratio: 1 / 1;
+          cursor: pointer;
+        }
+        #view-memorymatrix .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -859,6 +882,7 @@
         <canvas id="mm-canvas" class="game-canvas" role="img" aria-label="Memory Matrix pad grid"></canvas>
         <div id="mm-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
+      <p class="lap-keys">Keys 1 through 9 press the pads in reading order. Hover and click a pad. R starts a new pattern.</p>
     </div>
   </section>
 

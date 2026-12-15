@@ -26,6 +26,7 @@ const MemoryMatrixGame = (() => {
   let lives;               // P6: 3 hearts — a miss replays the round instead of ending it
   let phase;               // 'idle' | 'showing' | 'input' | 'over'
   let litPad = -1;         // pad currently flashed (-1 none)
+  let hover = -1;          // pad under the mouse, for the laptop ring
   let runToken = 0;        // invalidates stale playback timers (the ARC-5 lesson)
   let timeouts = [];
   let larkLevel = 'fair';
@@ -70,15 +71,30 @@ const MemoryMatrixGame = (() => {
 
     canvas.addEventListener('click', e => {
       if (phase === 'idle' || phase === 'over') { start(); return; }
-      const r = canvas.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) return;
-      // The board is 510px logical and shrinks to the phone. CSS pixels are
-      // not pad pixels — a tap in the middle used to miss every pad.
-      const x = (e.clientX - r.left) * (WIDTH / r.width);
-      const y = (e.clientY - r.top) * (HEIGHT / r.height);
-      const pad = padAt(x, y);
+      const pad = padFromEvent(e);
       if (pad >= 0) pressPad(pad);
     });
+    canvas.addEventListener('mousemove', e => {
+      const pad = padFromEvent(e);
+      if (pad === hover) return;
+      hover = pad;
+      draw();
+    });
+    canvas.addEventListener('mouseleave', () => {
+      if (hover < 0) return;
+      hover = -1;
+      draw();
+    });
+  }
+
+  function padFromEvent(e) {
+    const r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return -1;
+    // The board is 510px logical and shrinks or grows with CSS. CSS pixels
+    // are not pad pixels — a tap in the middle used to miss every pad.
+    const x = (e.clientX - r.left) * (WIDTH / r.width);
+    const y = (e.clientY - r.top) * (HEIGHT / r.height);
+    return padAt(x, y);
   }
 
   function padAt(x, y) {
@@ -230,6 +246,9 @@ const MemoryMatrixGame = (() => {
   }
 
   function handleKey(e) {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); start(); return; }
     if ((phase === 'idle' || phase === 'over') &&
         [' ', 'Enter', '1', '2', '3', '4', '5', '6', '7', '8', '9'].includes(e.key)) {
       e.preventDefault(); start(); return;
@@ -291,6 +310,12 @@ const MemoryMatrixGame = (() => {
       ctx.arcTo(c.x, c.y, c.x + CELL, c.y, r);
       ctx.fill();
       ctx.shadowBlur = 0;
+      if (i === hover && !lit && !wrong) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#f0f6fc';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(c.x + 4, c.y + 4, CELL - 8, CELL - 8);
+      }
       // Key hint in the corner of each pad
       ctx.globalAlpha = lit ? 0.9 : 0.35;
       ctx.fillStyle = '#0d1117';
