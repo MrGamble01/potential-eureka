@@ -65,6 +65,7 @@ const Game2048 = (() => {
       bound = true;
       document.addEventListener('keydown', Utils.whenViewActive('view-2048', onKey));
       canvas.addEventListener('mousedown', onMouseDown);
+      window.addEventListener('mouseup', onMouseUp);
       canvas.addEventListener('touchstart', onTouchStart, { passive: true });
       canvas.addEventListener('touchend', onTouchEnd, { passive: true });
       // G2048-1: the game-over card says "tap to play again", but the restart
@@ -79,8 +80,21 @@ const Game2048 = (() => {
     draw();
   }
 
-  let bound = false, touchSX = 0, touchSY = 0;
-  function onMouseDown() { if (!running || over) newGame(true); }
+  let bound = false, touchSX = 0, touchSY = 0, drag = null;
+  function onMouseDown(e) {
+    if (!running || over) { newGame(true); return; }
+    drag = { x: e.clientX, y: e.clientY };
+  }
+  function onMouseUp(e) {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag = null;
+    const view = document.getElementById('view-2048');
+    if (!view || !view.classList.contains('active') || !running || over) return;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'R' : 'L');
+    else move(dy > 0 ? 'D' : 'U');
+  }
   function onTouchStart(e) { touchSX = e.touches[0].clientX; touchSY = e.touches[0].clientY; }
   function onTouchEnd(e) {
     const dx = e.changedTouches[0].clientX - touchSX, dy = e.changedTouches[0].clientY - touchSY;
@@ -90,6 +104,9 @@ const Game2048 = (() => {
   }
 
   function onKey(e) {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'r' || e.key === 'R') { newGame(true); e.preventDefault(); return; }
     // Space / Enter (re)starts when idle or after game over — matches the overlay hint.
     if ((e.key === ' ' || e.key === 'Enter') && (over || !running)) { newGame(true); e.preventDefault(); return; }
     const map = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D',
