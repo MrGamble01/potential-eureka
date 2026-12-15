@@ -63,9 +63,20 @@ const LifeGame = (() => {
     canvas.addEventListener('touchmove', e => { if (drawing) toggleCell(e.touches[0]); e.preventDefault(); }, { passive: false });
     canvas.addEventListener('touchend', () => drawing = false);
     canvas.addEventListener('touchcancel', () => drawing = false);
+    document.addEventListener('keydown', Utils.whenViewActive('view-life', onKey));
 
     draw();
     updateInfo();
+  }
+
+  function onKey(e) {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === ' ' || e.key === 'k' || e.key === 'K') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'Escape') { if (running) { e.preventDefault(); pause(); } }
+    else if (e.key === '.' || e.key === 'n' || e.key === 'N') { e.preventDefault(); step(); }
+    else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); randomize(); }
+    else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); clear(); }
   }
 
   function makeGrid() {
