@@ -790,6 +790,28 @@
   </section>
 
   <section id="view-wordcascade" class="view">
+    <style>
+      #view-wordcascade .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-wordcascade.view.active) .hub-footer { display: none !important; }
+        #view-wordcascade.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-wordcascade .game-container { max-width: 760px; }
+        #view-wordcascade .game-header { margin-bottom: 4px; }
+        #view-wordcascade .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-wordcascade .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-wordcascade .game-subtitle { display: none; }
+        #view-wordcascade .game-info { margin: 2px 0 8px; }
+        #view-wordcascade .game-controls { margin: 6px 0 0; }
+        #wc-canvas {
+          width: auto !important;
+          height: calc(100dvh - 290px) !important;
+          max-width: min(640px, 48vw) !important;
+          max-height: calc(100dvh - 290px) !important;
+          aspect-ratio: 388 / 480;
+        }
+        #view-wordcascade .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -806,6 +828,7 @@
         <div id="wc-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
       <div id="wc-lastwords" class="wc-lastwords" aria-live="polite"></div>
+      <p class="lap-keys">A and D or the arrows move. S or Down soft-drops. Space hard-drops. Click a side to step, or the letter to drop. Esc pauses. R restarts.</p>
       <div class="game-controls" style="margin-top:12px">
         <button type="button" id="wc-pause" onclick="WordCascadeGame.togglePause()">Pause</button>
         <button type="button" onclick="WordCascadeGame.restart()">Restart</button>
