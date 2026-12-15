@@ -1176,6 +1176,29 @@
 
   <!-- ===================== VECTOR STORM ===================== -->
   <section id="view-asteroids" class="view">
+    <style>
+      #view-asteroids .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-asteroids.view.active) .hub-footer { display: none !important; }
+        #view-asteroids.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-asteroids .game-container { max-width: 1200px; }
+        #view-asteroids .game-header { margin-bottom: 4px; }
+        #view-asteroids .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-asteroids .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-asteroids .game-subtitle { display: none; }
+        #view-asteroids .game-info { margin: 2px 0 8px; }
+        #view-asteroids .game-controls { margin: 6px 0 0; }
+        #asteroids-canvas {
+          width: min(1080px, 90vw, calc((100dvh - 270px) * 720 / 520)) !important;
+          height: auto !important;
+          max-width: min(1080px, 90vw) !important;
+          max-height: calc(100dvh - 270px) !important;
+          aspect-ratio: 720 / 520;
+          cursor: crosshair;
+        }
+        #view-asteroids .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -1193,6 +1216,7 @@
         <canvas id="asteroids-canvas" class="game-canvas" role="img" aria-label="Vector Storm play field"></canvas>
         <div id="asteroids-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
+      <p class="lap-keys">A and D or the arrows rotate. W or up thrusts. Click or Space fires. H jumps. Esc pauses. R starts over.</p>
       <!-- On-screen controls — touch devices only -->
       <div class="ast-touch" id="ast-touch">
         <button id="ast-left" aria-label="Rotate left">&#8634;</button>
