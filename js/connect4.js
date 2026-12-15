@@ -141,15 +141,19 @@ const ConnectFourGame = (() => {
   // highlight the mouse hover uses, Enter/Space drops there (or restarts
   // once the game has ended — same convention as every other arcade game).
   function handleKey(e) {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); newGame(); return; }
     if (state !== 'playing') {
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); newGame(); }
       return;
     }
     if (/^[1-7]$/.test(e.key)) { e.preventDefault(); drop(+e.key - 1); return; }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'a' || e.key === 'A' || e.key === 'd' || e.key === 'D') {
       e.preventDefault();
       const base = hoverCol >= 0 ? hoverCol : 3;
-      hoverCol = Math.max(0, Math.min(COLS - 1, base + (e.key === 'ArrowLeft' ? -1 : 1)));
+      const left = e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A';
+      hoverCol = Math.max(0, Math.min(COLS - 1, base + (left ? -1 : 1)));
       return;
     }
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); drop(hoverCol); }
