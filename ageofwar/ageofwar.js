@@ -6872,17 +6872,23 @@ const AgeOfWarGame = (() => {
   }
 
   function drawBaseHpBar(baseX, hp, max, color) {
-    const x = baseX, y = GROUND_Y - 144;
-    const w = BASE_W, h = 8;
+    const x = baseX, y = GROUND_Y - 150;
+    const w = BASE_W, h = 16;
     ctx.fillStyle = 'rgba(0,0,0,0.65)';
     ctx.fillRect(x, y, w, h);
     const pct = Math.max(0, hp / max);
     ctx.fillStyle = color;
-    ctx.fillRect(x + 1, y + 1, (w - 2) * pct, h - 2);
-    ctx.font = '10px JetBrains Mono, monospace';
-    ctx.fillStyle = '#fff';
+    ctx.fillRect(x + 2, y + 2, (w - 4) * pct, h - 4);
+    const label = Math.max(0, Math.floor(hp)) + ' / ' + max;
+    ctx.font = '700 28px JetBrains Mono, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(Math.max(0, Math.floor(hp)) + ' / ' + max, x + w / 2, y - 3);
+    ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    ctx.strokeText(label, x + w / 2, y - 6);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(label, x + w / 2, y - 6);
+    ctx.textBaseline = 'alphabetic';
   }
 
   // ---- Per-unit drawing helpers ----

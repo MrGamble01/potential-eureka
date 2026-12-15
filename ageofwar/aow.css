@@ -1925,8 +1925,17 @@
    canvas, and the top bar was wrapping into a second row (~150px) that
    ate the field. One HUD row, no duplicate strip, tighter recruits. */
 @media (min-width: 721px) and (max-height: 940px) {
-  .aow-battle-strip,
-  .aow-hint { display: none; }
+  /* The HTML health strip duplicates the canvas bars, so it stays
+     off. The key line does not: at 1280×800 it was the only place
+     that named 1–9, Q, and Space, and this query was hiding it. */
+  .aow-battle-strip { display: none; }
+  .aow-hint {
+    display: block;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #c5d0de;
+    margin-top: 2px;
+  }
   .aow-topbar {
     display: flex;
     flex-wrap: nowrap;
