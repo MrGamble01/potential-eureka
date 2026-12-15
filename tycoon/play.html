@@ -1962,6 +1962,34 @@
   <link rel="stylesheet" href="/css/tokens.css?v=20261025keep">
   <style>
     html.hud body { font-family: var(--ek-font, "Outfit", "Inter", system-ui, sans-serif); }
+    /* Laptop dashboard. These follow hud.css so the shared chip
+       styles do not split the cash number from the stat card. */
+    @media (min-width: 1100px) {
+      html.hud #cash-hud {
+        top: 14px; right: 16px;
+        min-width: 248px; box-sizing: border-box;
+        justify-content: flex-end;
+        font-size: 28px; letter-spacing: -0.03em;
+        padding: 10px 16px; border-radius: 16px 16px 0 0;
+        border-bottom: none; z-index: 21;
+      }
+      html.hud #metrics-hud {
+        top: 62px; right: 16px; z-index: 21;
+        width: 248px; min-width: 248px; box-sizing: border-box;
+        display: grid; grid-template-columns: 1fr 1fr;
+        gap: 8px 12px; padding: 10px 14px 12px;
+        border-radius: 0 0 16px 16px;
+        background: rgba(8,10,18,0.94);
+      }
+      html.hud #metrics-hud .m-row {
+        flex-direction: column; align-items: flex-start;
+        gap: 1px; padding: 0; border-top: none;
+      }
+      html.hud #metrics-hud .m-lbl { font-size: 10px; letter-spacing: 0.08em; color: #9aa3ad; }
+      html.hud #metrics-hud .m-val { font-size: 16px; letter-spacing: -0.02em; }
+      html.hud #m-morale-hud.up { color: #3fb950; }
+      html.hud #m-morale-hud.down { color: #ff8a82; }
+    }
     /* The shared HUD drops the Games pill under 44px on a short screen
        so Age of War can keep its field. This page has room for the tap. */
     html.hud .ea-back {
@@ -2004,6 +2032,8 @@
   <div class="m-row" tabindex="0" title="Headcount: engineers + BDRs + AEs + VPs + EAs. The ⚡ suffix counts engineers currently amped from the 💊 Adderall Cabinet."><span class="m-lbl">Team</span><span class="m-val" id="m-teamrev">0 ppl</span></div>
   <div class="m-row" data-priority="low" tabindex="0" title="Current product version. Upgrades automatically as you ship features: v1.0 (0) → v2.0 (25) → v3.0 (100) → v4.0 (500+). Each step multiplies deal value."><span class="m-lbl">Version</span><span class="m-val" id="m-version">v1.0</span></div>
   <div class="m-row" id="m-pership-row"><span class="m-lbl">Per ship</span><span class="m-val" id="m-pership">$5</span></div>
+  <div class="m-row" id="m-payroll-row" title="Salaries leaving the account every minute."><span class="m-lbl">Payroll</span><span class="m-val" id="m-payroll">$0/min</span></div>
+  <div class="m-row" id="m-morale-hud-row" title="Team morale, 0 to 100. The arrow is the recent trend."><span class="m-lbl">Morale</span><span class="m-val" id="m-morale-hud">70 →</span></div>
   <div class="m-row" data-priority="low" tabindex="0" id="m-morale-row" style="display:none" title="Average team morale. High morale speeds up engineers; low morale slows them. Bumped by Advisor visits, promotions, and events."><span class="m-lbl">Morale</span><span class="m-val" id="m-morale">😊 70</span></div>
 </div>
 <div id="goal-hud" class="goal-compact" aria-label="Season goal progress">
@@ -7120,6 +7150,8 @@ function renderTeamRoster() {
   let perMin = 0;
   for (const w of ideaWorkers) perMin += staffPay(w);
   payEl.textContent = '$' + fmtCash(perMin) + '/min';
+  const payHud = document.getElementById('m-payroll');
+  if (payHud) payHud.textContent = payEl.textContent;
   if (!ideaWorkers.length) {
     el.innerHTML = '<div class="team-empty">No engineers on payroll.</div>';
     return;
@@ -7150,12 +7182,20 @@ function paintMoraleMeter() {
   if (!moraleEnabled) {
     readout.textContent = 'Off';
     fill.style.width = '0%';
+    const offHud = document.getElementById('m-morale-hud');
+    if (offHud) { offHud.textContent = 'Off'; offHud.classList.remove('up', 'down'); }
     return;
   }
   const m = Math.round(teamMorale());
   const arrow = moralePulse > 0.4 ? '↑' : (moralePulse < -0.4 ? '↓' : '→');
   const word = arrow === '↑' ? 'up' : (arrow === '↓' ? 'down' : 'steady');
   readout.textContent = m + ' ' + arrow + ' ' + word;
+  const moraleHud = document.getElementById('m-morale-hud');
+  if (moraleHud) {
+    moraleHud.textContent = m + ' ' + arrow;
+    moraleHud.classList.toggle('up', arrow === '↑');
+    moraleHud.classList.toggle('down', arrow === '↓');
+  }
   fill.style.width = Math.max(0, Math.min(100, m)) + '%';
   if (track) track.setAttribute('aria-valuenow', String(m));
 }
