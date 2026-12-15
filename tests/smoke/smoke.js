@@ -200,7 +200,9 @@ const TARGETS = [
       await page.waitForSelector('#view-arcade.active .arcade-card', { timeout: 15000 });
       const cards = await page.locator('#view-arcade .arcade-card').count();
       const flagship = await page.locator('a.arcade-flagship').count();
-      if (cards !== 8) throw new Error(`hub rendered ${cards} cards`);
+      if (cards !== 9) throw new Error(`hub rendered ${cards} cards`);
+      const churn = await page.locator('#view-arcade a.arcade-card[href="games/pm-date/"]').count();
+      if (churn !== 1) throw new Error('hub did not list Churn & Yearn');
       if (flagship !== 0) throw new Error('hub still rendered the old hero billboard');
       const kicker = (await page.locator('#view-arcade .arcade-hero-kicker').innerText()).trim();
       if (!/INDEPENDENT GAME STUDIO/i.test(kicker)) throw new Error(`hub kicker was ${JSON.stringify(kicker)}`);
@@ -260,7 +262,7 @@ const TARGETS = [
     check: async (page) => {
       await page.waitForSelector('#view-halloffame.active #hof-board .hof-row', { timeout: 15000 });
       const rows = await page.locator('#hof-board .hof-row').count();
-      if (rows !== 8) throw new Error(`Hall of Fame rendered ${rows} rows, expected 8`);
+      if (rows !== 9) throw new Error(`Hall of Fame rendered ${rows} rows, expected 9`);
       await assertHofToasts(page);
     },
   },
@@ -488,6 +490,21 @@ const TARGETS = [
       const held = Number(((await page.locator('#cash').innerText()) || '').replace(/\D/g, ''));
       if (held !== mid) throw new Error('The Ledger kept paying while paused (' + mid + ' → ' + held + ')');
       if ((await page.locator('#pause').innerText()).trim() !== 'Resume') throw new Error('Pause did not arm resume');
+    },
+  },
+  {
+    name: 'Churn & Yearn',
+    path: '/games/pm-date/index.html',
+    file: 'games/pm-date/index.html',
+    check: async (page) => {
+      await page.waitForSelector('#title-card:not([hidden]) #start');
+      if ((await page.locator('#stage-label').innerText()).trim() !== 'Enemies') {
+        throw new Error('the meter did not open on Enemies');
+      }
+      await page.locator('#start').click();
+      await page.waitForFunction(() => /renewal call|Jordan Hale/i.test(document.getElementById('line-live').textContent || ''));
+      const choice = page.locator('#choices .choice');
+      if (await choice.count()) throw new Error('the first line opened on choices');
     },
   },
   phoneTarget('Phone 390×844', { width: 390, height: 844 }),

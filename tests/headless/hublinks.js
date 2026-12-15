@@ -45,7 +45,7 @@ function fileExists(href) {
       view: document.getElementById('view-' + (el.getAttribute('href') || '').replace(/^#/, '')) ? true : false,
     }));
   });
-ok(cards.length === 8, `catalogue exposes 8 launch links (${cards.length})`);
+ok(cards.length === 9, `catalogue exposes 9 launch links (${cards.length})`);
   ok(cards.every(c => c.tag === 'A' && c.href), 'every catalogue card is an anchor with an href');
   const hashCards = cards.filter(c => c.href.startsWith('#'));
   const pageCards = cards.filter(c => !c.href.startsWith('#'));
@@ -126,9 +126,9 @@ ok(cards.length === 8, `catalogue exposes 8 launch links (${cards.length})`);
   }));
   ok(doors.stay && doors.grow === 'games/grow-op/' && doors.snake && doors.snake.name === 'snake' && doors.nick && doors.nick.name === '2048',
     '404 keeps its own URL and the route map resolves nicknames');
-  const expected = ['/voxel-garden.html', '/games/ashmarch/', '/ageofwar/', '/tycoon/play.html', '/hearthvale.html', '/#gutterlight', '/#crateescape', '/#tetris'];
+  const expected = ['/voxel-garden.html', '/games/ashmarch/', '/ageofwar/', '/tycoon/play.html', '/hearthvale.html', '/#gutterlight', '/#crateescape', '/#tetris', '/games/pm-date/'];
   ok(expected.every(h => doors.links.includes(h)) && expected.filter(h => !h.includes('#')).every(fileExists),
-    '404 lists a working door for each of the eight showcase games');
+    '404 lists a working door for each showcase game');
   await missing.close();
 
   await browser.close();

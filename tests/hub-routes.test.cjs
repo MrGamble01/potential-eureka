@@ -16,17 +16,20 @@ test('hashes, nicknames, and pages land on the same game', () => {
   assert.equal(HubRoutes.viewFor('not-a-game'), null);
 });
 
-test('the showcase list is the eight flagship games', () => {
+test('the showcase list is the flagship games plus Churn & Yearn', () => {
   assert.deepEqual(HubRoutes.SHOWCASE, [
-    'voxel', 'ashmarch', 'ageofwar', 'tycoon', 'hearthvale', 'gutterlight', 'crateescape', 'tetris',
+    'voxel', 'ashmarch', 'ageofwar', 'tycoon', 'hearthvale', 'gutterlight', 'crateescape', 'tetris', 'pmdate',
   ]);
   assert.equal(HubRoutes.isShowcase('#Tetris'), true);
   assert.equal(HubRoutes.isShowcase('snake'), false);
   assert.equal(HubRoutes.isShowcase(''), false);
   const games = HubRoutes.showcaseGames();
-  assert.equal(games.length, 8);
+  assert.equal(games.length, 9);
   assert.equal(games[0].href, 'voxel-garden.html');
   assert.equal(games[7].href, '#tetris');
+  assert.equal(games[8].href, 'games/pm-date/');
+  assert.equal(games[8].name, 'Churn & Yearn');
+  assert.equal(HubRoutes.pageFor('churn'), 'games/pm-date/');
   assert.equal(HubRoutes.titleFor('breakout'), 'Neon Breaker — Eureka Games');
   assert.equal(HubRoutes.titleFor('missing'), 'EUREKA GAMES');
 });

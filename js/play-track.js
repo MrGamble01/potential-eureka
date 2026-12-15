@@ -165,6 +165,7 @@
     if (/ashmarch/.test(p)) return 'ashmarch';
     if (/homeless-village/.test(p)) return 'homeless';
     if (/\/games\/ledger/.test(p)) return 'ledger';
+    if (/\/games\/pm-date/.test(p)) return 'pmdate';
     if (p === '/' || /\/index\.html$/.test(p)) {
       var view = String(hash || '').replace(/^#/, '').split('?')[0].split('&')[0].toLowerCase();
       if (!view || SKIP_VIEWS[view]) return null;

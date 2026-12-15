@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Churn and Yearn cover">
+  <rect width="640" height="400" fill="#16131f"/>
+  <rect x="36" y="48" width="250" height="160" rx="16" fill="#241c33" stroke="#e3b341" stroke-width="4"/>
+  <path d="M58 160 C110 150 130 70 170 92 C210 114 230 60 268 48" fill="none" stroke="#e85d4c" stroke-width="6" stroke-linecap="round"/>
+  <path d="M360 210c20-48 48-48 60-8 14-36 40-28 48 8 18-52 58-20 40 28-8 36-40 48-74 28-28 22-62 8-74-56z" fill="#e07080"/>
+  <text x="40" y="300" fill="#f6f1e7" font-family="Georgia, serif" font-size="48">Churn &amp; Yearn</text>
+  <text x="40" y="344" fill="#e3b341" font-family="Georgia, serif" font-size="22">Enemies, then a roadmap, then Thursday</text>
+</svg>
