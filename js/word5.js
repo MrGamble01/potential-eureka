@@ -144,10 +144,16 @@ const WordFiveGame = (() => {
   function onKey(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
+    // N used to sit after the letter test, so a finished round ate it
+    // as a typed letter and never dealt the next word.
+    if (state !== 'playing' && (k === 'Enter' || k.toLowerCase() === 'n' || k.toLowerCase() === 'r')) {
+      newGame();
+      e.preventDefault();
+      return;
+    }
     if (k === 'Enter') { handle('enter'); e.preventDefault(); }
     else if (k === 'Backspace') { handle('back'); e.preventDefault(); }
     else if (/^[a-zA-Z]$/.test(k)) { handle(k.toLowerCase()); e.preventDefault(); }
-    else if (k.toLowerCase() === 'n' && state !== 'playing') { newGame(); }
   }
 
   function handle(key) {
@@ -330,7 +336,7 @@ const WordFiveGame = (() => {
         streak++; bestStreak = Utils.highScore.save('word5-streak', streak, bestStreak);
         Utils.sfx('bonus');
         if (window.Effects) Effects.shakeCanvas(gridEl, 4, 200);
-        msg(['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'][guessRow] + ' Streak: ' + streak, 'good');
+        msg(['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'][guessRow] + ' Streak: ' + streak + '. Enter for a new word.', 'good');
         updateHud();
         shareBtn(true);
       }, LEN * 130 + 60);
@@ -339,7 +345,7 @@ const WordFiveGame = (() => {
         state = 'lost';
         streak = 0;
         Utils.sfx('die');
-        msg('The word was ' + answer.toUpperCase(), 'bad');
+        msg('The word was ' + answer.toUpperCase() + '. Enter for a new word.', 'bad');
         updateHud();
         shareBtn(true);
       }, LEN * 130 + 60);
