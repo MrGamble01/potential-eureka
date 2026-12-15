@@ -707,6 +707,29 @@
   </section>
 
   <section id="view-crateescape" class="view">
+    <style>
+      #view-crateescape .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-crateescape.view.active) .hub-footer { display: none !important; }
+        #view-crateescape.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-crateescape .game-container { max-width: 980px; }
+        #view-crateescape .game-header { margin-bottom: 4px; }
+        #view-crateescape .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-crateescape .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-crateescape .game-subtitle { display: none; }
+        #view-crateescape .game-info { margin: 2px 0 6px; }
+        #view-crateescape .game-controls { margin: 6px 0 0; }
+        #crate-canvas {
+          width: min(860px, 72vw, calc((100dvh - 280px) * 480 / 420)) !important;
+          height: auto !important;
+          max-width: min(860px, 72vw) !important;
+          max-height: calc(100dvh - 280px) !important;
+          aspect-ratio: 480 / 420;
+          cursor: pointer;
+        }
+        #view-crateescape .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -729,6 +752,7 @@
         <button onclick="CrateEscapeGame.undoBtn()" title="Undo (Z)">&#8630; Undo</button>
         <button onclick="CrateEscapeGame.restart()" title="Restart level (R)">&#10226; Restart</button>
       </div>
+      <p class="lap-keys">Arrows or WASD push. Click a direction from the player to step. Z undoes. R restarts.</p>
     </div>
   </section>
 

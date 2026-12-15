@@ -214,6 +214,8 @@ const CrateEscapeGame = (() => {
   function next() { if (level < MAX_LEVEL) loadLevel(level + 1); }
 
   function onKey(e) {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
     if (solvedNow && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); next(); return; }
     const map = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
@@ -221,6 +223,29 @@ const CrateEscapeGame = (() => {
     if (map[k]) { e.preventDefault(); move(map[k]); }
     else if (k === 'z') { e.preventDefault(); undo(); }
     else if (k === 'r') { e.preventDefault(); loadLevel(level); }
+  }
+
+  function tileGeom() {
+    const T = Math.min(Math.floor(WIDTH / gw), Math.floor(HEIGHT / gh));
+    return { T, ox: (WIDTH - gw * T) / 2, oy: (HEIGHT - gh * T) / 2 };
+  }
+
+  function onClick(e) {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (solvedNow) { next(); return; }
+    if (!player || !gw) return;
+    const r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    const x = (e.clientX - r.left) / r.width * WIDTH;
+    const y = (e.clientY - r.top) / r.height * HEIGHT;
+    const { T, ox, oy } = tileGeom();
+    if (T < 1) return;
+    const cx = Math.floor((x - ox) / T);
+    const cy = Math.floor((y - oy) / T);
+    const dx = cx - player[0], dy = cy - player[1];
+    if (dx === 0 && dy === 0) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+    else move(dy > 0 ? 'down' : 'up');
   }
 
   function updateInfo() {
@@ -307,6 +332,7 @@ const CrateEscapeGame = (() => {
       // Touch: swipe pushes.
       let sx = 0, sy = 0;
       canvas.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      canvas.addEventListener('click', onClick);
       canvas.addEventListener('touchend', e => {
         const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
         if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
