@@ -179,8 +179,23 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .confetti-piece { animation: none; display: none; }
-      .upg-btn.just-bought, #event-label.event-live { animation: none; }
+      .upg-btn.just-bought, #event-label.event-live,
+      .toast, .team-card.card-in, .team-roster.roster-let-go,
+      #cash-hud.cash-bump, #cash-hud.cash-drop, .cash-pop { animation: none; }
     }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    .team-card.card-in { animation: cardIn 0.28s ease; }
+    @keyframes rosterLetGo {
+      40% { box-shadow: inset 3px 0 0 #ff8a82; }
+    }
+    .team-roster.roster-let-go { animation: rosterLetGo 0.45s ease; }
+    @keyframes cashDrop {
+      40% { transform: scale(0.96); }
+    }
+    #cash-hud.cash-drop { animation: cashDrop 0.28s ease; }
     .upg-btn.just-bought { animation: upgPop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
     @keyframes upgPop {
       0% { transform: scale(0.97); }
@@ -7171,6 +7186,11 @@ function renderTeamRoster() {
   if (payHud) payHud.textContent = payEl.textContent;
   if (!ideaWorkers.length) {
     el.innerHTML = '<div class="team-empty">No engineers on payroll.</div>';
+    if (renderTeamRoster.letGo) {
+      el.classList.add('roster-let-go');
+      renderTeamRoster.letGo = false;
+    }
+    paintMoraleMeter();
     return;
   }
   el.innerHTML = ideaWorkers.map((w, i) => {
@@ -7189,6 +7209,15 @@ function renderTeamRoster() {
       '<div class="meta">Ships ~$' + fmtCash(ship) + '/min</div></div>' +
       '<button type="button" class="fire-btn" data-fire="' + i + '" aria-label="Fire ' + escapeStaff(name) + '">Fire</button></article>';
   }).join('');
+  if (renderTeamRoster.enter && ideaWorkers.length) {
+    const born = el.lastElementChild;
+    if (born) born.classList.add('card-in');
+    renderTeamRoster.enter = false;
+  }
+  if (renderTeamRoster.letGo) {
+    el.classList.add('roster-let-go');
+    renderTeamRoster.letGo = false;
+  }
   paintMoraleMeter();
 }
 function paintMoraleMeter() {
@@ -7335,6 +7364,7 @@ function confirmFire() {
     : name + ' is off the team. Payroll −$' + fmtCash(pay) + '/min.';
   showToast(toast, 'event', 'standard');
   addFeedEntry('👋 ' + toast + (bill.paid > 0 ? ' Severance $' + fmtCash(Math.round(bill.paid)) + '.' : ''));
+  renderTeamRoster.letGo = true;
   refreshHud();
   saveGame();
 }
@@ -7454,6 +7484,7 @@ hireBtnEl.addEventListener('click', () => {
     ? `🐶 Adopted beagle #${ideaWorkers.length}!`
     : `💻 Hired engineer #${ideaWorkers.length}!`;
   refreshHud();
+  renderTeamRoster.enter = true;
   renderHirePanel();
   addFeedEntry(hired);
   showToast(hired, 'milestone');
@@ -7488,6 +7519,7 @@ hireExtEngBtnEl.addEventListener('click', () => {
     ? `🦮 Adopted a pedigree beagle (+${Math.round((EXTERNAL_ENG_RATE_BONUS - 1) * 100)}% dig rate)`
     : `👔 Hired external engineer (+${Math.round((EXTERNAL_ENG_RATE_BONUS - 1) * 100)}% rate)`;
   refreshHud();
+  renderTeamRoster.enter = true;
   renderHirePanel();
   addFeedEntry(hiredExt);
   showToast(hiredExt, 'milestone');
@@ -10904,9 +10936,20 @@ function refreshAffordability() {
 // so small drips feel premium and large windfalls visibly accelerate.
 let _cashDisplayed = 0;
 let _cashSnapNext = true;
+let _cashTargetSeen = 0;
 function snapCashHud() { _cashSnapNext = true; }
 function tickCashHud(dt) {
   const target = state.cash;
+  if (target !== _cashTargetSeen) {
+    const jump = target - _cashTargetSeen;
+    _cashTargetSeen = target;
+    const hud = cashValEl && cashValEl.parentElement;
+    if (hud && !_cashSnapNext && Math.abs(jump) >= 1) {
+      hud.classList.remove('cash-bump', 'cash-drop');
+      void hud.offsetWidth;
+      hud.classList.add(jump < 0 ? 'cash-drop' : 'cash-bump');
+    }
+  }
   if (_cashSnapNext) {
     _cashDisplayed = target;
     _cashSnapNext = false;
@@ -10919,7 +10962,7 @@ function tickCashHud(dt) {
       _cashDisplayed += diff * k;
     }
   }
-  cashValEl.textContent = Math.floor(_cashDisplayed).toString();
+  cashValEl.textContent = fmtCash(Math.max(0, _cashDisplayed));
 }
 
 // ── Next Best Action card ──────────────────────────────
