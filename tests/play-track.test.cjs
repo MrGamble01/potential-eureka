@@ -1,4 +1,4 @@
-const { createPlayTracker, gameId, deviceClass, playPayload, postPlays } = require('../js/play-track.js');
+const { createPlayTracker, gameId, deviceClass, playPayload, postPlays, allowSend } = require('../js/play-track.js');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
@@ -122,6 +122,45 @@ test('a short visit is not posted, and a blocked send stays quiet', async () => 
   assert.equal(await postPlays([row]), false);
   globalThis.fetch = () => Promise.resolve({ ok: false });
   assert.equal(await postPlays([row]), false);
+  delete globalThis.fetch;
+});
+
+test('only the production host sends, and an automated browser does not', async () => {
+  const row = {
+    game: 'tetris',
+    sessionId: 'e825b245-7f0a-4d9d-b1ad-c76e75b93ec3',
+    deviceId: 'bb319f67-56a9-4cd0-b030-b2a6dc1b18bb',
+    deviceClass: 'laptop',
+    activeMs: 800,
+    startedAt: new Date().toISOString(),
+  };
+  let fetches = 0;
+  globalThis.fetch = () => { fetches += 1; return Promise.resolve({ ok: true }); };
+  const navDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  function setNav(webdriver) {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      enumerable: true,
+      get() { return { webdriver }; },
+    });
+  }
+  const hosts = ['localhost', '127.0.0.1', 'potential-eureka-git-preview.vercel.app'];
+  for (const hostname of hosts) {
+    globalThis.location = { hostname };
+    setNav(false);
+    assert.equal(allowSend(), false);
+    assert.equal(await postPlays([row]), false);
+  }
+  globalThis.location = { hostname: 'potential-eureka-gilt.vercel.app' };
+  setNav(true);
+  assert.equal(allowSend(), false);
+  assert.equal(await postPlays([row]), false);
+  setNav(false);
+  assert.equal(allowSend(), true);
+  assert.equal(await postPlays([row]), true);
+  assert.equal(fetches, 1);
+  delete globalThis.location;
+  Object.defineProperty(globalThis, 'navigator', navDesc);
   delete globalThis.fetch;
 });
 

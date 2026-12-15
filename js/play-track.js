@@ -13,7 +13,10 @@
    that as a console error even when the promise is caught, so a short
    visit is not posted. A finished visit that never reaches 500ms is
    dropped. A network failure or a blocked request resolves false and
-   stays in the buffer. */
+   stays in the buffer.
+
+   Visits are sent only from the production host. Localhost, preview
+   deploys, and automated browsers (navigator.webdriver) do not post. */
 (function (root) {
   var BUFFER_KEY = 'eureka-play-buffer-v1';
   var DEVICE_KEY = 'eureka-play-device-v1';
@@ -49,6 +52,17 @@
 
   var PLAY_URL = 'https://lawson-omega.vercel.app/api/play';
   var MIN_DURATION_MS = 500;
+  var PROD_HOST = 'potential-eureka-gilt.vercel.app';
+
+  function allowSend() {
+    var loc = root.location;
+    var host = loc && loc.hostname;
+    if (!host) return true;
+    if (String(host).toLowerCase() !== PROD_HOST) return false;
+    var nav = root.navigator;
+    if (nav && nav.webdriver) return false;
+    return true;
+  }
 
   function playPayload(record) {
     var started = record && record.startedAt;
@@ -75,6 +89,7 @@
   }
 
   function postPlays(rows) {
+    if (!allowSend()) return false;
     if (!root.fetch || !rows || !rows.length) return false;
     var ready = [];
     for (var i = 0; i < rows.length; i++) {
@@ -291,7 +306,7 @@
     return tracker;
   }
 
-  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass, playPayload: playPayload, postPlays: postPlays };
+  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass, playPayload: playPayload, postPlays: postPlays, allowSend: allowSend };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root && root.document && root.document.head) root.EurekaPlay = boot();
   else if (root) root.EurekaPlay = api;
