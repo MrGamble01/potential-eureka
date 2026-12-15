@@ -307,16 +307,17 @@ const GutterlightGame = (() => {
     ctx.arc(layout.cup[0], layout.cup[1], 11, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#e3b341';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.stroke();
     if (!moving && !over) {
       ctx.save();
       ctx.translate(ball.x, ball.y);
       ctx.rotate(angle);
-      ctx.strokeStyle = 'rgba(227,179,65,' + (0.45 + Math.sin(pulse) * 0.25) + ')';
-      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(242,193,78,' + (0.75 + Math.sin(pulse) * 0.2) + ')';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
       ctx.beginPath();
-      ctx.moveTo(12, 0);
+      ctx.moveTo(14, 0);
       ctx.lineTo(28 + power * 120, 0);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -324,11 +325,14 @@ const GutterlightGame = (() => {
     }
     ctx.fillStyle = '#f4efe4';
     ctx.beginPath();
-    ctx.arc(ball.x, ball.y, 7, 0, Math.PI * 2);
+    ctx.arc(ball.x, ball.y, 9, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#e6edf3';
-    ctx.font = '600 13px Outfit, Inter, sans-serif';
-    ctx.fillText('Hole ' + (hole + 1) + ' / ' + HOLES.length, 28, 40);
+    ctx.fillStyle = '#f4efe4';
+    ctx.font = '700 20px Outfit, Inter, sans-serif';
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 4;
+    ctx.fillText('Hole ' + (hole + 1) + ' / ' + HOLES.length, 24, 36);
+    ctx.shadowBlur = 0;
     if (paused) {
       ctx.fillStyle = 'rgba(7,8,13,0.55)';
       ctx.fillRect(0, 0, W, H);
