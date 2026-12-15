@@ -33,7 +33,7 @@ const VectorDefenseGame = (() => {
   let canvas, ctx, loop;
   let towers, enemies, shots, sparks;
   let cash, lives, wave, waveT, spawnQueue, spawnT, betweenWaves;
-  let running, over, won, best, selectedKind, railBeams, paused;
+  let running, over, won, best, selectedKind, railBeams, paused, hoverPad;
   let selectedTower = null;   // P4: owned pad selected for upgrade/sell
   let spotLevel = 'fair';
   let spotCd = 1.2;
@@ -154,6 +154,8 @@ const VectorDefenseGame = (() => {
     updateInfo();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-vectordefense', e => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === ' ') {
         e.preventDefault();
         if (e.repeat) return;
@@ -162,11 +164,25 @@ const VectorDefenseGame = (() => {
       }
       if (e.key === '1') selectKind('pulse');
       if (e.key === '2') selectKind('rail');
-      if (e.key === 'p' || e.key === 'P') {
+      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
         if (e.repeat) return;
         togglePause();
       }
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        if (e.repeat) return;
+        start();
+      }
     }));
+
+    canvas.addEventListener('mousemove', e => {
+      const p = boardPoint(canvas.getBoundingClientRect(), e.clientX, e.clientY);
+      const next = p && PADS.find(pad => Math.hypot(p.x - pad.x, p.y - pad.y) < 28);
+      hoverPad = next || null;
+      canvas.style.cursor = hoverPad ? 'pointer' : 'crosshair';
+    });
+    canvas.addEventListener('mouseleave', () => { hoverPad = null; });
 
     canvas.addEventListener('click', e => {
       if (!running || over) { start(); return; }
@@ -179,7 +195,7 @@ const VectorDefenseGame = (() => {
       const y = p.y;
       // Pad hit?
       for (const pad of PADS) {
-        if (Math.hypot(x - pad.x, y - pad.y) < 22) { buyAt(pad); return; }
+        if (Math.hypot(x - pad.x, y - pad.y) < 28) { buyAt(pad); return; }
       }
       selectTower(null);
       if (betweenWaves) launchWave();
@@ -536,6 +552,11 @@ const VectorDefenseGame = (() => {
         ctx.fillText('+', pad.x, pad.y + 3);
         ctx.textAlign = 'left';
       }
+      if (hoverPad === pad && !(selectedTower && selectedTower.pad === pad)) {
+        ctx.strokeStyle = '#f4efe4';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad.x - 18, pad.y - 18, 36, 36);
+      }
     }
 
     // Rail beams
@@ -635,7 +656,7 @@ const VectorDefenseGame = (() => {
       ctx.fillText('PAUSED', WIDTH / 2, HEIGHT / 2 - 8);
       ctx.font = '12px Inter, sans-serif';
       ctx.fillStyle = '#7D8590';
-      ctx.fillText('P or Pause to resume', WIDTH / 2, HEIGHT / 2 + 14);
+      ctx.fillText('Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 14);
     }
     ctx.textAlign = 'left';
   }
