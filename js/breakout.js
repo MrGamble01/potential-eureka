@@ -65,6 +65,12 @@ const BreakoutGame = (() => {
 
     canvas.addEventListener('mousemove', e => { const x = relX(e.clientX); if (x != null) pointerX = x; });
     canvas.addEventListener('mousedown', () => { if (!paused) launch(); });
+    const overEl = document.getElementById('breakout-overlay');
+    if (overEl && !overEl.dataset.bound) {
+      overEl.dataset.bound = '1';
+      // The card covers the table, so a click never reached the canvas.
+      overEl.addEventListener('click', () => { if (gameOver) start(); });
+    }
     canvas.addEventListener('touchstart', e => { const x = relX(e.touches[0].clientX); if (x != null) pointerX = x; if (!paused) launch(); e.preventDefault(); }, { passive: false });
     canvas.addEventListener('touchmove', e => { const x = relX(e.touches[0].clientX); if (x != null) pointerX = x; e.preventDefault(); }, { passive: false });
     document.addEventListener('keydown', Utils.whenViewActive('view-breakout', onKey));
@@ -438,7 +444,7 @@ const BreakoutGame = (() => {
     high = Utils.highScore.save('breakout-high', score, high);
     Utils.showGameOver('breakout-overlay', {
       lines: ['Score: ' + score + ' &nbsp;·&nbsp; Level: ' + level],
-      hint: 'Click or tap to play again',
+      hint: 'Press R or Space, or click, to play again',
     });
     updateInfo();
   }
@@ -617,7 +623,10 @@ const BreakoutGame = (() => {
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '600 28px Outfit, Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2);
+      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2 - 8);
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillStyle = '#9aa4b2';
+      ctx.fillText('Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 22);
       ctx.textAlign = 'left';
     }
     if (!running && !gameOver) {
