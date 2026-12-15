@@ -331,10 +331,10 @@ const MinesweeperGame = (() => {
     if (e.key === 'r' || e.key === 'R') { newGame(); e.preventDefault(); return; }
     if (state === 'won' || state === 'lost') return;
     if (!aim) aim = { r: 0, c: 0 };
-    if (e.key === 'ArrowUp') aim = { r: Math.max(0, aim.r - 1), c: aim.c };
-    else if (e.key === 'ArrowDown') aim = { r: Math.min(rows - 1, aim.r + 1), c: aim.c };
-    else if (e.key === 'ArrowLeft') aim = { r: aim.r, c: Math.max(0, aim.c - 1) };
-    else if (e.key === 'ArrowRight') aim = { r: aim.r, c: Math.min(cols - 1, aim.c + 1) };
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') aim = { r: Math.max(0, aim.r - 1), c: aim.c };
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') aim = { r: Math.min(rows - 1, aim.r + 1), c: aim.c };
+    else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') aim = { r: aim.r, c: Math.max(0, aim.c - 1) };
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') aim = { r: aim.r, c: Math.min(cols - 1, aim.c + 1) };
     else if (e.key === ' ' || e.key === 'Enter') primary(aim.r, aim.c);
     else if (e.key === 'f' || e.key === 'F') flag(aim.r, aim.c);
     else return;
@@ -342,7 +342,9 @@ const MinesweeperGame = (() => {
   }
 
   function onMouse(e) {
-    if (state === 'won' || state === 'lost') return;
+    // The board says a click starts the next field. It used to swallow
+    // that click, so the only way back in was the New Game button.
+    if (state === 'won' || state === 'lost') { newGame(); e.preventDefault(); return; }
     const at = cellAt(e.clientX, e.clientY);
     if (!at) return;
     const right = e.button === 2 || (flagMode && e.button === 0);
@@ -354,7 +356,7 @@ const MinesweeperGame = (() => {
   function bindTouch() {
     let pressTimer = null, longFired = false, startAt = null;
     canvas.addEventListener('touchstart', e => {
-      if (state === 'won' || state === 'lost') return;
+      if (state === 'won' || state === 'lost') { newGame(); e.preventDefault(); return; }
       const t = e.touches[0];
       startAt = cellAt(t.clientX, t.clientY);
       longFired = false;
@@ -626,7 +628,7 @@ const MinesweeperGame = (() => {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(state === 'won' ? '😎 CLEARED!' : '💥 BOOM', w / 2, h / 2 - 10);
       ctx.font = '13px Inter, sans-serif'; ctx.fillStyle = '#7D8590';
-      ctx.fillText('Press the face or New Game to play again', w / 2, h / 2 + 18);
+      ctx.fillText('Press R or click the field to play again', w / 2, h / 2 + 18);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
   }
