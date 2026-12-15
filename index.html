@@ -698,8 +698,8 @@
         #view-vectordefense .game-info { margin: 2px 0 8px; }
         #view-vectordefense .game-controls { margin: 6px 0 0; }
         #vd-canvas {
-          width: auto !important;
-          height: calc(100dvh - 270px) !important;
+          width: min(1000px, 88vw, calc((100dvh - 270px) * 640 / 480)) !important;
+          height: auto !important;
           max-width: min(1000px, 88vw) !important;
           max-height: calc(100dvh - 270px) !important;
           aspect-ratio: 640 / 480;
