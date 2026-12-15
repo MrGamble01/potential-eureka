@@ -2029,7 +2029,14 @@
     /* Laptop purchase column: one radius, one title size, costs that
        read at the same scale as the stat card. Phones keep the drawer. */
     @media (min-width: 1100px) {
-      html.hud #left-panel { width: 300px; gap: 12px; top: 14px; bottom: 14px; }
+      html.hud #left-panel {
+        width: 300px; gap: 12px; top: 14px; bottom: 14px;
+        padding-top: 52px; box-sizing: border-box;
+      }
+      /* Floors sits beside the column, not on the payroll line. */
+      html.hud #elevator-btn { left: 328px; bottom: 18px; z-index: 23; }
+      /* The camera clears the milestone chips in the bottom-right stack. */
+      html.hud #tyc-moments { bottom: calc(240px + env(safe-area-inset-bottom, 0px)); }
       html.hud #left-panel .panel,
       html.hud #upgrades { border-radius: 16px; padding: 14px 16px; }
       html.hud .stat-line { font-size: 13px; }
