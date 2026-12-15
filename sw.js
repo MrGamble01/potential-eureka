@@ -57,6 +57,7 @@ const SHELL = [
   '/tycoon/index.html',
   '/tycoon/play.html',
   '/tycoon/rival-pace.js',
+  '/tycoon/staff-math.js',
   '/vendor/three.module.js',
   '/vendor/three-r128.min.js',
   '/css/arcade-chrome.css',
