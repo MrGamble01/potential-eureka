@@ -252,10 +252,12 @@ const CrateEscapeGame = (() => {
           ctx.fillStyle = 'rgba(255,255,255,0.02)';
           ctx.fillRect(px + 1, py + 1, T - 2, T - 2);
           if (goalSet.has(key(x, y))) {
+            ctx.fillStyle = 'rgba(63,185,80,0.22)';
+            ctx.fillRect(px + 2, py + 2, T - 4, T - 4);
             ctx.strokeStyle = '#3FB950';
-            ctx.shadowColor = '#3FB950'; ctx.shadowBlur = 10;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(px + T * 0.28, py + T * 0.28, T * 0.44, T * 0.44);
+            ctx.shadowColor = '#3FB950'; ctx.shadowBlur = 12;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(px + T * 0.22, py + T * 0.22, T * 0.56, T * 0.56);
             ctx.shadowBlur = 0;
           }
         }

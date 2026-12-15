@@ -807,3 +807,28 @@ canvas.game-canvas {
   font-size: 15px;
   font-weight: 700;
 }
+
+/* Crate Escape play: the how-to, the move count, and the buttons stay readable. */
+#view-crateescape .game-subtitle {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #d5deea;
+}
+@media (min-height: 521px) {
+  #view-crateescape .game-subtitle {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+}
+#view-crateescape .game-info { font-size: 16px; }
+#view-crateescape .game-info strong {
+  color: #f2c14e;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+#view-crateescape .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+  min-height: 44px;
+}
