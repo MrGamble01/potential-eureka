@@ -1,0 +1,84 @@
+const { createPlayTracker, gameId, deviceClass } = require('../js/play-track.js');
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+function harness(width) {
+  let t = 0;
+  let hidden = false;
+  const tracker = createPlayTracker({
+    now: () => t,
+    hidden: () => hidden,
+    width: () => width,
+    site: 'eureka',
+  });
+  return {
+    tracker,
+    at: (ms) => { t = ms; },
+    hide: () => { hidden = true; tracker.noteVisibility(); },
+    show: () => { hidden = false; tracker.noteVisibility(); },
+  };
+}
+
+test('a session counts visible time and skips a hidden tab', () => {
+  const h = harness(390);
+  h.tracker.start('tetris');
+  h.at(5000);
+  h.hide();
+  h.at(14000);
+  h.show();
+  h.at(15000);
+  h.tracker.stop();
+  const row = h.tracker.snapshot()[0];
+  assert.equal(row.game, 'tetris');
+  assert.equal(row.site, 'eureka');
+  assert.equal(row.deviceClass, 'phone');
+  assert.equal(row.activeMs, 6000);
+  assert.match(row.deviceId, /^[0-9a-f-]{36}$/i);
+  assert.match(row.sessionId, /^[0-9a-f-]{36}$/i);
+  assert.equal(row.startedAt, new Date(0).toISOString());
+});
+
+test('the anonymous device id stays on this browser and is not personal', () => {
+  const storage = {
+    mem: {},
+    getItem(k) { return this.mem[k] || null; },
+    setItem(k, v) { this.mem[k] = String(v); },
+  };
+  const a = createPlayTracker({ storage, width: () => 1440 });
+  const b = createPlayTracker({ storage, width: () => 800 });
+  assert.equal(a.deviceId(), b.deviceId());
+  assert.doesNotMatch(a.deviceId(), /@|name|email/i);
+  assert.equal(deviceClass(390), 'phone');
+  assert.equal(deviceClass(768), 'tablet');
+  assert.equal(deviceClass(1024), 'tablet');
+  assert.equal(deviceClass(1280), 'desktop');
+});
+
+test('the buffer holds records until a send function accepts them', () => {
+  const h = harness(1280);
+  h.tracker.start('tycoon');
+  h.at(2000);
+  h.tracker.stop();
+  assert.equal(h.tracker.snapshot().length, 1);
+  let sent = null;
+  h.tracker.setSend((rows) => { sent = rows; return false; });
+  assert.equal(h.tracker.snapshot().length, 1);
+  h.tracker.setSend((rows) => { sent = rows; return true; });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].game, 'tycoon');
+  assert.equal(sent[0].site, 'eureka');
+  assert.equal(h.tracker.snapshot().length, 0);
+});
+
+test('the hub and Grow Op are not play sessions', () => {
+  assert.equal(gameId('/', ''), null);
+  assert.equal(gameId('/', '#arcade'), null);
+  assert.equal(gameId('/index.html', '#halloffame'), null);
+  assert.equal(gameId('/', '#tetris'), 'tetris');
+  assert.equal(gameId('/', '#gutterlight'), 'gutterlight');
+  assert.equal(gameId('/tycoon/play.html', ''), 'tycoon');
+  assert.equal(gameId('/voxel-garden.html', ''), 'voxel');
+  assert.equal(gameId('/games/ashmarch/', ''), 'ashmarch');
+  assert.equal(gameId('/games/grow-op/', ''), null);
+  assert.equal(gameId('/drug-lab.html', ''), null);
+});
