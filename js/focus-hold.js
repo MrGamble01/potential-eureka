@@ -33,3 +33,18 @@
     held: function () { return away; },
   };
 })();
+
+/* Play tracking lives in its own file. Grow Op does not load it.
+   A new script tag in the HTML is not required on pages that already
+   include this one. */
+(function () {
+  try {
+    var path = String(location.pathname || '');
+    if (/grow-op|drug-lab/.test(path)) return;
+    if (window.EurekaPlay) return;
+    var s = document.createElement('script');
+    s.src = '/js/play-track.js';
+    s.defer = true;
+    document.head.appendChild(s);
+  } catch (e) { /* tracking never blocks play */ }
+})();

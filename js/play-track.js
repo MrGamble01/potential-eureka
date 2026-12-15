@@ -1,0 +1,218 @@
+/* Per-game play tracking.
+   Records a session, active time, a device class, and an anonymous
+   device id. Hidden-tab time is not counted. Nothing personal is stored
+   or sent: no name, email, account, or user agent.
+
+   The shared store is not connected yet. Buffer locally and call
+   EurekaPlay.setSend(fn) when its endpoint is ready. Each record has a
+   `site` column so that store can tell Eureka apart from other sites.
+   setSend receives the buffered records and should return true (or a
+   promise of true) once they are accepted. A false or a throw leaves
+   them in the buffer for the next flush. */
+(function (root) {
+  var BUFFER_KEY = 'eureka-play-buffer-v1';
+  var DEVICE_KEY = 'eureka-play-device-v1';
+  var BUFFER_CAP = 40;
+  var SKIP_VIEWS = {
+    arcade: 1, dashboard: 1, productivity: 1, orgchart: 1,
+    personal: 1, trophy: 1, halloffame: 1
+  };
+
+  function memoryStorage() {
+    var map = {};
+    return {
+      getItem: function (key) { return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : null; },
+      setItem: function (key, value) { map[key] = String(value); }
+    };
+  }
+
+  function randomId() {
+    var cryptoObj = root.crypto;
+    if (cryptoObj && cryptoObj.randomUUID) return cryptoObj.randomUUID();
+    var bytes = '';
+    for (var i = 0; i < 32; i++) bytes += Math.floor(Math.random() * 16).toString(16);
+    return bytes.slice(0, 8) + '-' + bytes.slice(8, 12) + '-4' + bytes.slice(13, 16) + '-' + bytes.slice(16, 20) + '-' + bytes.slice(20, 32);
+  }
+
+  function deviceClass(width) {
+    if (width < 768) return 'phone';
+    if (width <= 1024) return 'tablet';
+    return 'desktop';
+  }
+
+  function gameId(path, hash) {
+    var p = String(path || '');
+    if (/grow-op|drug-lab/.test(p)) return null;
+    if (/\/tycoon\/play/.test(p)) return 'tycoon';
+    if (/voxel-garden/.test(p)) return 'voxel';
+    if (/hearthvale/.test(p)) return 'hearthvale';
+    if (/ageofwar/.test(p)) return 'ageofwar';
+    if (/ashmarch/.test(p)) return 'ashmarch';
+    if (/homeless-village/.test(p)) return 'homeless';
+    if (/\/games\/ledger/.test(p)) return 'ledger';
+    if (p === '/' || /\/index\.html$/.test(p)) {
+      var view = String(hash || '').replace(/^#/, '').split('?')[0].split('&')[0].toLowerCase();
+      if (!view || SKIP_VIEWS[view]) return null;
+      return view;
+    }
+    return null;
+  }
+
+  function createPlayTracker(opts) {
+    opts = opts || {};
+    var storage = opts.storage || memoryStorage();
+    var now = opts.now || function () { return Date.now(); };
+    var hidden = opts.hidden || function () { return false; };
+    var width = opts.width || function () { return 1280; };
+    var site = opts.site || 'eureka';
+    var send = opts.send || null;
+    var device = readDevice();
+    var active = null;
+
+    function readDevice() {
+      var id = storage.getItem(DEVICE_KEY);
+      if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
+        id = randomId();
+        storage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    }
+
+    function readBuffer() {
+      try {
+        var parsed = JSON.parse(storage.getItem(BUFFER_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+
+    function writeBuffer(rows) {
+      storage.setItem(BUFFER_KEY, JSON.stringify(rows.slice(-BUFFER_CAP)));
+    }
+
+    function upsert(record) {
+      var rows = readBuffer();
+      var i = -1;
+      for (var n = 0; n < rows.length; n++) {
+        if (rows[n] && rows[n].sessionId === record.sessionId) i = n;
+      }
+      if (i >= 0) rows[i] = record;
+      else rows.push(record);
+      writeBuffer(rows);
+    }
+
+    function elapsed() {
+      if (!active) return 0;
+      var extra = active.visibleSince == null ? 0 : Math.max(0, now() - active.visibleSince);
+      return active.acc + extra;
+    }
+
+    function snapshotRecord() {
+      if (!active) return null;
+      return {
+        site: site,
+        game: active.game,
+        sessionId: active.sessionId,
+        deviceId: device,
+        deviceClass: active.deviceClass,
+        activeMs: elapsed(),
+        startedAt: active.startedAt
+      };
+    }
+
+    function noteVisibility() {
+      if (!active) return;
+      if (hidden()) {
+        if (active.visibleSince != null) {
+          active.acc += Math.max(0, now() - active.visibleSince);
+          active.visibleSince = null;
+        }
+      } else if (active.visibleSince == null) {
+        active.visibleSince = now();
+      }
+      var record = snapshotRecord();
+      if (record) upsert(record);
+    }
+
+    function start(game) {
+      if (!game) return stop();
+      if (active && active.game === game) return;
+      if (active) stop();
+      active = {
+        game: game,
+        sessionId: randomId(),
+        deviceClass: deviceClass(width()),
+        startedAt: new Date(now()).toISOString(),
+        acc: 0,
+        visibleSince: hidden() ? null : now()
+      };
+      upsert(snapshotRecord());
+    }
+
+    function stop() {
+      if (!active) return;
+      noteVisibility();
+      if (!hidden() && active.visibleSince != null) {
+        active.acc += Math.max(0, now() - active.visibleSince);
+        active.visibleSince = null;
+      }
+      upsert(snapshotRecord());
+      active = null;
+      flush();
+    }
+
+    function flush() {
+      if (!send) return;
+      var rows = readBuffer();
+      if (!rows.length) return;
+      var result;
+      try { result = send(rows.slice()); }
+      catch (e) { return; }
+      if (result && typeof result.then === 'function') {
+        result.then(function (ok) { if (ok) writeBuffer([]); }).catch(function () {});
+        return;
+      }
+      if (result) writeBuffer([]);
+    }
+
+    function setSend(fn) {
+      send = typeof fn === 'function' ? fn : null;
+      flush();
+    }
+
+    return {
+      start: start,
+      stop: stop,
+      noteVisibility: noteVisibility,
+      setSend: setSend,
+      flush: flush,
+      snapshot: readBuffer,
+      deviceId: function () { return device; }
+    };
+  }
+
+  function boot() {
+    var tracker = createPlayTracker({
+      storage: root.localStorage,
+      hidden: function () { return root.document.visibilityState === 'hidden'; },
+      width: function () { return root.innerWidth || 1280; }
+    });
+
+    function sync() {
+      var id = gameId(root.location.pathname, root.location.hash);
+      if (!id) tracker.stop();
+      else tracker.start(id);
+    }
+
+    root.addEventListener('hashchange', sync);
+    root.document.addEventListener('visibilitychange', function () { tracker.noteVisibility(); });
+    root.addEventListener('pagehide', function () { tracker.stop(); });
+    sync();
+    tracker.gameId = gameId;
+    return tracker;
+  }
+
+  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root && root.document && root.document.head) root.EurekaPlay = boot();
+  else if (root) root.EurekaPlay = api;
+})(typeof window !== 'undefined' ? window : globalThis);
