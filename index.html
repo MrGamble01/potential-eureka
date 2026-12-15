@@ -1075,8 +1075,8 @@
         #breakout-powers { display: none; }
         #breakout-lens { margin: 0 0 6px; }
         #breakout-canvas {
-          width: auto !important;
-          height: calc(100dvh - 278px) !important;
+          width: min(1080px, 90vw, calc((100dvh - 278px) * 720 / 520)) !important;
+          height: auto !important;
           max-width: min(1080px, 90vw) !important;
           max-height: calc(100dvh - 278px) !important;
           aspect-ratio: 720 / 520;
