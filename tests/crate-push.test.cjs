@@ -49,6 +49,16 @@ test('a push stops on a wall or a second crate, and a free step does not', () =>
   assert.equal(rules.cratesHome([[2, 1]], [[3, 1]]), false);
 });
 
+test('a click path walks open floor and refuses a crate', () => {
+  const wall = wallRoom();
+  const crates = [[2, 1]];
+  const around = rules.walkRoute(wall, crates, [1, 2], [3, 2]);
+  assert.deepEqual(host(around), ['right', 'right']);
+  assert.equal(rules.walkRoute(wall, crates, [1, 1], [2, 1]), null);
+  assert.deepEqual(host(rules.walkRoute(wall, crates, [1, 1], [1, 1])), []);
+  assert.deepEqual(host(rules.walkRoute(wall, crates, [1, 1], [3, 1])), ['down', 'right', 'right', 'up']);
+});
+
 test('the first rungs of the ladder are solvable', () => {
   function solvable(level) {
     const room = rules.genLevel(level);
