@@ -40,7 +40,7 @@ const StackerGame = (() => {
     updateInfo();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-stacker', e => {
-      if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
       if (e.key === 'r' || e.key === 'R') { e.preventDefault(); if (!e.repeat) restart(); return; }
       if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 'Enter') {
         e.preventDefault();
