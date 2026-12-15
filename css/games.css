@@ -832,3 +832,45 @@ canvas.game-canvas {
   font-weight: 700;
   min-height: 44px;
 }
+
+/* Tetris play: the hold, the queue, and the score stay readable. */
+#view-tetris .game-subtitle {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #d5deea;
+}
+@media (min-height: 521px) {
+  #view-tetris .game-subtitle {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+}
+#view-tetris .tetris-panel-label {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #d5deea;
+  font-weight: 700;
+}
+#view-tetris .tetris-panel-value {
+  font-size: 26px;
+  color: #f4efe4;
+}
+#view-tetris .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+}
+#view-tetris .tetris-touch button[data-tkey="c"] {
+  font-size: 13px;
+}
+@media (max-width: 700px), (max-height: 520px) {
+  #view-tetris .tetris-panel-label {
+    font-size: 10px;
+    letter-spacing: 0;
+    line-height: 1.1;
+    white-space: normal;
+  }
+  #view-tetris .tetris-panel-value { font-size: 16px; }
+  #tetris-hold-canvas { width: 42px; height: 32px; }
+  #tetris-next-canvas { width: 36px; height: 64px; }
+}
