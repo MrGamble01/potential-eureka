@@ -31,7 +31,7 @@
 // the old games.css and the hub scripts (Minefield, 2048, Breaker, Maze,
 // Memory Matrix, Word Five, Vector Storm, Vector Defense) while navigations
 // loaded the new HTML. Rival pace and Reed were also missing from the list.
-const SW_VERSION = 'eureka-20261215-cratewalk';
+const SW_VERSION = 'eureka-20261215-tycoonkeys';
 const PRECACHE = SW_VERSION + '-shell';
 const RUNTIME = SW_VERSION + '-runtime';
 
