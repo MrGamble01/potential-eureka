@@ -3,12 +3,11 @@
    device id. Hidden-tab time is not counted. Nothing personal is stored
    or sent: no name, email, account, or user agent.
 
-   The shared store is not connected yet. Buffer locally and call
-   EurekaPlay.setSend(fn) when its endpoint is ready. Each record has a
-   `site` column so that store can tell Eureka apart from other sites.
-   setSend receives the buffered records and should return true (or a
-   promise of true) once they are accepted. A false or a throw leaves
-   them in the buffer for the next flush. */
+   Buffered visits POST to the shared store. setSend is the plug: it
+   receives the buffered records and should return true (or a promise of
+   true) once they are accepted. A false or a throw leaves them in the
+   buffer for the next flush. The same event id is sent again so a retry
+   updates that visit instead of adding another one. */
 (function (root) {
   var BUFFER_KEY = 'eureka-play-buffer-v1';
   var DEVICE_KEY = 'eureka-play-device-v1';
@@ -35,9 +34,41 @@
   }
 
   function deviceClass(width) {
+    if (!(width > 0)) return 'unknown';
     if (width < 768) return 'phone';
     if (width <= 1024) return 'tablet';
+    if (width < 1440) return 'laptop';
     return 'desktop';
+  }
+
+  var PLAY_URL = 'https://lawson-omega.vercel.app/api/play';
+
+  function playPayload(record) {
+    var started = record && record.startedAt;
+    var ms = typeof started === 'number' ? started : Date.parse(started);
+    var klass = record && record.deviceClass;
+    if (klass !== 'phone' && klass !== 'tablet' && klass !== 'laptop' && klass !== 'desktop') klass = 'unknown';
+    return {
+      site: 'eureka',
+      gameId: record.game,
+      startedAt: ms,
+      durationMs: record.activeMs,
+      deviceClass: klass,
+      deviceId: record.deviceId,
+      eventId: record.sessionId
+    };
+  }
+
+  function postPlays(rows) {
+    if (!root.fetch) return false;
+    return Promise.all(rows.map(function (record) {
+      return root.fetch(PLAY_URL, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(playPayload(record))
+      }).then(function (res) { return !!(res && res.ok); }, function () { return false; });
+    })).then(function (oks) { return oks.length > 0 && oks.every(Boolean); });
   }
 
   function gameId(path, hash) {
@@ -207,11 +238,12 @@
     root.document.addEventListener('visibilitychange', function () { tracker.noteVisibility(); });
     root.addEventListener('pagehide', function () { tracker.stop(); });
     sync();
+    tracker.setSend(postPlays);
     tracker.gameId = gameId;
     return tracker;
   }
 
-  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass };
+  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass, playPayload: playPayload };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root && root.document && root.document.head) root.EurekaPlay = boot();
   else if (root) root.EurekaPlay = api;

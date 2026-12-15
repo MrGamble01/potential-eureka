@@ -1,4 +1,4 @@
-const { createPlayTracker, gameId, deviceClass } = require('../js/play-track.js');
+const { createPlayTracker, gameId, deviceClass, playPayload } = require('../js/play-track.js');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
@@ -51,7 +51,27 @@ test('the anonymous device id stays on this browser and is not personal', () => 
   assert.equal(deviceClass(390), 'phone');
   assert.equal(deviceClass(768), 'tablet');
   assert.equal(deviceClass(1024), 'tablet');
-  assert.equal(deviceClass(1280), 'desktop');
+  assert.equal(deviceClass(1280), 'laptop');
+  assert.equal(deviceClass(1440), 'desktop');
+  assert.equal(deviceClass(0), 'unknown');
+});
+
+test('a visit keeps one event id and the store field names', () => {
+  const h = harness(1280);
+  h.tracker.start('tetris');
+  h.at(2500);
+  h.tracker.noteVisibility();
+  const row = h.tracker.snapshot()[0];
+  const again = playPayload(row);
+  const first = playPayload(row);
+  assert.equal(first.site, 'eureka');
+  assert.equal(first.gameId, 'tetris');
+  assert.equal(first.startedAt, 0);
+  assert.equal(first.durationMs, 2500);
+  assert.equal(first.deviceClass, 'laptop');
+  assert.equal(first.deviceId, row.deviceId);
+  assert.equal(first.eventId, row.sessionId);
+  assert.equal(again.eventId, first.eventId);
 });
 
 test('the buffer holds records until a send function accepts them', () => {
