@@ -2021,6 +2021,22 @@
       html.hud #m-morale-hud.up { color: #3fb950; }
       html.hud #m-morale-hud.down { color: #ff8a82; }
     }
+    /* Laptop purchase column: one radius, one title size, costs that
+       read at the same scale as the stat card. Phones keep the drawer. */
+    @media (min-width: 1100px) {
+      html.hud #left-panel { width: 300px; gap: 10px; top: 14px; bottom: 14px; }
+      html.hud #left-panel .panel,
+      html.hud #upgrades { border-radius: 14px; padding: 12px 14px; }
+      html.hud .panel-title { font-size: 11px; letter-spacing: 0.12em; margin-bottom: 8px; }
+      html.hud .stat-line { font-size: 12px; }
+      html.hud .hire-btn { border-radius: 10px; min-height: 44px; font-size: 13px; }
+      html.hud .upg-btn {
+        border-radius: 10px; padding: 10px 12px; font-size: 13px;
+        background: rgba(255,255,255,0.05);
+      }
+      html.hud .upg-btn .cost { font-size: 12px; margin-top: 4px; }
+      html.hud .upg-btn .upg-effect { font-size: 12px; color: #c5ced6; }
+    }
     /* The shared HUD drops the Games pill under 44px on a short screen
        so Age of War can keep its field. This page has room for the tap. */
     html.hud .ea-back {
