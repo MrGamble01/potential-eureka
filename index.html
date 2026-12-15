@@ -1491,6 +1491,29 @@
   </section>
 
   <section id="view-inkflip" class="view">
+    <style>
+      #view-inkflip .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-inkflip.view.active) .hub-footer { display: none !important; }
+        #view-inkflip.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-inkflip .game-container { max-width: 860px; }
+        #view-inkflip .game-header { margin-bottom: 4px; }
+        #view-inkflip .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-inkflip .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-inkflip .game-subtitle { display: none; }
+        #view-inkflip .game-info { margin: 2px 0 6px; }
+        #view-inkflip .game-controls { margin: 6px 0 0; }
+        #inkflip-canvas {
+          width: min(680px, 58vw, calc(100dvh - 280px)) !important;
+          height: auto !important;
+          max-width: min(680px, 58vw) !important;
+          max-height: calc(100dvh - 280px) !important;
+          aspect-ratio: 1 / 1;
+          cursor: pointer;
+        }
+        #view-inkflip .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -1512,6 +1535,7 @@
         <button type="button" id="inkflip-pause" onclick="InkflipGame.togglePause()">Pause</button>
         <button type="button" onclick="InkflipGame.restart()">Restart</button>
       </div>
+      <p class="lap-keys">Arrows or WASD move the cursor. Hover a square and click to place. Esc pauses. R restarts.</p>
     </div>
   </section>
 
