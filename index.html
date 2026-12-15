@@ -685,6 +685,29 @@
   </section>
 
   <section id="view-vectordefense" class="view">
+    <style>
+      #view-vectordefense .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-vectordefense.view.active) .hub-footer { display: none !important; }
+        #view-vectordefense.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-vectordefense .game-container { max-width: 1120px; }
+        #view-vectordefense .game-header { margin-bottom: 4px; }
+        #view-vectordefense .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-vectordefense .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-vectordefense .game-subtitle { display: none; }
+        #view-vectordefense .game-info { margin: 2px 0 8px; }
+        #view-vectordefense .game-controls { margin: 6px 0 0; }
+        #vd-canvas {
+          width: min(1000px, 88vw, calc((100dvh - 270px) * 640 / 480)) !important;
+          height: auto !important;
+          max-width: min(1000px, 88vw) !important;
+          max-height: calc(100dvh - 270px) !important;
+          aspect-ratio: 640 / 480;
+          cursor: crosshair;
+        }
+        #view-vectordefense .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -702,6 +725,7 @@
         <canvas id="vd-canvas" class="game-canvas" role="img" aria-label="Vector Defense battlefield"></canvas>
         <div id="vd-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
+      <p class="lap-keys">Hover a pad and click to build. 1 is Pulse, 2 is Rail. Space launches the wave. Esc pauses. R restarts.</p>
       <div class="game-controls" style="margin-top:12px">
         <button id="vd-pulse-btn" class="active">⚡ Pulse $50</button>
         <button id="vd-rail-btn">▭ Rail $120</button>
