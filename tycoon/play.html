@@ -50,6 +50,7 @@
   <link rel="preload" href="/js/living-world.js" as="script">
   <link rel="preload" href="/js/moments.js" as="script">
   <link rel="preload" href="/tycoon/rival-pace.js" as="script">
+  <link rel="preload" href="/tycoon/staff-math.js" as="script">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Startup Tycoon</title>
@@ -380,6 +381,36 @@
     .hire-btn.role-ext:hover:not(:disabled) { background: rgba(255,255,255,0.1); color: #E6EDF3; }
     .hire-btn.role-danger { background: rgba(248,81,73,0.12); border-color: rgba(248,81,73,0.35); color: #ff8a80; }
     .hire-btn.role-danger:hover:not(:disabled) { background: rgba(248,81,73,0.24); border-color: rgba(248,81,73,0.55); }
+    .team-roster { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+    .team-empty { font-size: 11px; color: #7D8590; padding: 2px 0 4px; }
+    .team-card {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center;
+      padding: 8px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    }
+    .team-card .who { font-weight: 800; font-size: 13px; color: #E6EDF3; }
+    .team-card .meta { font-size: 11px; color: #9aa3ad; font-variant-numeric: tabular-nums; line-height: 1.35; }
+    .fire-btn {
+      box-sizing: border-box; min-width: 64px; min-height: 44px; padding: 8px 12px;
+      border-radius: 8px; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 13px;
+      color: #ffb4ae; background: rgba(248,81,73,0.14); border: 1px solid rgba(248,81,73,0.5);
+    }
+    .fire-btn:hover { background: rgba(248,81,73,0.28); }
+    .fire-btn:focus-visible, #fire-modal button:focus-visible {
+      outline: 2px solid #fcd34d; outline-offset: 2px;
+    }
+    #fire-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      display: none; align-items: center; justify-content: center; z-index: 340;
+    }
+    #fire-modal.open { display: flex; animation: winFade 0.3s ease; }
+    #fire-confirm {
+      background: rgba(248,81,73,0.22); border: 1px solid rgba(248,81,73,0.55);
+      color: #ffb4ae; border-radius: 8px; padding: 10px 24px; font-weight: 800; font-size: 14px;
+      font-family: inherit; cursor: pointer; min-height: 44px;
+    }
+    #fire-confirm:hover { background: rgba(248,81,73,0.36); }
+    @media (prefers-reduced-motion: reduce) { #fire-modal.open { animation: none; } }
 
     /* ── Amenity buttons ──────────────────────────────── */
     .amenity-btn {
@@ -2154,6 +2185,17 @@
     </div>
   </div>
 </div>
+<div id="fire-modal" role="dialog" aria-modal="true" aria-label="Fire employee">
+  <div class="win-panel">
+    <div class="win-title">Let them go?</div>
+    <div class="win-sub" id="fire-who"></div>
+    <div class="win-stats" id="fire-stats"></div>
+    <div class="ipo-actions">
+      <button class="ipo-cancel" id="fire-cancel" type="button">Keep them</button>
+      <button id="fire-confirm" type="button">Fire</button>
+    </div>
+  </div>
+</div>
 <div id="investor-banner" hidden role="status" aria-live="polite">
   <span class="ib-icon" id="ib-icon">💰</span>
   <span class="ib-body"><strong id="ib-title">Investor on the floor</strong><span id="ib-sub">Walk up to shake their hand</span></span>
@@ -2175,6 +2217,8 @@
     <div class="panel-title">👥 Team</div>
     <div id="hire-section">
       <div class="stat-line"><span>Engineers</span><span id="emp-count">0 / 9</span></div>
+      <div class="stat-line"><span>Payroll</span><span id="payroll-line">$0/min</span></div>
+      <div id="team-roster" class="team-roster"></div>
       <button class="hire-btn role-eng" id="hire-btn">💻 Hire Engineer<span class="cost" id="hire-cost">$75</span></button>
       <button class="hire-btn role-ext" id="hire-ext-eng-btn" style="margin-top:4px">👔 Hire External Engineer<span class="cost" id="hire-ext-eng-cost">$225</span></button>
       <div class="subsection">
@@ -2331,6 +2375,7 @@
 <script src="/js/living-world.js"></script>
 <script src="/js/moments.js"></script>
 <script src="/tycoon/rival-pace.js"></script>
+<script src="/tycoon/staff-math.js"></script>
 <script type="importmap">
 { "imports": { "three": "/vendor/three.module.js" } }
 </script>
@@ -5521,6 +5566,8 @@ function spawnIdeaWorker(opts = {}) {
     // TYC-17: every engineer who was ever poached away vouches for you
     // from their new desk — fresh hires arrive a little seasoned.
     xp: ((typeof founderHas === 'function' && founderHas('campus')) ? 5 : 0) + alumniXp() + wallXp(),
+    name: (opts.name && String(opts.name).trim().slice(0, 24)) || (typeof TycoonStaff !== 'undefined' ? TycoonStaff.pickName(ideaWorkers.map(x => x.name), ideaWorkers.length, VARIANT.id === 'beagle' ? 'beagle' : 'eng') : 'Engineer'),
+    weeklyPay: opts.weeklyPay > 0 ? Math.min(999, Math.round(opts.weeklyPay)) : (typeof TycoonStaff !== 'undefined' ? TycoonStaff.weeklyPayFor(featurePrice, !!opts.external) : 4),
   });
   careerEmit('hire');
   return true;
@@ -7008,6 +7055,151 @@ function hireLockReason(hasSeat, cost) {
   if (state.cash < cost) return `Need $${fmtCash(cost - state.cash)} more`;
   return null;
 }
+
+function escapeStaff(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+function staffPay(worker) {
+  if (worker && worker.weeklyPay > 0) return Math.round(worker.weeklyPay);
+  if (typeof TycoonStaff !== 'undefined') return TycoonStaff.weeklyPayFor(featurePrice, !!(worker && worker.external));
+  return 4;
+}
+function renderTeamRoster() {
+  const el = document.getElementById('team-roster');
+  const payEl = document.getElementById('payroll-line');
+  if (!el || !payEl) return;
+  let perMin = 0;
+  for (const w of ideaWorkers) perMin += staffPay(w);
+  payEl.textContent = '$' + fmtCash(perMin) + '/min';
+  if (!ideaWorkers.length) {
+    el.innerHTML = '<div class="team-empty">No engineers on payroll.</div>';
+    return;
+  }
+  el.innerHTML = ideaWorkers.map((w, i) => {
+    const role = VARIANT.id === 'beagle'
+      ? (w.external ? 'Pedigree' : 'Beagle')
+      : (w.external ? 'External engineer' : 'Engineer');
+    const ship = typeof TycoonStaff !== 'undefined' ? TycoonStaff.shippingPerMin(featurePrice, w.externalMult || 1) : 0;
+    const name = w.name || 'Engineer';
+    return '<article class="team-card"><div><div class="who">' + escapeStaff(name) + '</div>' +
+      '<div class="meta">' + escapeStaff(role) + ' · $' + fmtCash(staffPay(w)) + '/min</div>' +
+      '<div class="meta">Ships ~$' + fmtCash(ship) + '/min</div></div>' +
+      '<button type="button" class="fire-btn" data-fire="' + i + '" aria-label="Fire ' + escapeStaff(name) + '">Fire</button></article>';
+  }).join('');
+}
+let fireTarget = null;
+let payrollAccrued = 0;
+let fireSettleT = 0;
+let fireSettleGain = 0;
+function tickPayroll(dt) {
+  if (typeof TycoonStaff === 'undefined') return;
+  const bill = TycoonStaff.chargePayroll(state.cash, payrollAccrued, dt, TycoonStaff.payrollPerSecond(ideaWorkers.map(staffPay)));
+  payrollAccrued = bill.accrued;
+  if (bill.paid > 0) state.cash = bill.cash;
+}
+function tickFireSettle(dt) {
+  if (!(fireSettleT > 0)) return;
+  fireSettleT -= dt;
+  if (fireSettleT > 0) return;
+  const gain = fireSettleGain;
+  fireSettleGain = 0;
+  fireSettleT = 0;
+  if (gain > 0 && ideaWorkers.length) changeMorale(gain, 'The team settles after the layoff');
+}
+function releaseEngineer(w) {
+  const idx = ideaWorkers.indexOf(w);
+  if (idx < 0) return false;
+  if (w.productValue > 0) {
+    addRevenue(w.productValue);
+    if (w.group) popCashAt(w.group.position.x, w.group.position.z, w.productValue, 'eng');
+    w.productValue = 0;
+  }
+  if (w.desk) {
+    w.desk.occupied = false;
+    if (w.desk.paperStack) setPaperStackProgress(w.desk.paperStack, 0);
+  }
+  if (w.group && w.group.parent) w.group.parent.remove(w.group);
+  ideaWorkers.splice(idx, 1);
+  if (poachOffer && poachOffer.w === w) {
+    poachOffer = null;
+    const offer = document.getElementById('poach-offer');
+    if (offer) offer.style.display = 'none';
+  }
+  for (const ea of eas) if (ea.targetWorker === w) ea.targetWorker = null;
+  return true;
+}
+function closeFireModal() {
+  fireTarget = null;
+  const modal = document.getElementById('fire-modal');
+  if (modal) modal.classList.remove('open');
+}
+function openFireModal(w) {
+  if (!w || !ideaWorkers.includes(w)) return;
+  if (typeof TycoonStaff !== 'undefined' && !TycoonStaff.canFire(ideaWorkers.length)) return;
+  fireTarget = w;
+  const pay = staffPay(w);
+  const q = typeof TycoonStaff !== 'undefined' ? TycoonStaff.quote(pay, featurePrice, w.externalMult || 1) : null;
+  const severanceDue = q ? q.severance : pay * 2;
+  const ship = q ? q.shippingPerMin : 0;
+  const drop = q ? q.moraleDrop : 8;
+  const back = q ? q.moraleRecover : 5;
+  const who = document.getElementById('fire-who');
+  const stats = document.getElementById('fire-stats');
+  if (who) who.textContent = w.name || 'This engineer';
+  const cover = Math.min(Math.max(0, state.cash), severanceDue);
+  const morale = ideaWorkers.length > 1
+    ? '−' + drop + ', then +' + back + ' as they settle'
+    : 'No one else left to feel it';
+  if (stats) {
+    stats.innerHTML =
+      '<div class="row"><span>Payroll saved</span><strong>$' + fmtCash(pay) + '/min</strong></div>' +
+      '<div class="row"><span>Shipping lost</span><strong>~$' + fmtCash(ship) + '/min</strong></div>' +
+      '<div class="row"><span>Severance, two weeks</span><strong>$' + fmtCash(severanceDue) + '</strong></div>' +
+      '<div class="row"><span>Due now</span><strong>$' + fmtCash(cover) + '</strong></div>' +
+      '<div class="row"><span>Morale</span><strong>' + morale + '</strong></div>';
+  }
+  const modal = document.getElementById('fire-modal');
+  if (modal) modal.classList.add('open');
+}
+function confirmFire() {
+  const w = fireTarget;
+  closeFireModal();
+  if (!w || !ideaWorkers.includes(w)) return;
+  if (typeof TycoonStaff !== 'undefined' && !TycoonStaff.canFire(ideaWorkers.length)) return;
+  const pay = staffPay(w);
+  const due = typeof TycoonStaff !== 'undefined' ? TycoonStaff.severance(pay) : pay * 2;
+  const bill = typeof TycoonStaff !== 'undefined'
+    ? TycoonStaff.applySeverance(state.cash, due)
+    : { cash: Math.max(0, state.cash - Math.min(state.cash, due)), paid: Math.min(Math.max(0, state.cash), due) };
+  state.cash = bill.cash;
+  if (bill.paid > 0) showSpendPop(Math.round(bill.paid));
+  const name = w.name || 'Engineer';
+  const alone = ideaWorkers.length === 1;
+  releaseEngineer(w);
+  if (!alone && typeof TycoonStaff !== 'undefined') {
+    changeMorale(-TycoonStaff.FIRE.moraleDrop, name + ' was let go');
+    fireSettleT = TycoonStaff.FIRE.recoverSeconds;
+    fireSettleGain += TycoonStaff.FIRE.moraleRecover;
+  }
+  const toast = alone
+    ? name + ' was the only engineer. Shipping pauses until you hire.'
+    : name + ' is off the team. Payroll −$' + fmtCash(pay) + '/min.';
+  showToast(toast, 'event', 'standard');
+  addFeedEntry('👋 ' + toast + (bill.paid > 0 ? ' Severance $' + fmtCash(Math.round(bill.paid)) + '.' : ''));
+  refreshHud();
+  saveGame();
+}
+document.getElementById('team-roster').addEventListener('click', e => {
+  const btn = e.target.closest('[data-fire]');
+  if (!btn) return;
+  const w = ideaWorkers[Number(btn.dataset.fire)];
+  if (w) openFireModal(w);
+});
+document.getElementById('fire-cancel').addEventListener('click', closeFireModal);
+document.getElementById('fire-confirm').addEventListener('click', confirmFire);
+
 function renderHirePanel() {
   // Engineers can sit at 'eng' desks + any generic 'any' desk
   const engCapacity = plots.filter(p => p.active && deskAcceptsRole(p, 'eng')).length;
@@ -7095,6 +7287,7 @@ function renderHirePanel() {
     // feature had already shipped. Wait until the loop is visible.
     if (vps.length === 0 && totalFeaturesShipped >= 3) showTip('vp');
   }
+  renderTeamRoster();
 }
 
 hireBtnEl.addEventListener('click', () => {
@@ -7864,7 +8057,7 @@ function trapModalFocus(el) {
   mo.observe(el, { attributes: true, attributeFilter: ['class'] });
 }
 for (const mid of ['tip-modal', 'ipo-modal', 'elevator-modal', 'achievements-modal', 'win-modal',
-  'theme-modal', 'founder-modal', 'board-modal', 'help-modal', 'dash-modal', 'welcome-modal', 'wall-modal']) {
+  'theme-modal', 'founder-modal', 'board-modal', 'help-modal', 'dash-modal', 'welcome-modal', 'wall-modal', 'fire-modal']) {
   const el = document.getElementById(mid);
   if (!el) continue;
   new MutationObserver(() => {
@@ -8152,7 +8345,7 @@ function updateAcq(dt) {
   // same browsing overlays as Founder Shop — they have to stay on this
   // list when a new one lands (see the focus-trap roster). board-modal
   // stays: a live vote is also busy.
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     acqNextT = 25;
     return;
   }
@@ -8254,7 +8447,7 @@ function updateOnsite(dt) {
   if (prestigeLevel < 1) return;
   onsiteNextT -= dt;
   if (onsiteNextT > 0) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     onsiteNextT = 25;
     return;
   }
@@ -8351,7 +8544,7 @@ function updateLaunch(dt) {
   launchNextT -= dt;
   if (launchNextT > 0) return;
   // A launch window never opens over another modal or pitch.
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     launchNextT = 25;
     return;
   }
@@ -8437,7 +8630,7 @@ function updatePoach(dt) {
   if (prestigeLevel < 1) return;
   poachNextT -= dt;
   if (poachNextT > 0) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     poachNextT = 25;
     return;
   }
@@ -8556,7 +8749,7 @@ function updateRetreat(dt) {
   if (prestigeLevel < 1) return;
   retreatNextT -= dt;
   if (retreatNextT > 0) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     retreatNextT = 25;
     return;
   }
@@ -8624,7 +8817,7 @@ function updateBoard(dt) {
   // Don't convene over another modal.
   // TYC-61: same browsing-overlay miss as the offer spawners. board-modal
   // is omitted because this IS the board vote.
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open')) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open')) {
     boardNextT = 20;
     return;
   }
@@ -8755,7 +8948,7 @@ function updateRfp(dt) {
   if (rivalDone || seasonGoalHit) return;
   rfpNextT -= dt;
   if (rfpNextT > 0) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     rfpNextT = 25;
     return;
   }
@@ -8871,7 +9064,7 @@ function updateHackathon(dt) {
   }
   hackNextT -= dt;
   if (hackNextT > 0) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     hackNextT = 25;
     return;
   }
@@ -8949,7 +9142,7 @@ function updateTroll(dt) {
   if (prestigeLevel < 1) return;   // trolls only sue companies worth suing
   trollNextT -= dt;
   if (trollNextT > 0) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     trollNextT = 25;
     return;
   }
@@ -9055,7 +9248,7 @@ function updateMentor(dt) {
   if (mentorOn()) return;   // one mentor at a time — the pitch waits for a vacancy
   mentorNextT -= dt;
   if (mentorNextT > 0) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     mentorNextT = 25;
     return;
   }
@@ -9170,7 +9363,7 @@ function updateWar(dt) {
   if (warUsedSeason || rivalDone || seasonGoalHit) return;
   const mine = typeof seasonRecurringRevenue === 'number' ? seasonRecurringRevenue : 0;
   if (rivalRev < rivalTarget() * 0.75 || mine >= rivalRev) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || bridgeOffer || keynoteOffer || sreOffer || migrateOffer) {
     warNextT = 25;
     return;
   }
@@ -9361,7 +9554,7 @@ function updateBridge(dt) {
   bridgeNextT = 20;
   if (prestigeLevel < 1 || bridgeTakenSeason) return;
   if (state.cash >= BRIDGE_FLOOR) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || keynoteOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || keynoteOffer || sreOffer || migrateOffer) {
     return;
   }
   makeBridgeOffer();
@@ -9469,7 +9662,7 @@ function updateKeynote(dt) {
   keynoteNextT = 25;
   if (prestigeLevel < 1 || keynoteDoneSeason || keynote) return;
   if (seasonRecurringRevenue < currentGoalTarget() * 0.25) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || sreOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || sreOffer || migrateOffer) {
     return;
   }
   makeKeynoteOffer();
@@ -9558,7 +9751,7 @@ function updateSre(dt) {
   if (sreNextT > 0) return;
   sreNextT = 25;
   if (prestigeLevel < 1 || outagesSeen < 1 || sreHeldSeason || sreShield || outage) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || migrateOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || migrateOffer) {
     return;
   }
   makeSreOffer();
@@ -9650,7 +9843,7 @@ function updateMigrate(dt) {
   if (migrateNextT > 0) return;
   migrateNextT = 25;
   if (prestigeLevel < 1 || outagesSeen < 2 || outage) return;
-  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer) {
+  if (document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open') || acqOffer || onsiteOffer || launchOffer || poachOffer || retreatOffer || rfpOffer || hackOffer || trollOffer || mentorOffer || warOffer || bridgeOffer || keynoteOffer || sreOffer) {
     return;
   }
   makeMigrateOffer();
@@ -11809,7 +12002,7 @@ drawerBackdropEl.onclick = () => setSidebar(false);
 // Close drawer after tapping any action inside it (buy, hire, upgrade, etc.)
 leftPanelEl.addEventListener('click', e => {
   const btn = e.target.closest('button');
-  if (!btn || btn.id === 'rival-pace') return;
+  if (!btn || btn.id === 'rival-pace' || btn.classList.contains('fire-btn')) return;
   // Only auto-close on mobile
   if (window.matchMedia('(max-width: 900px)').matches) {
     // Slight delay so the click effect / state-change UI can finish
@@ -13242,6 +13435,13 @@ let mouseScreenX = -1e9, mouseScreenY = -1e9;
 addEventListener('mousemove', e => { mouseScreenX = e.clientX; mouseScreenY = e.clientY; });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  const fireOpen = document.getElementById('fire-modal')?.classList.contains('open');
+  if (fireOpen && (k === 'escape' || (k === 'enter' && !e.repeat))) {
+    e.preventDefault();
+    if (k === 'enter') confirmFire();
+    else closeFireModal();
+    return;
+  }
   keys[k] = true;
   // Escape dismisses browsing modals; Board Meeting requires a decision or timeout.
   if (k === 'escape') {
@@ -13768,6 +13968,8 @@ class OfficeFloor extends Floor {
     updateCeoDeskWork(dt);
     updatePlayerEspressoRefill(dt);
     updateIdeaWorkers(dt);
+    tickPayroll(dt);
+    tickFireSettle(dt);
     updateExecutiveAssistants(dt);
     updateVPs(dt);
     updateAEs(dt);
@@ -14728,16 +14930,24 @@ const SAVE_SCHEMA = [
       p.ideaWorkers = ideaWorkers.length;
       p.ideaWorkerExternals = ideaWorkers.map(w => !!w.external);
       p.ideaWorkerXP = ideaWorkers.map(w => w.xp || 0);   // TYC-5
+      p.ideaWorkerNames = ideaWorkers.map(w => w.name || '');
+      p.ideaWorkerPay = ideaWorkers.map(w => w.weeklyPay || 0);
     },
     // Re-spawn idea workers silently (free on load).
     // (p.supportStaff — legacy barista + runner roles; ignored.)
+    // Missing names and pay are filled in. Cash, headcount, and XP stay.
     read: p => {
       if (!p.ideaWorkers) return;
       const flags = Array.isArray(p.ideaWorkerExternals) ? p.ideaWorkerExternals : [];
       const xps = Array.isArray(p.ideaWorkerXP) ? p.ideaWorkerXP : [];
+      const names = Array.isArray(p.ideaWorkerNames) ? p.ideaWorkerNames : [];
+      const pays = Array.isArray(p.ideaWorkerPay) ? p.ideaWorkerPay : [];
       for (let i = 0; i < p.ideaWorkers; i++) {
+        const opts = { external: !!flags[i] };
+        if (typeof names[i] === 'string' && names[i].trim()) opts.name = names[i].slice(0, 24);
+        if (typeof pays[i] === 'number' && pays[i] > 0) opts.weeklyPay = Math.min(999, Math.round(pays[i]));
         // spawnIdeaWorker returns a boolean — grab the roster tail for XP.
-        if (spawnIdeaWorker({ external: !!flags[i] }) && typeof xps[i] === 'number') {
+        if (spawnIdeaWorker(opts) && typeof xps[i] === 'number') {
           ideaWorkers[ideaWorkers.length - 1].xp = xps[i];
         }
       }
