@@ -58,6 +58,21 @@ const LightCyclesGame = (() => {
     // Mobile swipe steers P1 (solo mode is the touch experience; 2P shares
     // one keyboard by design and the mode button says so).
     let touchStartX, touchStartY;
+    canvas.addEventListener('pointerdown', e => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      if (paused) return;
+      if (!running || gameOver) { start(); return; }
+      const rider = riders && riders[0];
+      if (!rider || !rider.alive) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
+      const x = (e.clientX - rect.left) / rect.width * WIDTH;
+      const y = (e.clientY - rect.top) / rect.height * HEIGHT;
+      const dx = x - (rider.x * GRID + GRID / 2);
+      const dy = y - (rider.y * GRID + GRID / 2);
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      steer(0, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+    });
     canvas.addEventListener('touchstart', e => {
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
@@ -124,7 +139,7 @@ const LightCyclesGame = (() => {
   }
 
   function handleKey(e) {
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restart(); return; }
     if (paused) { e.preventDefault(); return; }
     const startKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'w', 'W', 'a', 'A', 's', 'S', 'd', 'D'];
