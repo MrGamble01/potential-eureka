@@ -624,8 +624,8 @@
         #view-pong .game-info { margin: 2px 0 8px; }
         #view-pong .game-controls { margin: 6px 0 0; }
         #pong-canvas {
-          width: auto !important;
-          height: calc(100dvh - 250px) !important;
+          width: min(1120px, 90vw, calc((100dvh - 250px) * 760 / 480)) !important;
+          height: auto !important;
           max-width: min(1120px, 90vw) !important;
           max-height: calc(100dvh - 250px) !important;
           aspect-ratio: 760 / 480;
