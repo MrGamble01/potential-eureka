@@ -783,3 +783,27 @@ canvas.game-canvas {
 .wc-lastwords { margin-top: 10px; font-size: 12px; color: var(--text-dim, #7D8590); display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; min-height: 18px; }
 .wc-lastwords span { font-weight: 800; color: var(--text, #E6EDF3); letter-spacing: 1px; }
 .wc-lastwords em { font-style: normal; color: var(--success, #3FB950); font-weight: 700; }
+
+/* Gutterlight play: the how-to and the score stay readable on the green. */
+#view-gutterlight .game-subtitle {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #d5deea;
+}
+@media (min-height: 521px) {
+  #view-gutterlight .game-subtitle {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+}
+#view-gutterlight .game-info { font-size: 16px; }
+#view-gutterlight .game-info strong {
+  color: #f2c14e;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+#view-gutterlight .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+}
