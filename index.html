@@ -874,6 +874,31 @@
 
   <!-- ===================== NEON BREAKER ===================== -->
   <section id="view-breakout" class="view">
+    <style>
+      #view-breakout .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-breakout.view.active) .hub-footer { display: none !important; }
+        #view-breakout.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-breakout .game-container { max-width: 1200px; }
+        #view-breakout .game-header { margin-bottom: 4px; }
+        #view-breakout .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-breakout .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-breakout .game-subtitle { display: none; }
+        #view-breakout .game-info { margin: 2px 0 8px; }
+        #view-breakout .game-controls { margin: 6px 0 0; }
+        #breakout-powers { display: none; }
+        #breakout-lens { margin: 0 0 6px; }
+        #breakout-canvas {
+          width: auto !important;
+          height: calc(100dvh - 278px) !important;
+          max-width: min(1080px, 90vw) !important;
+          max-height: calc(100dvh - 278px) !important;
+          aspect-ratio: 720 / 520;
+          cursor: none;
+        }
+        #view-breakout .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -896,6 +921,7 @@
         <canvas id="breakout-canvas" class="game-canvas" role="img" aria-label="Neon Breaker play field"></canvas>
         <div id="breakout-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
+      <p class="lap-keys">Move the mouse to slide the paddle. A and D or the arrows step it. Space launches. Esc pauses. R restarts.</p>
       <div class="game-controls" style="margin-top:12px">
         <button class="primary" onclick="BreakoutGame.start()">New Game</button>
         <button type="button" id="breakout-pause" onclick="BreakoutGame.togglePause()">Pause</button>

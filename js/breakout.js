@@ -92,11 +92,14 @@ const BreakoutGame = (() => {
   }
 
   function onKey(e) {
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); start(); return; }
     if (paused) return;
     if (e.key === ' ' || e.key === 'ArrowUp') { launch(); e.preventDefault(); }
-    else if (e.key === 'ArrowLeft')  { pointerX = (paddleX + paddleW / 2) - 44; }
-    else if (e.key === 'ArrowRight') { pointerX = (paddleX + paddleW / 2) + 44; }
+    else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { pointerX = (paddleX + paddleW / 2) - 44; e.preventDefault(); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { pointerX = (paddleX + paddleW / 2) + 44; e.preventDefault(); }
   }
 
   function resetGame(startRun) {
