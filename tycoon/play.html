@@ -2401,6 +2401,7 @@
 <script src="/js/living-world.js"></script>
 <script src="/js/moments.js"></script>
 <script src="/tycoon/rival-pace.js"></script>
+<script src="/tycoon/equity.js"></script>
 <script src="/tycoon/staff-math.js"></script>
 <script src="/tycoon/soc2.js"></script>
 <script src="/tycoon/techdebt.js"></script>
@@ -10514,9 +10515,16 @@ function raiseFunding() {
   if (fundingRoundIdx >= FUNDING_ROUNDS.length) return;
   const r = FUNDING_ROUNDS[fundingRoundIdx];
   if (!r.req()) return;
+  const preMoney = companyValuation();
   fundingRoundIdx++;
   const amt = Math.round(r.amount * (founderHas('angel') ? 1.25 : 1));
   addCash(amt, 'funding');
+  if (window.TycoonEquity && TycoonEquity.onRaise) {
+    const raised = TycoonEquity.onRaise({ index: fundingRoundIdx, amount: amt, preMoney: preMoney });
+    if (raised && raised.morale && typeof changeMorale === 'function') {
+      changeMorale(raised.morale, 'Down round — priced under the last post-money');
+    }
+  }
   showToast(`🎉 ${r.label} closed! +$${amt.toLocaleString()}${founderHas('angel') ? ' (👼 +25%)' : ''}`, 'milestone');
   addFeedEntry(`💼 ${r.label} raised +$${amt.toLocaleString()}`);
   // Funding rounds are big moments — celebrate them.
@@ -14023,6 +14031,7 @@ document.getElementById('restart-btn').addEventListener('click', () => {
     }
     if (joy !== null) lsSet(LS.joystick, joy);
     if (window.EurekaPersist) window.EurekaPersist.progress.clear(VARIANT.id === 'beagle' ? 'beagle' : 'tycoon');
+    if (window.TycoonEquity && TycoonEquity.reset) TycoonEquity.reset();
   } catch (_) {}
   location.reload();
 });
@@ -14639,6 +14648,7 @@ function doIPO() {
   bridgeTakenSeason = false; bridgeOffer = null; refreshBridgeChip();   // TYC-24: the IPO washes the dilution out
   rollClimate();     // ...and its own market climate (TYC-10)
   fundingRoundIdx = 0;
+  if (window.TycoonEquity && TycoonEquity.reset) TycoonEquity.reset();
   dealSpeedMult = 1; ideaSpeedMult = 1; dealValueMult = prestigeMultiplier;
   eventDealMult = 1; eventIdeaMult = 1; corpDealMult = 1; burstIdeaMult = 1; burstGen++;
   publishHall();
@@ -15926,6 +15936,9 @@ attachMoments();
 syncLobbyProps();
 window.TYC_PLATE = momentCanvas;
 if (window.TycoonLeaderboard) TycoonLeaderboard.attach({ valuation: companyValuation, fmt: fmtCash });
+if (window.TycoonEquity && TycoonEquity.attach) {
+  TycoonEquity.attach({ roundIndex: function () { return fundingRoundIdx; }, panel: document.getElementById('funding-panel') });
+}
 
 requestAnimationFrame(loop);
 
