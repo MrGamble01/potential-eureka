@@ -988,6 +988,32 @@
       margin-bottom: 0; width: auto; flex-wrap: nowrap; gap: 10px; white-space: nowrap;
     }
     #goal-hud.goal-compact .goal-meta > :not(#goal-pct) { display: none !important; }
+    /* Laptop keeps the season bar open. A 5px track and an 11px label
+       were easy to miss under the achievement toasts. */
+    #goal-hud:not(.goal-compact) {
+      min-width: 300px;
+      max-width: 420px;
+    }
+    #goal-hud:not(.goal-compact) .goal-header { font-size: 15px; }
+    #goal-hud:not(.goal-compact) .goal-header #goal-pct { font-size: 15px; }
+    #goal-hud:not(.goal-compact) .goal-track { height: 10px; border-radius: 5px; }
+    #goal-now {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.35;
+      color: #d6deea;
+    }
+    #goal-hud.goal-pulse { animation: goalPulse 0.55s ease 2; }
+    @keyframes goalPulse {
+      50% { transform: translateX(-50%) scale(1.03); border-color: rgba(252,211,77,0.9); }
+    }
+    /* The career toast and the sparks pill own the top-center for a
+       few seconds. Drop the open bar below them so the season goal
+       stays readable while that feedback is on screen. */
+    @media (min-width: 1100px) and (min-height: 700px) {
+      #goal-hud:not(.goal-compact) { top: 156px; }
+    }
     #goal-hud .goal-header { pointer-events: auto; cursor: pointer; }
     #annex-chip { display: none; font-size: 9px; color: #86efac; margin-top: 2px; letter-spacing: 0.3px; }
     #annex-chip.on { display: block; }
@@ -1934,6 +1960,7 @@
 <div id="goal-hud" class="goal-compact" aria-label="Season goal progress">
   <div class="goal-header"><span id="goal-label">🎯 $1M ARR</span><span class="goal-meta"><span id="launch-chip" tabindex="0"></span><span id="onsite-chip" tabindex="0"></span><span id="retreat-chip" tabindex="0"></span><span id="hack-chip" tabindex="0"></span><span id="mentor-chip" tabindex="0" style="display:none"></span><span id="war-chip" tabindex="0" style="display:none"></span><span id="bridge-chip" tabindex="0" style="display:none"></span><span id="keynote-chip" tabindex="0" style="display:none"></span><span id="analyst-chip" tabindex="0" style="display:none"></span><span id="sre-chip" tabindex="0" style="display:none"></span><span id="retro-chip" tabindex="0" style="display:none"></span><span id="royalty-chip" tabindex="0" style="display:none"></span><span id="migrate-chip" tabindex="0" style="display:none"></span><span id="dividend-chip" tabindex="0" style="display:none"></span><span id="moonshot-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="hedge-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="factor-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="endow-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="record-chip" tabindex="0" style="display:none"></span><span id="history-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="ring-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="visitor-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="reunion-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="photo-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="toast-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="guest-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="bench-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="story-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="song-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="capsule-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="mural-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="docent-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="mark-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="archive-chip" tabindex="0" style="display:none;cursor:pointer"></span><span id="acq-chip" tabindex="0"></span><span id="climate-chip" tabindex="0"></span><span id="goal-pb" tabindex="0" title="Your personal best time for this season's goal. Beat it!"></span><span id="goal-eta" tabindex="0" title="Estimated time to fill the goal at current revenue rate"></span><span id="goal-pct">0%</span></span></div>
   <div class="goal-track"><div class="goal-fill" id="goal-fill"></div></div>
+  <div id="goal-now">Hire an engineer. Features they ship fill this bar.</div>
   <div id="goal-hall-label" title="The office across the hall — a ghost of your best season, saved in this browser. No server.">🚪 Hall</div>
   <button type="button" id="annex-btn">🏢 The Annex</button>
   <div id="annex-chip" title="Mira, Sol, and Penn kept the annex. Deals +6% this season.">🏢 Annex · +6%</div>
@@ -2034,12 +2061,12 @@
 <div id="welcome-modal" role="dialog" aria-modal="true" aria-label="Welcome to Startup Tycoon">
   <div class="ach-panel" style="text-align:left">
     <div class="ach-title" style="background:linear-gradient(135deg,#3FB950,#22c55e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-align:center">Welcome to Startup Tycoon</div>
-    <div class="ach-progress" style="text-align:center">A 30-second crash course</div>
-    <div style="font-size:13px;line-height:1.7;color:#cdd5df;margin:10px 4px 12px">
-      <div style="margin:6px 0"><strong style="color:#fcd34d">1.</strong> <strong>Hire an engineer</strong> (top-left). They sit at a desk and ship features for cash.</div>
-      <div style="margin:6px 0"><strong style="color:#fcd34d">2.</strong> Engineers burn <strong>🥫 Zyn</strong> as they ship. Top up dry desks yourself, or buy a Zyn Stash / hire an EA to restock.</div>
-      <div style="margin:6px 0"><strong style="color:#fcd34d">3.</strong> Around <strong>$200</strong> hire a <strong>BDR</strong> — they close deals for bigger pops.</div>
-      <div style="margin:6px 0"><strong style="color:#fcd34d">4.</strong> Fill the goal bar at the top, then <strong>IPO</strong> for a permanent multiplier.</div>
+    <div class="ach-progress" style="text-align:center">The first minute</div>
+    <div style="font-size:15px;line-height:1.55;color:#cdd5df;margin:10px 4px 14px">
+      <div style="margin:8px 0">You start with enough cash for one hire. The bar at the top is this season: <strong style="color:#fcd34d">$25k</strong> in revenue.</div>
+      <div style="margin:8px 0"><strong style="color:#fcd34d">1.</strong> <strong>Hire an engineer</strong> for $75. The blue Hire card does it. They sit at a desk and ship features for cash.</div>
+      <div style="margin:8px 0"><strong style="color:#fcd34d">2.</strong> The first feature pays, cash pops, and the bar moves. That is the whole loop.</div>
+      <div style="margin:8px 0"><strong style="color:#fcd34d">3.</strong> Fill the bar, then IPO for the next season.</div>
     </div>
     <button class="tip-ok" id="welcome-start-btn">Let's go →</button>
   </div>
@@ -5646,8 +5673,8 @@ function updateIdeaWorkers(dt) {
         w.state = S.PING_PONGING; w.waitT = 5.0;
         showToast('🏓 Taking a ping pong break!', '', 'ambient');
       } else if (w.state === S.TO_DELIVER) {
-        addRevenue(w.productValue);
         totalFeaturesShipped++; careerEmit('ship');
+        addRevenue(w.productValue);
         if (window.EurekaFeel) EurekaFeel.drip({
           x: innerWidth * 0.72,
           y: 88,
@@ -5769,8 +5796,8 @@ function updatePlayerProximityWork(dt) {
     playerWorkProgress = 0;
     setPaperStackProgress(p.paperStack, 0);
     const earned = computeDealValue();
-    addRevenue(earned);
     totalFeaturesShipped++; careerEmit('ship');
+    addRevenue(earned);
     officeFeel('ship', '+$' + fmtCash(earned), { color: '#7ee787', haptic: true });
     checkProductVersion();
     totalUsers += Math.max(1, Math.floor(earned / 4));
@@ -5807,8 +5834,8 @@ function updateCeoDeskWork(dt) {
     ceoWorkProgress = 0;
     setPaperStackProgress(ceoPaperStack, 0);
     const earned = computeDealValue();
-    addRevenue(earned);
     totalFeaturesShipped++; careerEmit('ship');
+    addRevenue(earned);
     officeFeel('ship', '+$' + fmtCash(earned), { color: '#7ee787', haptic: true });
     checkProductVersion();
     totalUsers += Math.max(1, Math.floor(earned / 4));
@@ -7063,7 +7090,10 @@ function renderHirePanel() {
     hireVpBtnEl.disabled = vpLock !== null;
     hireVpBtnEl.innerHTML = `${vpButtonLabel()}<span class="cost">${maxed ? '' : (vpLock || `$${fmtCash(vcost)}`)}</span>`;
     hireVpBtnEl.title = vpLock ? `Can't promote: ${vpLock}` : `Promote + multiply every shipped feature — $${fmtCash(vcost)}`;
-    if (vps.length === 0) showTip('vp');
+    // The Lead Engineer tip used to open the moment the first
+    // engineer sat down, and it covered the desk until the first
+    // feature had already shipped. Wait until the loop is visible.
+    if (vps.length === 0 && totalFeaturesShipped >= 3) showTip('vp');
   }
 }
 
@@ -7089,7 +7119,9 @@ hireBtnEl.addEventListener('click', () => {
   showToast(hired, 'milestone');
   changeMorale(+3, 'Grew from within');
   SFX.hire(); Haptics.hire();
-  showTip('goal');
+  // The old tip covered the office and called the $25k bar "$1M ARR".
+  // Open the real bar instead, and leave the hire toast visible.
+  revealSeasonGoal();
 });
 const hireExtEngBtnEl  = document.getElementById('hire-ext-eng-btn');
 const hireExtEngCostEl = document.getElementById('hire-ext-eng-cost');
@@ -7270,11 +7302,27 @@ document.getElementById('win-continue-btn').addEventListener('click',
 winModalEl.addEventListener('click', e => { if (e.target === winModalEl) winModalEl.classList.remove('open'); });
 
 const goalHudEl = document.getElementById('goal-hud');
+function laptopGoalOpen() {
+  return matchMedia('(min-width: 1100px) and (min-height: 700px)').matches;
+}
 if (goalHudEl) {
+  // A phone keeps the chip so the bar does not cover the office.
+  // A laptop has room: the season target should be a bar, not a secret.
+  if (laptopGoalOpen()) goalHudEl.classList.remove('goal-compact');
   goalHudEl.addEventListener('click', (e) => {
     if (e.target.closest('button, [id$="-chip"]')) return;
     goalHudEl.classList.toggle('goal-compact');
   });
+}
+function revealSeasonGoal() {
+  if (!goalHudEl) return;
+  if (laptopGoalOpen()) {
+    goalHudEl.classList.remove('goal-compact');
+    goalHudEl.classList.remove('goal-pulse');
+    void goalHudEl.offsetWidth;
+    goalHudEl.classList.add('goal-pulse');
+  }
+  refreshGoalCaption();
 }
 const goalSparkEl = document.getElementById('goal-spark');
 const goalSparkCtx = goalSparkEl.getContext('2d');
@@ -7320,8 +7368,18 @@ function drawSparkline() {
 function updateGoalHud(cumulative) {
   const target = currentGoalTarget();
   const pct = Math.min(1, cumulative / target);
-  goalFillEl.style.width = (pct * 100).toFixed(1) + '%';
-  goalPctEl.textContent = Math.floor(pct * 100) + '%';
+  // $8 against a $25k season is a fraction of a pixel. Keep the
+  // label honest and give the track a sliver so the first ship reads.
+  let widthPct = pct * 100;
+  if (cumulative > 0 && widthPct < 3) widthPct = 3;
+  goalFillEl.style.width = widthPct.toFixed(1) + '%';
+  goalPctEl.textContent = (cumulative > 0 && pct < 0.01) ? '<1%' : (Math.floor(pct * 100) + '%');
+  if (cumulative > 0 && goalHudEl.dataset.seeded !== '1') {
+    goalHudEl.dataset.seeded = '1';
+    goalHudEl.classList.remove('goal-pulse');
+    void goalHudEl.offsetWidth;
+    goalHudEl.classList.add('goal-pulse');
+  }
   // Live ETA: based on recent $/min, project remaining time. Hidden
   // when the goal is hit, when there's no rate yet, or when ETA is
   // implausibly large (>99 min — usually just "you haven't started").
@@ -7354,6 +7412,21 @@ function updateGoalHud(cumulative) {
   goalHudEl.classList.toggle('complete', seasonGoalHit);
   pushSparkSample(cumulative);
   drawSparkline();
+  refreshGoalCaption();
+}
+function refreshGoalCaption() {
+  const el = document.getElementById('goal-now');
+  if (!el) return;
+  const target = fmtCash(currentGoalTarget());
+  const paid = fmtCash(typeof seasonRecurringRevenue === 'number' ? seasonRecurringRevenue : 0);
+  const price = typeof featurePrice === 'number' ? featurePrice : 8;
+  if (!ideaWorkers.length) {
+    el.textContent = `Hire an engineer. Features they ship fill this bar to $${target}.`;
+  } else if (!totalFeaturesShipped) {
+    el.textContent = `Engineer at a desk. The first feature pays $${price} and starts the bar.`;
+  } else {
+    el.textContent = `$${paid} of $${target} this season. Each ship adds to it.`;
+  }
 }
 // Refresh the displayed target/sub-text when prestige or theme changes
 function refreshGoalLabels() {
@@ -10526,6 +10599,16 @@ function resolveNextAction() {
       },
     };
   }
+  // The first feature has to land before "raise money" is the next step.
+  // Otherwise the hire feels like it did nothing.
+  if (ideaWorkers.length > 0 && totalFeaturesShipped === 0) {
+    const pay = typeof featurePrice === 'number' ? featurePrice : 8;
+    return {
+      title: 'Watch the first feature ship',
+      sub: `Your engineer is writing it. It pays $${pay} and starts the bar.`,
+      action: () => showToast('They drop it on your desk. Cash pops when it lands.', '', 'standard'),
+    };
+  }
   // 2. Free funding round available (pre-seed is always free-gated to true)
   if (fundingRoundIdx < FUNDING_ROUNDS.length) {
     const r = FUNDING_ROUNDS[fundingRoundIdx];
@@ -13512,7 +13595,7 @@ const TIPS = {
   },
   goal: {
     title: '🎯 Season goal',
-    body: 'See the gold bar at the top? That tracks your team\'s ARR toward $1M. Hit it and a 🏆 trophy fires with your run stats. IPO to start a fresh season at a higher revenue multiplier and chase it again.',
+    body: 'The bar at the top is this season\'s revenue goal. Each feature an engineer delivers pays cash and fills it. Hit the bar, then IPO for a fresh season at a higher multiplier.',
   },
 };
 const tipModalEl = document.getElementById('tip-modal');
@@ -15261,6 +15344,7 @@ addCash(_isFreshStart ? (VARIANT.freshCash != null ? VARIANT.freshCash : 400) : 
 renderFunding();
 updateStarterWallDecor();
 refreshGoalLabels();
+refreshGoalCaption();
 refreshTrophyBadge();
 setInterval(saveGame, 5000);
 addEventListener('beforeunload', saveGame);
