@@ -34,6 +34,13 @@ const InkflipGame = (() => {
     canvas.addEventListener('mousemove', e => aim(cellFromEvent(e)));
     canvas.addEventListener('mouseleave', () => draw());
     document.addEventListener('keydown', Utils.whenViewActive('view-inkflip', onKey));
+    // The finished-table card covers the board, so a click on it never
+    // reaches the canvas. The card has to deal the next table itself.
+    const ov = document.getElementById('inkflip-overlay');
+    if (ov && !ov.dataset.bound) {
+      ov.dataset.bound = '1';
+      ov.addEventListener('click', () => { if (over) restart(); });
+    }
     loop = Utils.gameLoop(tick);
     loop.start();
     draw();
@@ -248,7 +255,7 @@ const InkflipGame = (() => {
         mine + ' dark · ' + theirs + ' light',
         'Best finish: ' + best,
       ],
-      hint: 'Restart deals a fresh table',
+      hint: 'Press R or click for a new table',
     });
     updateInfo();
   }
