@@ -49,10 +49,14 @@ test('the anonymous device id stays on this browser and is not personal', () => 
   assert.equal(a.deviceId(), b.deviceId());
   assert.doesNotMatch(a.deviceId(), /@|name|email/i);
   assert.equal(deviceClass(390), 'phone');
-  assert.equal(deviceClass(768), 'tablet');
-  assert.equal(deviceClass(1024), 'tablet');
+  assert.equal(deviceClass(768), 'laptop');
+  assert.equal(deviceClass(1024), 'laptop');
+  assert.equal(deviceClass(1024, { touch: true }), 'tablet');
   assert.equal(deviceClass(1280), 'laptop');
-  assert.equal(deviceClass(1440), 'desktop');
+  assert.equal(deviceClass(1440), 'laptop');
+  assert.equal(deviceClass(1680), 'laptop');
+  assert.equal(deviceClass(1920), 'desktop');
+  assert.equal(deviceClass(1440, { touch: true, screenWidth: 1440 }), 'desktop');
   assert.equal(deviceClass(0), 'unknown');
 });
 
@@ -162,6 +166,45 @@ test('only the production host sends, and an automated browser does not', async 
   delete globalThis.location;
   Object.defineProperty(globalThis, 'navigator', navDesc);
   delete globalThis.fetch;
+});
+
+test('a heartbeat updates the same visit instead of starting another', () => {
+  const h = harness(1440);
+  const sent = [];
+  h.tracker.setSend((rows) => {
+    sent.push(rows.map((row) => ({ id: row.sessionId, ms: row.activeMs, klass: row.deviceClass })));
+    return true;
+  });
+  h.tracker.start('tycoon');
+  h.at(200);
+  h.tracker.pulse();
+  assert.equal(sent.length, 0);
+  h.at(1200);
+  h.tracker.pulse();
+  h.at(50000);
+  h.tracker.pulse();
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0][0].id, sent[1][0].id);
+  assert.equal(sent[0][0].ms, 1200);
+  assert.equal(sent[1][0].ms, 50000);
+  assert.equal(sent[0][0].klass, 'laptop');
+  assert.equal(h.tracker.snapshot().filter((row) => row.sessionId === sent[0][0].id).length, 0);
+});
+
+test('a 1440 screen is sent as a laptop with its size', () => {
+  const tracker = createPlayTracker({
+    width: () => 1200,
+    screen: () => ({ width: 1440, height: 900 }),
+    touch: () => false,
+    now: () => 0,
+  });
+  tracker.start('tycoon');
+  const row = tracker.snapshot()[0];
+  const payload = playPayload(row);
+  assert.equal(row.deviceClass, 'laptop');
+  assert.equal(payload.deviceClass, 'laptop');
+  assert.equal(payload.screenWidth, 1440);
+  assert.equal(payload.screenHeight, 900);
 });
 
 test('the hub and Grow Op are not play sessions', () => {

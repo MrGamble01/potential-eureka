@@ -15,6 +15,12 @@
    dropped. A network failure or a blocked request resolves false and
    stays in the buffer.
 
+   A visit is posted once it has been visible for 500ms, then again
+   about every 45s and when the tab hides, with the same event id.
+   The store keeps the longest copy of that id, so a heartbeat updates
+   the visit instead of adding another play. pagehide also sends with
+   sendBeacon so a closed tab is not the only chance to count.
+
    Visits are sent only from the production host. Localhost, preview
    deploys, and automated browsers (navigator.webdriver) do not post. */
 (function (root) {
@@ -42,11 +48,23 @@
     return bytes.slice(0, 8) + '-' + bytes.slice(8, 12) + '-4' + bytes.slice(13, 16) + '-' + bytes.slice(16, 20) + '-' + bytes.slice(20, 32);
   }
 
-  function deviceClass(width) {
+  var FLUSH_MS = 45000;
+  var START_MS = 1000;
+
+  // Width alone used to call anything 1440 or wider a desktop, so a
+  // maximized laptop never landed in the laptop bucket. A non-touch
+  // screen up to 1680px wide is a laptop. A touch screen in the tablet
+  // band stays a tablet. Phone stays under 768.
+  function deviceClass(width, hints) {
     if (!(width > 0)) return 'unknown';
-    if (width < 768) return 'phone';
-    if (width <= 1024) return 'tablet';
-    if (width < 1440) return 'laptop';
+    hints = hints || {};
+    var screenWidth = hints.screenWidth > 0 ? hints.screenWidth : width;
+    if (!(screenWidth > 0)) return 'unknown';
+    var touch = !!hints.touch;
+    if (screenWidth < 768) return 'phone';
+    if (touch && screenWidth <= 1366) return 'tablet';
+    if (!touch && screenWidth <= 1680) return 'laptop';
+    if (screenWidth <= 1024) return 'tablet';
     return 'desktop';
   }
 
@@ -69,7 +87,7 @@
     var ms = typeof started === 'number' ? started : Date.parse(started);
     var klass = record && record.deviceClass;
     if (klass !== 'phone' && klass !== 'tablet' && klass !== 'laptop' && klass !== 'desktop') klass = 'unknown';
-    return {
+    var payload = {
       site: 'eureka',
       gameId: record.game,
       startedAt: ms,
@@ -78,6 +96,9 @@
       deviceId: record.deviceId,
       eventId: record.sessionId
     };
+    if (record.screenWidth > 0) payload.screenWidth = Math.round(record.screenWidth);
+    if (record.screenHeight > 0) payload.screenHeight = Math.round(record.screenHeight);
+    return payload;
   }
 
   function canSend(record) {
@@ -116,6 +137,24 @@
     }, function () { return false; });
   }
 
+  // pagehide often cancels a fetch. sendBeacon cannot send
+  // application/json across origins (that would preflight), so the
+  // body is text/plain. The store parses the JSON either way.
+  function beaconPlays(rows) {
+    if (!allowSend()) return false;
+    var nav = root.navigator;
+    if (!nav || typeof nav.sendBeacon !== 'function' || !rows || !rows.length || !root.Blob) return false;
+    var queued = false;
+    for (var i = 0; i < rows.length; i++) {
+      if (!canSend(rows[i])) continue;
+      try {
+        var blob = new root.Blob([JSON.stringify(playPayload(rows[i]))], { type: 'text/plain' });
+        if (nav.sendBeacon(PLAY_URL, blob)) queued = true;
+      } catch (e) { /* the keepalive fetch in flush is the other path */ }
+    }
+    return queued;
+  }
+
   function gameId(path, hash) {
     var p = String(path || '');
     if (/grow-op|drug-lab/.test(p)) return null;
@@ -143,7 +182,20 @@
     var site = opts.site || 'eureka';
     var send = opts.send || null;
     var device = readDevice();
+    var screen = opts.screen || function () { return {}; };
+    var touch = opts.touch || function () { return false; };
     var active = null;
+
+    function classify() {
+      var info = screen() || {};
+      var w = width();
+      var screenWidth = info.width > 0 ? info.width : w;
+      return {
+        deviceClass: deviceClass(w, { touch: !!touch() || !!info.touch, screenWidth: screenWidth }),
+        screenWidth: screenWidth || 0,
+        screenHeight: info.height > 0 ? info.height : 0
+      };
+    }
 
     function readDevice() {
       var id = storage.getItem(DEVICE_KEY);
@@ -190,6 +242,8 @@
         sessionId: active.sessionId,
         deviceId: device,
         deviceClass: active.deviceClass,
+        screenWidth: active.screenWidth,
+        screenHeight: active.screenHeight,
         activeMs: elapsed(),
         startedAt: active.startedAt
       };
@@ -213,10 +267,13 @@
       if (!game) return stop();
       if (active && active.game === game) return;
       if (active) stop();
+      var kind = classify();
       active = {
         game: game,
         sessionId: randomId(),
-        deviceClass: deviceClass(width()),
+        deviceClass: kind.deviceClass,
+        screenWidth: kind.screenWidth,
+        screenHeight: kind.screenHeight,
         startedAt: new Date(now()).toISOString(),
         acc: 0,
         visibleSince: hidden() ? null : now()
@@ -273,12 +330,18 @@
       flush();
     }
 
+    function pulse() {
+      if (active) upsert(snapshotRecord());
+      flush();
+    }
+
     return {
       start: start,
       stop: stop,
       noteVisibility: noteVisibility,
       setSend: setSend,
       flush: flush,
+      pulse: pulse,
       snapshot: readBuffer,
       deviceId: function () { return device; }
     };
@@ -288,7 +351,15 @@
     var tracker = createPlayTracker({
       storage: root.localStorage,
       hidden: function () { return root.document.visibilityState === 'hidden'; },
-      width: function () { return root.innerWidth || 1280; }
+      width: function () { return root.innerWidth || (root.screen && root.screen.width) || 1280; },
+      screen: function () {
+        var s = root.screen || {};
+        return { width: s.width || 0, height: s.height || 0 };
+      },
+      touch: function () {
+        var nav = root.navigator;
+        return !!(nav && nav.maxTouchPoints > 0);
+      }
     });
 
     function sync() {
@@ -298,15 +369,24 @@
     }
 
     root.addEventListener('hashchange', sync);
-    root.document.addEventListener('visibilitychange', function () { tracker.noteVisibility(); });
-    root.addEventListener('pagehide', function () { tracker.stop(); });
+    root.document.addEventListener('visibilitychange', function () {
+      tracker.noteVisibility();
+      if (root.document.visibilityState === 'hidden') tracker.pulse();
+    });
+    root.addEventListener('pagehide', function () {
+      tracker.noteVisibility();
+      beaconPlays(tracker.snapshot());
+      tracker.stop();
+    });
     sync();
     tracker.setSend(postPlays);
+    root.setTimeout(function () { tracker.pulse(); }, START_MS);
+    root.setInterval(function () { tracker.pulse(); }, FLUSH_MS);
     tracker.gameId = gameId;
     return tracker;
   }
 
-  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass, playPayload: playPayload, postPlays: postPlays, allowSend: allowSend };
+  var api = { createPlayTracker: createPlayTracker, gameId: gameId, deviceClass: deviceClass, playPayload: playPayload, postPlays: postPlays, beaconPlays: beaconPlays, allowSend: allowSend };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root && root.document && root.document.head) root.EurekaPlay = boot();
   else if (root) root.EurekaPlay = api;
