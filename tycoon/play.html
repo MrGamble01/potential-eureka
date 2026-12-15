@@ -392,6 +392,19 @@
     }
     .team-card .who { font-weight: 800; font-size: 13px; color: #E6EDF3; }
     .team-card .meta { font-size: 11px; color: #9aa3ad; font-variant-numeric: tabular-nums; line-height: 1.35; }
+    .q-badge {
+      display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.02em; vertical-align: 1px;
+    }
+    .q-good { color: #3fb950; background: rgba(63,185,80,0.16); }
+    .q-bad { color: #ff8a82; background: rgba(248,81,73,0.16); }
+    .q-solid { color: #d0d7de; background: rgba(255,255,255,0.08); }
+    .q-wait { color: #9aa3ad; background: rgba(255,255,255,0.06); }
+    .morale-meter { margin: 6px 0 8px; }
+    .morale-top { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: #d0d7de; }
+    .morale-top strong { font-variant-numeric: tabular-nums; color: #fcd34d; }
+    .morale-track { margin-top: 4px; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .morale-fill { height: 100%; width: 70%; border-radius: 99px; background: linear-gradient(90deg, #f85149, #fcd34d 55%, #3fb950); }
     .fire-btn {
       box-sizing: border-box; min-width: 64px; min-height: 44px; padding: 8px 12px;
       border-radius: 8px; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 13px;
@@ -2220,6 +2233,10 @@
     <div id="hire-section">
       <div class="stat-line"><span>Engineers</span><span id="emp-count">0 / 9</span></div>
       <div class="stat-line"><span>Payroll</span><span id="payroll-line">$0/min</span></div>
+      <div id="morale-meter" class="morale-meter">
+        <div class="morale-top"><span>Team morale</span><strong id="morale-readout">70 → steady</strong></div>
+        <div class="morale-track" id="morale-track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70" aria-label="Team morale"><div id="morale-fill" class="morale-fill"></div></div>
+      </div>
       <div id="team-roster" class="team-roster"></div>
       <button class="hire-btn role-eng" id="hire-btn">💻 Hire Engineer<span class="cost" id="hire-cost">$75</span></button>
       <button class="hire-btn role-ext" id="hire-ext-eng-btn" style="margin-top:4px">👔 Hire External Engineer<span class="cost" id="hire-ext-eng-cost">$225</span></button>
@@ -5562,7 +5579,9 @@ function spawnIdeaWorker(opts = {}) {
     target: null,
     external: !!opts.external,
     externalMult: opts.external ? EXTERNAL_ENG_RATE_BONUS : 1.0,
-    morale: CONFIG.moraleDefault,
+    morale: Number.isFinite(opts.morale) ? Math.max(0, Math.min(100, opts.morale)) : CONFIG.moraleDefault,
+    quality: (opts.quality === 'good' || opts.quality === 'bad' || opts.quality === 'solid') ? opts.quality : (typeof TycoonStaff !== 'undefined' ? TycoonStaff.rollQuality(Math.random) : 'solid'),
+    shipped: Number.isFinite(opts.shipped) ? Math.max(0, Math.round(opts.shipped)) : 0,
     paperIdleT: 0,
     // Founder U (TYC-8): alumni hires arrive at L2. The roster save may
     // overwrite this with the worker's real XP right after — good: saved
@@ -5630,7 +5649,7 @@ function updateIdeaWorkers(dt) {
       // Bug outbreak (TYC-7): a bugged desk works at half speed; while the
       // fix is running the engineer does no feature work at all.
       const bugMult = w.fixingT > 0 ? 0 : (w.bugged ? 0.5 : 1);
-      const rate = CONFIG.workRateBase * ideaRateMult() * scaleWorkMult() * engTeamMultiplier * moraleWorkMult(w) * sprintRateMult() * (w.externalMult || 1) * (w.caffeinated ? CONFIG.caffeineBoost : 1.0) * stimWorkMult(w) * (rushActive ? CONFIG.rushBoost : 1.0) * w.bossBoost * waltAura * bugMult * xpWorkMult(w) * boardSpeedMult * climateWorkMult() * acqWorkMult() * onsiteWorkMult() * retreatWorkMult() * hackWorkMult() * mentorSelfMult(w) * warWorkMult() * outageWorkMult() * stageWorkMult() * retroWorkMult() * beagleWorkMult() * debtWorkMult();
+      const rate = CONFIG.workRateBase * ideaRateMult() * scaleWorkMult() * engTeamMultiplier * moraleWorkMult(w) * qualityWorkMult(w) * sprintRateMult() * (w.externalMult || 1) * (w.caffeinated ? CONFIG.caffeineBoost : 1.0) * stimWorkMult(w) * (rushActive ? CONFIG.rushBoost : 1.0) * w.bossBoost * waltAura * bugMult * xpWorkMult(w) * boardSpeedMult * climateWorkMult() * acqWorkMult() * onsiteWorkMult() * retreatWorkMult() * hackWorkMult() * mentorSelfMult(w) * warWorkMult() * outageWorkMult() * stageWorkMult() * retroWorkMult() * beagleWorkMult() * debtWorkMult();
       // Tweaking jitter: a dosed engineer visibly buzzes at their desk.
       // Seated workers never set rotation otherwise, so this is safe to
       // drive directly and reset to 0 once the high wears off.
@@ -5664,6 +5683,12 @@ function updateIdeaWorkers(dt) {
       // Product ready → deliver (check dealSpeedMult > 0 for bug event)
       if (w.workProgress >= 1.0 && dealSpeedMult > 0) {
         w.workProgress = 0;
+        w.shipped = (w.shipped || 0) + 1;
+        if (typeof TycoonStaff !== 'undefined' && TycoonStaff.justRevealed(w.shipped)) {
+          const view = TycoonStaff.qualityView(w.quality, w.shipped);
+          showToast((w.name || 'An engineer') + ' reads as ' + view.label + '.', view.tone === 'good' ? 'good' : '', 'standard');
+          renderTeamRoster();
+        }
         setPaperStackProgress(w.desk.paperStack, 0);
         // Each shipped feature burns a Zyn (1 normally, 2 during a sprint)
         w.desk.paperStock = Math.max(0, w.desk.paperStock - sprintPaperCost());
@@ -6864,6 +6889,8 @@ function endDose(w) {
 // Opt-in — when disabled, changeMorale is a no-op, moraleWorkMult
 // returns 1, and mood bubbles / HUD row hide.
 let moraleEnabled = true;
+let moralePulse = 0;
+let moraleMeterAcc = 0;
 function moraleEmoji(m) { return m >= 75 ? '😊' : m >= 45 ? '😐' : m >= 20 ? '😕' : '😢'; }
 function teamMorale() {
   if (!moraleEnabled) return CONFIG.moraleDefault;
@@ -6875,7 +6902,12 @@ function teamMorale() {
 function moraleWorkMult(worker) {
   if (!moraleEnabled) return 1;
   const m = (worker && typeof worker.morale === 'number') ? worker.morale : teamMorale();
+  if (typeof TycoonStaff !== 'undefined' && TycoonStaff.moraleOutputMult) return TycoonStaff.moraleOutputMult(m);
   return 0.7 + (m / 100) * 0.6;
+}
+function qualityWorkMult(worker) {
+  if (typeof TycoonStaff === 'undefined' || !TycoonStaff.qualityMult) return 1;
+  return TycoonStaff.qualityMult(worker && worker.quality);
 }
 // Apply a morale delta. target can be a specific worker, or 'team'
 // for every engineer (default). reason is an optional feed entry.
@@ -6916,6 +6948,8 @@ function changeMorale(delta, reason = '', target = 'team') {
     checkAchievements();
   }
   if (reason) addFeedEntry(`${delta > 0 ? '😊' : '😕'} ${reason} (${delta > 0 ? '+' : ''}${delta})`);
+  moralePulse += delta;
+  paintMoraleMeter();
 }
 function recomputeEngTeamMultiplier() {
   engTeamMultiplier = vps.length === 0 ? 1.0 : VP_TIERS[vps[0].tier].teamBoost;
@@ -7085,13 +7119,56 @@ function renderTeamRoster() {
     const role = VARIANT.id === 'beagle'
       ? (w.external ? 'Pedigree' : 'Beagle')
       : (w.external ? 'External engineer' : 'Engineer');
-    const ship = typeof TycoonStaff !== 'undefined' ? TycoonStaff.shippingPerMin(featurePrice, w.externalMult || 1) : 0;
+    const revealed = typeof TycoonStaff !== 'undefined' && TycoonStaff.qualityRevealed(w.shipped || 0);
+    const qMult = revealed && TycoonStaff.qualityMult ? TycoonStaff.qualityMult(w.quality) : 1;
+    const baseShip = typeof TycoonStaff !== 'undefined' ? TycoonStaff.shippingPerMin(featurePrice, w.externalMult || 1) : 0;
+    const ship = Math.round(baseShip * qMult);
+    const view = typeof TycoonStaff !== 'undefined' ? TycoonStaff.qualityView(w.quality, w.shipped || 0) : { label: 'Solid', tone: 'solid' };
     const name = w.name || 'Engineer';
-    return '<article class="team-card"><div><div class="who">' + escapeStaff(name) + '</div>' +
+    return '<article class="team-card"><div><div class="who">' + escapeStaff(name) +
+      ' <span class="q-badge q-' + view.tone + '">' + escapeStaff(view.label) + '</span></div>' +
       '<div class="meta">' + escapeStaff(role) + ' · $' + fmtCash(staffPay(w)) + '/min</div>' +
       '<div class="meta">Ships ~$' + fmtCash(ship) + '/min</div></div>' +
       '<button type="button" class="fire-btn" data-fire="' + i + '" aria-label="Fire ' + escapeStaff(name) + '">Fire</button></article>';
   }).join('');
+  paintMoraleMeter();
+}
+function paintMoraleMeter() {
+  const readout = document.getElementById('morale-readout');
+  const fill = document.getElementById('morale-fill');
+  const track = document.getElementById('morale-track');
+  if (!readout || !fill) return;
+  if (!moraleEnabled) {
+    readout.textContent = 'Off';
+    fill.style.width = '0%';
+    return;
+  }
+  const m = Math.round(teamMorale());
+  const arrow = moralePulse > 0.4 ? '↑' : (moralePulse < -0.4 ? '↓' : '→');
+  const word = arrow === '↑' ? 'up' : (arrow === '↓' ? 'down' : 'steady');
+  readout.textContent = m + ' ' + arrow + ' ' + word;
+  fill.style.width = Math.max(0, Math.min(100, m)) + '%';
+  if (track) track.setAttribute('aria-valuenow', String(m));
+}
+function tickMorale(dt) {
+  if (!moraleEnabled || typeof TycoonStaff === 'undefined') return;
+  for (const w of ideaWorkers) {
+    w.morale = TycoonStaff.driftMorale(w.morale, dt, CONFIG.moraleDefault, 0.05);
+  }
+  moralePulse = TycoonStaff.decayPulse(moralePulse, dt, 0.4);
+  moraleMeterAcc += dt;
+  if (moraleMeterAcc < 0.4) return;
+  moraleMeterAcc = 0;
+  paintMoraleMeter();
+}
+const hireStamps = [];
+function noteHireMorale() {
+  if (typeof TycoonStaff === 'undefined') return;
+  const now = Date.now();
+  hireStamps.push(now);
+  while (hireStamps.length && now - hireStamps[0] > 50000) hireStamps.shift();
+  const bonus = TycoonStaff.hireBurst(hireStamps.length);
+  if (bonus > 0) changeMorale(bonus, 'Hiring spree');
 }
 let fireTarget = null;
 let payrollAccrued = 0;
@@ -7315,6 +7392,7 @@ hireBtnEl.addEventListener('click', () => {
   addFeedEntry(hired);
   showToast(hired, 'milestone');
   changeMorale(+3, 'Grew from within');
+  noteHireMorale();
   SFX.hire(); Haptics.hire();
   // The old tip covered the office and called the $25k bar "$1M ARR".
   // Open the real bar instead, and leave the hire toast visible.
@@ -7348,6 +7426,7 @@ hireExtEngBtnEl.addEventListener('click', () => {
   addFeedEntry(hiredExt);
   showToast(hiredExt, 'milestone');
   changeMorale(-2, 'External hire rattles the team');
+  noteHireMorale();
   SFX.hire(); Haptics.hire();
 });
 hireEaBtnEl.addEventListener('click', hireExecutiveAssistant);
@@ -13994,6 +14073,7 @@ class OfficeFloor extends Floor {
     updateIdeaWorkers(dt);
     tickPayroll(dt);
     tickFireSettle(dt);
+    tickMorale(dt);
     updateExecutiveAssistants(dt);
     updateVPs(dt);
     updateAEs(dt);
@@ -14958,6 +15038,9 @@ const SAVE_SCHEMA = [
       p.ideaWorkerXP = ideaWorkers.map(w => w.xp || 0);   // TYC-5
       p.ideaWorkerNames = ideaWorkers.map(w => w.name || '');
       p.ideaWorkerPay = ideaWorkers.map(w => w.weeklyPay || 0);
+      p.ideaWorkerQuality = ideaWorkers.map(w => w.quality || 'solid');
+      p.ideaWorkerShipped = ideaWorkers.map(w => w.shipped || 0);
+      p.ideaWorkerMorale = ideaWorkers.map(w => Math.round(typeof w.morale === 'number' ? w.morale : CONFIG.moraleDefault));
     },
     // Re-spawn idea workers silently (free on load).
     // (p.supportStaff — legacy barista + runner roles; ignored.)
@@ -14968,10 +15051,17 @@ const SAVE_SCHEMA = [
       const xps = Array.isArray(p.ideaWorkerXP) ? p.ideaWorkerXP : [];
       const names = Array.isArray(p.ideaWorkerNames) ? p.ideaWorkerNames : [];
       const pays = Array.isArray(p.ideaWorkerPay) ? p.ideaWorkerPay : [];
+      const qualities = Array.isArray(p.ideaWorkerQuality) ? p.ideaWorkerQuality : [];
+      const shipped = Array.isArray(p.ideaWorkerShipped) ? p.ideaWorkerShipped : [];
+      const morales = Array.isArray(p.ideaWorkerMorale) ? p.ideaWorkerMorale : [];
       for (let i = 0; i < p.ideaWorkers; i++) {
         const opts = { external: !!flags[i] };
         if (typeof names[i] === 'string' && names[i].trim()) opts.name = names[i].slice(0, 24);
         if (typeof pays[i] === 'number' && pays[i] > 0) opts.weeklyPay = Math.min(999, Math.round(pays[i]));
+        const known = qualities[i] === 'good' || qualities[i] === 'bad' || qualities[i] === 'solid';
+        opts.quality = known ? qualities[i] : 'solid';
+        opts.shipped = known && Number.isFinite(shipped[i]) ? shipped[i] : (known ? 0 : 2);
+        if (Number.isFinite(morales[i])) opts.morale = Math.max(0, Math.min(100, morales[i]));
         // spawnIdeaWorker returns a boolean — grab the roster tail for XP.
         if (spawnIdeaWorker(opts) && typeof xps[i] === 'number') {
           ideaWorkers[ideaWorkers.length - 1].xp = xps[i];
