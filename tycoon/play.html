@@ -1557,6 +1557,27 @@
       transition: opacity 0.3s ease;
     }
     #tp-hint.show { opacity: 1; }
+    #tyc-keys { display: none; }
+    @media (min-width: 1100px) and (min-height: 700px) {
+      #tyc-keys {
+        display: block;
+        position: fixed;
+        left: 50%;
+        bottom: 14px;
+        transform: translateX(-50%);
+        margin: 0;
+        padding: 6px 14px;
+        background: rgba(8,10,18,0.88);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 10px;
+        color: #d5deea;
+        font-size: 14px;
+        line-height: 1.35;
+        z-index: 120;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+    }
     /* First-person reticle — a soft dot, fades in only in 1st-person */
     #tp-crosshair {
       position: fixed; left: 50%; top: 50%;
@@ -1880,6 +1901,7 @@
 <button id="tp-toggle" type="button" title="Walk the office in 3rd person (V)"><span class="tp-ico">🎥</span><span id="tp-label">3RD PERSON</span></button>
 <button id="tyc-moments" type="button" title="Photo mode (P)" aria-label="Photo mode">📷</button>
 <div id="tp-hint">Walk: WASD / arrows · Look: drag · Zoom in for 1st-person · Exit: V</div>
+<p id="tyc-keys">Click the floor to walk. WASD or the arrows move. V walks the office. ? lists every key.</p>
 <div id="tp-crosshair"></div>
 <div id="drawer-backdrop"></div>
 <div id="status-bar">
@@ -15381,7 +15403,7 @@ function momentBlocked() {
 function attachMoments() {
   if (!window.EurekaMoments) return;
   const hud = [
-    '.ea-back', '#sidebar-toggle', '#tp-toggle', '#tp-hint', '#tp-crosshair',
+    '.ea-back', '#sidebar-toggle', '#tp-toggle', '#tp-hint', '#tyc-keys', '#tp-crosshair',
     '#status-bar', '#tyc-sky', '#cash-hud', '#metrics-hud', '#goal-hud',
     '#left-panel', '#labels', '#toast-container', '#activity-feed',
     '#sprint-btn', '#joystick', '#tyc-moments', '#ipo-btn',
