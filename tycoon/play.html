@@ -10623,10 +10623,11 @@ function resolveNextAction() {
   if (pricingUpg && _pricingLv() < pricingUpg.max) {
     const c = upgCost(pricingUpg);
     if (_canAfford(c)) {
-      const nextPrice = [5,8,12,18,26][_pricingLv() + 1] || 26;
+      const ladder = premiumLadder();
+      const nextPrice = ladder[Math.min(ladder.length - 1, _pricingLv() + 1)];
       return {
         title: `💸 Upgrade Premium Tier → $${nextPrice}/feature`,
-        sub:   `$${fmtCash(c)} — boosts every shipped feature`,
+        sub:   `$${fmtCash(c)} — each feature pays $${nextPrice}, up from $${featurePrice}`,
         action: () => buyUpgrade('pricing'),
       };
     }
@@ -10806,6 +10807,14 @@ function addRevenue(n, source = 'eng') {
   }
 }
 
+// The $5, $8, $12, $18, $26 ladder was written when a feature paid $5.
+// Startup Tycoon now starts at $8, so the first purchase used to set
+// the price back to $8 and the next-step card promised a raise you
+// already had. Beagle still starts at $5 and keeps that ladder.
+function premiumLadder() {
+  return CONFIG.featurePriceBase === 5 ? [5, 8, 12, 18, 26] : [8, 12, 18, 26, 40];
+}
+
 // ── Upgrades ──
 const UPGRADE_CATS = [
   { id:'ideation',    label:'💡 Ideation' },
@@ -10839,8 +10848,8 @@ const UPGRADES = [
     describe: lv => `−20% time between Adderall hits (stacks)` },
   // ── Revenue ──
   { id:'pricing',   cat:'revenue',     label:'💸 Premium Tier',       base:100, scale:1.8, max:4,
-    apply: lv => { featurePrice = [5,8,12,18,26][lv]; },
-    describe: lv => { const v=[5,8,12,18,26]; return lv < v.length - 1 ? `$${v[lv]} → $${v[lv+1]} per shipped feature` : `$${v[lv]} / feature (max)`; } },
+    apply: lv => { const v = premiumLadder(); featurePrice = v[Math.min(v.length - 1, lv)]; },
+    describe: lv => { const v = premiumLadder(); return lv < v.length - 1 ? `$${v[lv]} → $${v[lv+1]} per shipped feature` : `$${v[lv]} / feature (max)`; } },
   { id:'enterprise',cat:'revenue',     label:'🏢 Enterprise Tier',    base:500, scale:2.5, max:3,
     apply: lv => { dealValueMult = prestigeMultiplier * [1,3,8,20][lv]; },
     describe: lv => { const v=[1,3,8,20]; return lv < v.length - 1 ? `×${v[lv]} → ×${v[lv+1]} deal-value multiplier` : `×${v[lv]} deal-value (max)`; } },
@@ -15231,7 +15240,7 @@ function applyOfflineEarnings(p) {
     offlineEarned = Math.floor(p.offlineRatePerSec * awaySec * 0.25);
   } else if (p.upgrades) {
     // Legacy save: engineers-only estimate from the old pricing table.
-    const savedPrice   = p.upgrades.pricing ? [5,8,12,18,26][p.upgrades.pricing] : 5;
+    const savedPrice   = p.upgrades.pricing ? premiumLadder()[p.upgrades.pricing] : 5;
     const savedWorkers = p.ideaWorkers || 0;
     offlineEarned = Math.floor(savedPrice * savedWorkers * CONFIG.workRateBase * awaySec * 0.25);
   }
