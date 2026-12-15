@@ -222,7 +222,7 @@
     #left-panel {
       position: fixed; top: 12px; left: 12px; bottom: 12px;
       display: flex; flex-direction: column; gap: 6px;
-      width: 210px; user-select: none;
+      width: 268px; user-select: none;
       overflow-y: auto; overflow-x: hidden;
       scrollbar-width: thin; scrollbar-color: rgba(108,99,255,0.4) transparent;
       padding-bottom: 4px;
@@ -284,10 +284,10 @@
       letter-spacing: 0.8px; color: #58A6FF;
     }
     #next-action-card .na-title {
-      font-size: 13px; font-weight: 800; color: #E6EDF3; line-height: 1.2;
+      font-size: 15px; font-weight: 800; color: #E6EDF3; line-height: 1.25;
     }
     #next-action-card .na-sub {
-      font-size: 10px; color: #a0aab4; line-height: 1.25;
+      font-size: 12px; color: #d0d7de; line-height: 1.35;
     }
     /* On phones the sidebar is hidden behind a drawer toggle, so the
        Next Action card — the most important "what now" affordance —
@@ -330,8 +330,8 @@
       }
     }
     .panel-title {
-      font-weight: 700; font-size: 9px; text-transform: uppercase;
-      letter-spacing: 1.5px; color: #7D8590; margin-bottom: 6px;
+      font-weight: 800; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 1.1px; color: #d0d7de; margin-bottom: 6px;
     }
     .subsection {
       margin-top: 10px;
@@ -345,10 +345,11 @@
 
     /* ── Hire buttons ─────────────────────────────────── */
     .hire-btn {
-      display: block; width: 100%; margin-top: 5px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; margin-top: 5px; box-sizing: border-box;
       background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.3);
-      color: #E6EDF3; border-radius: 6px; padding: 7px 11px;
-      font-weight: 700; font-size: 11px; font-family: inherit;
+      color: #E6EDF3; border-radius: 6px; padding: 8px 10px;
+      font-weight: 700; font-size: 13px; font-family: inherit;
       cursor: pointer; text-align: left; transition: all 0.15s ease;
       line-height: 1.3;
     }
@@ -365,7 +366,7 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(252, 211, 77, 0.55); }
       50%      { box-shadow: 0 0 0 6px rgba(252, 211, 77, 0); }
     }
-    .hire-btn .cost { float: right; color: #3FB950; font-size: 10px; font-weight: 800; }
+    .hire-btn .cost { float: none; flex: 0 0 auto; color: #3FB950; font-size: 13px; font-weight: 800; white-space: nowrap; }
     /* Role-tinted hire sections */
     .hire-btn.role-eng   { background: rgba(88,166,255,0.12); border-color: rgba(88,166,255,0.35); }
     .hire-btn.role-eng:hover:not(:disabled) { background: rgba(88,166,255,0.24); border-color: rgba(88,166,255,0.55); }
@@ -441,12 +442,12 @@
 
     /* ── Upgrade buttons ──────────────────────────────── */
     .upg-btn {
-      display: block; width: 100%;
+      display: block; width: 100%; box-sizing: border-box;
       background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
-      border-radius: 6px; padding: 6px 9px;
+      border-radius: 6px; padding: 7px 9px;
       font-weight: 600; text-align: left; cursor: pointer;
-      color: #E6EDF3; font-size: 11px; font-family: inherit; transition: all 0.15s;
-      line-height: 1.35;
+      color: #E6EDF3; font-size: 12px; font-family: inherit; transition: all 0.15s;
+      line-height: 1.35; overflow-wrap: break-word;
     }
     .upg-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); transform: translateX(1px); }
     .upg-btn:active:not(:disabled) { transform: scale(0.98); }
@@ -462,7 +463,7 @@
       border-color: rgba(212,153,34,0.5);
     }
     .upg-btn .cost { display: block; color: #3FB950; font-size: 10px; margin-top: 2px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .upg-btn .upg-effect { display: block; color: #8a939e; font-size: 10px; margin-top: 2px; font-weight: 600; line-height: 1.25; }
+    .upg-btn .upg-effect { display: block; clear: both; color: #b6c2cc; font-size: 11px; margin-top: 2px; font-weight: 600; line-height: 1.3; }
     .upg-btn:hover:not(:disabled) .upg-effect { color: #c4d3dd; }
 
     /* ── Elevator ─────────────────────────────────────── */
@@ -660,8 +661,8 @@
     /* Declutter: low-priority rows (Users/Shipped/Version/Morale) live in
        the 📊 Dashboard now; the always-on HUD keeps only the essentials. */
     #metrics-hud .m-row[data-priority="low"] { display: none; }
-    .m-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: #7D8590; font-weight: 700; }
-    .m-val { font-size: 13px; font-weight: 800; color: #E6EDF3; font-variant-numeric: tabular-nums; }
+    .m-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #c5ced6; font-weight: 700; }
+    .m-val { font-size: 14px; font-weight: 800; color: #E6EDF3; font-variant-numeric: tabular-nums; }
     /* ── Event status chip ────────────────────────────────── */
     #event-sep, #event-label { display: none; }
     /* ── Sprint button ──────────────────────────────── */
@@ -960,7 +961,7 @@
       cursor: pointer;
     }
     #rival-pace-line {
-      margin: 0 0 8px; color: #7ee0ff; font-size: 12px; line-height: 1.35;
+      margin: 0 0 8px; color: #d6f7ff; font-size: 13px; line-height: 1.4; font-weight: 650;
     }
     @media (max-width: 900px) {
       #rival-pace { margin-top: 48px; }
@@ -1600,15 +1601,15 @@
          drawer open it lands on the buttons. Park it under the top
          bar and start the list below it. The banner does not take taps. */
       body:has(#left-panel.open) .career-toast {
-        top: calc(48px + env(safe-area-inset-top, 0px)) !important;
+        top: calc(112px + env(safe-area-inset-top, 0px)) !important;
         bottom: auto !important;
-        left: 12px !important;
-        right: 12px !important;
-        width: auto !important;
+        left: 10px !important;
+        right: auto !important;
+        width: min(300px, calc(85vw - 20px)) !important;
         transform: none !important;
       }
       body:has(#left-panel.open):has(.career-toast:not(.career-toast-out)) #left-panel {
-        padding-top: calc(128px + env(safe-area-inset-top, 0px));
+        padding-top: calc(188px + env(safe-area-inset-top, 0px));
       }
 
       #cash-hud {
@@ -1828,6 +1829,17 @@
         left: 12px !important;
         right: 12px !important;
         width: auto !important;
+      }
+    }
+    /* On the open office the banner used to sit in the middle of the floor. */
+    @media (min-width: 901px) {
+      body:not(:has([role="dialog"].open)) .career-toast {
+        top: 64px !important;
+        bottom: auto !important;
+        left: 292px !important;
+        right: auto !important;
+        width: min(280px, 32vw) !important;
+        transform: none !important;
       }
     }
   </style>
