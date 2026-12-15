@@ -30,6 +30,9 @@ const InkflipGame = (() => {
     reset(false);
     updateInfo();
     canvas.addEventListener('pointerdown', onPointer);
+    canvas.addEventListener('click', onClick);
+    canvas.addEventListener('mousemove', e => aim(cellFromEvent(e)));
+    canvas.addEventListener('mouseleave', () => draw());
     document.addEventListener('keydown', Utils.whenViewActive('view-inkflip', onKey));
     loop = Utils.gameLoop(tick);
     loop.start();
@@ -87,27 +90,53 @@ const InkflipGame = (() => {
   }
 
   function onKey(e) {
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restart(); return; }
     if (paused || over || turn !== ME || flips.length) return;
-    if (e.key === 'ArrowUp') { cursor.r = (cursor.r + N - 1) % N; e.preventDefault(); }
-    else if (e.key === 'ArrowDown') { cursor.r = (cursor.r + 1) % N; e.preventDefault(); }
-    else if (e.key === 'ArrowLeft') { cursor.c = (cursor.c + N - 1) % N; e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { cursor.c = (cursor.c + 1) % N; e.preventDefault(); }
+    const key = e.key.toLowerCase();
+    if (e.key === 'ArrowUp' || key === 'w') { cursor.r = (cursor.r + N - 1) % N; e.preventDefault(); }
+    else if (e.key === 'ArrowDown' || key === 's') { cursor.r = (cursor.r + 1) % N; e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || key === 'a') { cursor.c = (cursor.c + N - 1) % N; e.preventDefault(); }
+    else if (e.key === 'ArrowRight' || key === 'd') { cursor.c = (cursor.c + 1) % N; e.preventDefault(); }
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); place(cursor.r, cursor.c); }
     draw();
   }
 
-  function onPointer(e) {
-    if (paused || over || turn !== ME || flips.length) return;
+  function cellFromEvent(e) {
     const r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
     const x = (e.clientX - r.left) / r.width * SIZE;
     const y = (e.clientY - r.top) / r.height * SIZE;
     const c = Math.floor(x / CELL);
     const row = Math.floor(y / CELL);
-    if (row < 0 || c < 0 || row >= N || c >= N) return;
-    cursor = { r: row, c };
-    place(row, c);
+    if (row < 0 || c < 0 || row >= N || c >= N) return null;
+    return { r: row, c };
+  }
+
+  function aim(cell) {
+    if (!cell || paused || over) return;
+    if (cursor.r === cell.r && cursor.c === cell.c) return;
+    cursor = cell;
+    draw();
+  }
+
+  function onPointer(e) {
+    const cell = cellFromEvent(e);
+    if (!cell) return;
+    cursor = cell;
+    const mouse = !e.pointerType || e.pointerType === 'mouse';
+    if (mouse) { draw(); return; }
+    place(cell.r, cell.c);
+  }
+
+  function onClick(e) {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const cell = cellFromEvent(e);
+    if (!cell) return;
+    cursor = cell;
+    place(cell.r, cell.c);
   }
 
   function captured(grid, row, col, who) {
@@ -303,7 +332,9 @@ const InkflipGame = (() => {
       ctx.fillStyle = '#e6edf3';
       ctx.font = '600 28px Outfit, Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Paused', SIZE / 2, SIZE / 2);
+      ctx.fillText('Paused', SIZE / 2, SIZE / 2 - 8);
+      ctx.font = '16px Outfit, Inter, sans-serif';
+      ctx.fillText('Esc or P to resume', SIZE / 2, SIZE / 2 + 24);
       ctx.textAlign = 'left';
     }
   }
