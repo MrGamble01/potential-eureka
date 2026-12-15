@@ -46,8 +46,8 @@ const PongGame = (() => {
     updateInfo();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-pong', e => {
-      if ([' ', 'ArrowUp', 'ArrowDown', 'w', 's', 'W', 'S', 'p', 'P', 'r', 'R'].includes(e.key)) e.preventDefault();
-      if (e.key === 'p' || e.key === 'P') { togglePause(); return; }
+      if ([' ', 'ArrowUp', 'ArrowDown', 'w', 's', 'W', 'S', 'p', 'P', 'r', 'R', 'Escape'].includes(e.key)) e.preventDefault();
+      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { togglePause(); return; }
       if (e.key === 'r' || e.key === 'R') { restart(); return; }
       if (paused) return;
       if (e.key === ' ' && (!running || matchOver)) { start(); return; }
@@ -69,13 +69,14 @@ const PongGame = (() => {
     // pointerdown places it on the first contact — a tap with no move
     // still has to answer the ball.
     const placePaddle = e => {
-      if (!running || !paddles || paused) return;
+      if (!paddles || paused || matchOver) return;
       const r = canvas.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;
       const y = (e.clientY - r.top) / r.height * HEIGHT;
       const x = (e.clientX - r.left) / r.width * WIDTH;
       if (x < WIDTH / 2) paddles[0].y = y - paddles[0].h / 2;
       else if (twoPlayer) paddles[1].y = y - paddles[1].h / 2;
+      if (!running) draw();
     };
     canvas.addEventListener('pointerdown', placePaddle);
     canvas.addEventListener('pointermove', placePaddle);
