@@ -2049,6 +2049,22 @@
       }
       html.hud .toast { border-radius: 16px; font-size: 14px; padding: 12px 14px; }
     }
+    /* A fresh office leads with the hire. SOC 2 stays a one-line lock
+       until three people are on the team. Tech debt stays out until
+       the first feature ships. */
+    html.hud #left-panel.soc-locked #soc2-panel .soc2-audit,
+    html.hud #left-panel.soc-locked #soc2-panel #soc2-quip { display: none; }
+    html.hud #left-panel.soc-locked #soc2-panel::after {
+      content: "Unlocks at 3 people";
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 650;
+      color: #9aa3ad;
+    }
+    html.hud #left-panel.debt-locked #debt-panel { display: none; }
+    html.hud:has(#left-panel.debt-locked) #debt-chip,
+    html.hud:has(#left-panel.debt-locked) #debt-chip-sep { display: none; }
     /* The shared HUD drops the Games pill under 44px on a short screen
        so Age of War can keep its field. This page has room for the tap. */
     html.hud .ea-back {
@@ -10943,6 +10959,27 @@ function refreshHud() {
   renderNextAction();
   refreshAffordability();
   if (archiveChipReady) refreshArchiveChip();
+  syncFirstMinute();
+}
+
+function syncFirstMinute() {
+  const panel = document.getElementById('left-panel');
+  const team = document.getElementById('office-panel');
+  if (!panel || !team) return;
+  const next = document.getElementById('next-action-card');
+  const paceLine = document.getElementById('rival-pace-line');
+  const anchor = next && next.parentElement === panel ? next : paceLine;
+  if (anchor && anchor.parentElement === panel && anchor.nextElementSibling !== team) {
+    anchor.insertAdjacentElement('afterend', team);
+  }
+  const people = ideaWorkers.length + eas.length + bdrs.length + aes.length + vps.length;
+  let socOpen = people >= 3;
+  if (window.TycoonSoc2 && typeof TycoonSoc2.serialize === 'function') {
+    const snap = TycoonSoc2.serialize();
+    if (snap && (snap.active || (snap.earned && (snap.earned.type1 || snap.earned.type2)))) socOpen = true;
+  }
+  panel.classList.toggle('soc-locked', !socOpen);
+  panel.classList.toggle('debt-locked', !(totalFeaturesShipped > 0));
 }
 
 // Toggle .can-afford on every purchasable button after a render pass.
@@ -14466,6 +14503,11 @@ function frameBody(now) {
     renderer.render(scene, camera);
     try { if (window.EurekaMoments) EurekaMoments.afterFrame(); } catch (e) {}
     return;
+  }
+
+  if (!frameBody._minuteAt || now - frameBody._minuteAt > 400) {
+    frameBody._minuteAt = now;
+    syncFirstMinute();
   }
 
   let dx = 0, dz = 0;
