@@ -109,5 +109,15 @@ function flagshipBest(scores, id) {
     const v = scores.num('tetris-high');
     return v > 0 ? v.toLocaleString() + ' pts' : null;
   }
+  if (id === 'pmdate') {
+    const s = asObject(scores, 'pmdate-v1');
+    if (!s) return null;
+    if (s.ending === 'lovers') return 'Lovers';
+    if (s.ending === 'churn') return 'Churned';
+    if (s.ending === 'almost') return 'Almost';
+    if (s.ending === 'colleagues') return 'Renewed';
+    if (s.nodeId) return 'In the renewal';
+    return null;
+  }
   return null;
 }

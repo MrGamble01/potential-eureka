@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/games/pm-date/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Take This Offline — Eureka Studio</title>
+  <meta name="description" content="A product-management dating sim. A rival PM is trying to churn your biggest account. Try not to fall in love.">
+  <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;&#127918;&lt;/text&gt;&lt;/svg&gt;">
+  <link rel="stylesheet" href="pmdate.css">
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <a class="back" href="/">Games</a>
+      <div class="mark">
+        <strong>Take This Offline</strong>
+        <small id="place">A PM dating sim</small>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="ghost" id="restart" hidden>Restart</button>
+      </div>
+    </header>
+
+    <div id="stage">
+      <div id="room" data-room="title">
+        <i class="sky"></i>
+        <i class="city"></i>
+        <i class="monitor"></i>
+        <i class="table"></i>
+        <i class="blinds"></i>
+        <i class="fern"></i>
+        <i class="sticky s1"></i>
+        <i class="sticky s2"></i>
+        <i class="sticky s3"></i>
+        <i class="sun"></i>
+        <i class="tile t1"></i>
+        <i class="tile t2"></i>
+        <i class="tile t3"></i>
+        <i class="grid"></i>
+        <i class="status"></i>
+        <i class="lamp"></i>
+        <i class="banner"></i>
+        <i class="confetti"></i>
+      </div>
+      <div id="cast">
+        <svg id="face" data-mood="wary" width="300" height="340" viewBox="0 24 300 340" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Riley Voss">
+          <ellipse cx="150" cy="392" rx="108" ry="28" fill="#1a120e" opacity="0.35"/>
+          <path d="M48 250c8 70 28 130 102 140 74-10 94-70 102-140 8-8-20-28-46-34-22 22-90 22-112 0-26 6-54 26-46 34z" fill="#4e6284"/>
+          <path d="M118 214c8 18 18 28 32 30 14-2 24-12 32-30" fill="none" stroke="#3c4e6c" stroke-width="3" opacity="0.7"/>
+          <path d="M118 248c6 36 18 70 32 78 14-8 26-42 32-78-18 10-46 10-64 0z" fill="#f3ead7"/>
+          <path d="M96 168c4 62 18 108 54 116 36-8 50-54 54-116" fill="#c4845a"/>
+          <ellipse cx="150" cy="156" rx="72" ry="84" fill="#c4845a"/>
+          <path d="M78 150c-8-70 22-118 72-124 50 6 80 54 72 124-18-28-40-40-72-40s-54 12-72 40z" fill="#1c1917"/>
+          <path d="M92 78c18-28 40-36 58-34" fill="none" stroke="#3a342e" stroke-width="6" stroke-linecap="round" opacity="0.7"/>
+          <ellipse cx="188" cy="168" rx="10" ry="14" fill="#d7a27a"/>
+          <circle cx="188" cy="176" r="3.5" fill="#e3b341"/>
+          <rect x="196" y="232" width="16" height="12" rx="2" fill="#e15b73" transform="rotate(12 204 238)"/>
+          <path d="M190 226l6 16" stroke="#f4ecdf" stroke-width="1.5"/>
+          <g class="blush" fill="#e15b73" opacity="0.35">
+            <ellipse cx="104" cy="186" rx="14" ry="8"/>
+            <ellipse cx="196" cy="186" rx="14" ry="8"/>
+          </g>
+          <g data-for="cold wary hurt">
+            <ellipse cx="122" cy="158" rx="8" ry="9" fill="#241910"/>
+            <ellipse cx="178" cy="158" rx="8" ry="9" fill="#241910"/>
+            <circle cx="124" cy="156" r="2" fill="#f4ecdf"/>
+            <circle cx="180" cy="156" r="2" fill="#f4ecdf"/>
+          </g>
+          <g data-for="amused soft fond" fill="none" stroke="#241910" stroke-width="3" stroke-linecap="round">
+            <path d="M112 160c6 8 14 8 20 0"/>
+            <path d="M168 160c6 8 14 8 20 0"/>
+          </g>
+          <g data-for="cold" fill="none" stroke="#241910" stroke-width="3.5" stroke-linecap="round">
+            <path d="M100 138c12-8 24-8 32 0"/>
+            <path d="M168 138c8-8 20-8 32 0"/>
+          </g>
+          <g data-for="hurt" fill="none" stroke="#241910" stroke-width="3.5" stroke-linecap="round">
+            <path d="M100 132c12 6 22 12 34 10"/>
+            <path d="M200 132c-12 6-22 12-34 10"/>
+          </g>
+          <g data-for="wary" fill="none" stroke="#241910" stroke-width="3.5" stroke-linecap="round">
+            <path d="M102 142c12-10 26-6 32 2"/>
+            <path d="M166 140c10-8 24-8 34 2"/>
+          </g>
+          <g data-for="amused soft fond" fill="none" stroke="#241910" stroke-width="3.5" stroke-linecap="round">
+            <path d="M104 140c10-4 22-4 30 2"/>
+            <path d="M166 140c10-4 22-4 30 2"/>
+          </g>
+          <path data-for="cold" d="M128 196h44" fill="none" stroke="#8a4638" stroke-width="3" stroke-linecap="round"/>
+          <path data-for="wary" d="M126 200c12 6 32 6 48-4" fill="none" stroke="#8a4638" stroke-width="3" stroke-linecap="round"/>
+          <path data-for="hurt" d="M122 206c16-14 40-14 56 0" fill="none" stroke="#8a4638" stroke-width="3" stroke-linecap="round"/>
+          <path data-for="amused soft" d="M124 192c10 12 40 12 52 0" fill="none" stroke="#a84848" stroke-width="3.5" stroke-linecap="round"/>
+          <path data-for="fond" d="M120 190c12 16 48 16 60 0" fill="none" stroke="#a84848" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <section id="dock" aria-label="Dialogue">
+      <div id="panel-title">
+        <p class="title-kicker">A product-management dating sim</p>
+        <h1>Take This Offline</h1>
+        <p class="lede">You are the PM. Riley Voss, from the competitor, is on the renewal call to churn your biggest account. Nine days. A relationship meter. Try not to fall in love in the QBR.</p>
+        <div class="title-actions">
+          <button type="button" class="solid" id="continue" hidden>Continue</button>
+          <button type="button" class="solid" id="begin">Begin</button>
+        </div>
+        <p id="hint-title" class="hint" style="color:#6e6256">Space to advance · 1–3 or Enter to choose · saves in this browser</p>
+      </div>
+
+      <div id="panel-play" hidden>
+        <div id="meter" class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8" aria-valuetext="Enemies, 8" data-stage="enemies">
+          <span class="meter-name" id="stage-label">Enemies</span>
+          <span id="meter-num">8</span>
+          <span id="delta" hidden></span>
+          <div class="meter-track" aria-hidden="true"><div id="meter-fill"></div></div>
+        </div>
+        <p id="toast" hidden></p>
+        <p id="who"></p>
+        <p id="line" aria-hidden="true"></p>
+        <p id="line-sr" class="sr-only" role="status"></p>
+        <div id="choices" role="group" aria-label="Choices"></div>
+        <div id="ending-actions" hidden>
+          <ul id="epilogue"></ul>
+          <button type="button" class="solid" id="again">Play again</button>
+        </div>
+        <p id="hint">Space to continue</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="confirm" hidden>
+    <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <p id="confirm-title">Drop this renewal?</p>
+      <p class="lede">The save in this browser goes with it. Riley will not remember the fern.</p>
+      <div id="confirm-actions">
+        <button type="button" class="solid" id="confirm-yes">Start over</button>
+        <button type="button" class="ghost" id="confirm-no" style="color:#241910;border-color:rgba(36,25,16,.3)">Keep going</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/play-track.js" defer></script>
+  <script src="story.js" defer></script>
+  <script src="pmdate.js" defer></script>
+</body>
+</html>

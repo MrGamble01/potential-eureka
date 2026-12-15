@@ -12,6 +12,7 @@ const HubRoutes = (() => {
     'gutterlight',
     'crateescape',
     'tetris',
+    'pmdate',
   ];
 
   // Standalone pages. Keys are hashes and URL slugs, lowercase.
@@ -33,6 +34,9 @@ const HubRoutes = (() => {
     ashmarch: 'games/ashmarch/',
     ledger: 'games/ledger/',
     'the-ledger': 'games/ledger/',
+    pmdate: 'games/pm-date/',
+    'pm-date': 'games/pm-date/',
+    'take-this-offline': 'games/pm-date/',
     studio: 'agentic-os.html',
     'eureka-studio': 'agentic-os.html',
     'agentic-os': 'agentic-os.html',
@@ -185,6 +189,14 @@ const HubRoutes = (() => {
       poster: 'assets/covers/ledger.svg', posterW: 640, posterH: 400,
       tags: ['⏱ Few minutes', 'Routes', 'Local'],
       desc: 'Move crates yard to corner. Heat brings the authorities.',
+    },
+    pmdate: {
+      id: 'pmdate', name: 'Take This Offline', title: 'Take This Offline',
+      genre: 'Dating Sim',
+      page: 'pmdate', lane: 'quick', accent: '#e15b73',
+      poster: 'assets/covers/pmdate.svg', posterW: 640, posterH: 400,
+      tags: ['⏱ Few minutes', 'Story', 'Romance'],
+      desc: 'A rival PM is here to churn your account. Try not to fall in love.',
     },
     snake: {
       id: 'snake', name: 'Snake', title: 'Snake',

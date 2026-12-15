@@ -18,9 +18,10 @@
   const SCHEMA = 1;
   const MAX_VALUE = 1500000;
 
-  // The eight flagship saves the board reads. Age of War's line is the
+  // The showcase saves the board reads. Age of War's line is the
   // best run (waves, then the achievement tally). The quick games store
-  // a single score. The long games and Ashmarch store a JSON save.
+  // a single score. The long games, Ashmarch, and Take This Offline
+  // store a JSON save.
   const FLAGSHIP_KEYS = [
     'voxel-garden-v1',
     'aow-best-run',
@@ -30,6 +31,7 @@
     'gutter-best',
     'crate-best',
     'tetris-high',
+    'pmdate-v1',
   ];
 
   // Coins carry the balance and the equipped Coin Shop accent.

@@ -42,7 +42,7 @@ test('flagship bests read the save each game actually writes', () => {
 
 test('an empty board stays empty, and a single wave is singular', () => {
   const Scores = load(memory({}));
-  for (const id of ['voxel', 'ashmarch', 'ageofwar', 'tycoon', 'hearthvale', 'gutterlight', 'crateescape', 'tetris']) {
+  for (const id of ['voxel', 'ashmarch', 'ageofwar', 'tycoon', 'hearthvale', 'gutterlight', 'crateescape', 'tetris', 'pmdate']) {
     assert.equal(Scores.flagship(id), null, id);
   }
   const one = load(memory({ 'aow-best-run': JSON.stringify({ waves: 1 }) }));
@@ -74,6 +74,20 @@ test('malformed flagship saves read as not played', () => {
   assert.equal(Scores.flagship('crateescape'), null);
   assert.equal(Scores.flagship('tetris'), null);
   assert.equal(Scores.flagship('snake'), null);
+  assert.equal(Scores.flagship('pmdate'), null);
+});
+
+test('Take This Offline reports the ending it saved', () => {
+  const Scores = load(memory({
+    'pmdate-v1': JSON.stringify({ v: 1, nodeId: 'end-lovers', meter: 88, ending: 'lovers' }),
+  }));
+  assert.equal(Scores.flagship('pmdate'), 'Lovers');
+  const mid = load(memory({
+    'pmdate-v1': JSON.stringify({ v: 1, nodeId: 's3-open', meter: 34, ending: null }),
+  }));
+  assert.equal(mid.flagship('pmdate'), 'In the renewal');
+  const junk = load(memory({ 'pmdate-v1': '[]' }));
+  assert.equal(junk.flagship('pmdate'), null);
 });
 
 test('a double-encoded chronicle and a post-IPO tycoon save still count', () => {

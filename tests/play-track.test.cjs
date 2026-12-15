@@ -216,6 +216,8 @@ test('the hub and Grow Op are not play sessions', () => {
   assert.equal(gameId('/tycoon/play.html', ''), 'tycoon');
   assert.equal(gameId('/voxel-garden.html', ''), 'voxel');
   assert.equal(gameId('/games/ashmarch/', ''), 'ashmarch');
+  assert.equal(gameId('/games/pm-date/', ''), 'pmdate');
+  assert.equal(gameId('/games/pm-date/index.html', ''), 'pmdate');
   assert.equal(gameId('/games/grow-op/', ''), null);
   assert.equal(gameId('/drug-lab.html', ''), null);
 });

@@ -96,6 +96,7 @@ Tycoon / Beagle Sim save collision (`ROADMAP.md`, TYC-3).
 | `hearthvale-v1` | Hearthvale |
 | `hearthvale-expedition-v1` | Hearthvale Wilds Expedition (best depth, best score, seed) |
 | `voxel-garden-v1` | Voxel Isle |
+| `pmdate-v1` | Take This Offline (relationship save: scene, meter, ending) |
 | `studio-token`, `studio-chat-v1` | Eureka Studio (token stays in the browser, sent only to api.github.com) |
 | `eureka-notes`, `eureka-todos`, `eureka-bookmarks`, `eureka-pomo-sessions`, `eureka-calendar-config`, `eureka-gt-clientid`, `eureka-gt-lists` | productivity view |
 | `eureka-weather-optin` | dashboard weather consent (geolocation is asked only after a click) |

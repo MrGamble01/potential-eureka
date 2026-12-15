@@ -200,7 +200,7 @@ const TARGETS = [
       await page.waitForSelector('#view-arcade.active .arcade-card', { timeout: 15000 });
       const cards = await page.locator('#view-arcade .arcade-card').count();
       const flagship = await page.locator('a.arcade-flagship').count();
-      if (cards !== 8) throw new Error(`hub rendered ${cards} cards`);
+      if (cards !== 9) throw new Error(`hub rendered ${cards} cards`);
       if (flagship !== 0) throw new Error('hub still rendered the old hero billboard');
       const kicker = (await page.locator('#view-arcade .arcade-hero-kicker').innerText()).trim();
       if (!/INDEPENDENT GAME STUDIO/i.test(kicker)) throw new Error(`hub kicker was ${JSON.stringify(kicker)}`);
@@ -260,7 +260,7 @@ const TARGETS = [
     check: async (page) => {
       await page.waitForSelector('#view-halloffame.active #hof-board .hof-row', { timeout: 15000 });
       const rows = await page.locator('#hof-board .hof-row').count();
-      if (rows !== 8) throw new Error(`Hall of Fame rendered ${rows} rows, expected 8`);
+      if (rows !== 9) throw new Error(`Hall of Fame rendered ${rows} rows, expected 9`);
       await assertHofToasts(page);
     },
   },
@@ -488,6 +488,33 @@ const TARGETS = [
       const held = Number(((await page.locator('#cash').innerText()) || '').replace(/\D/g, ''));
       if (held !== mid) throw new Error('The Ledger kept paying while paused (' + mid + ' → ' + held + ')');
       if ((await page.locator('#pause').innerText()).trim() !== 'Resume') throw new Error('Pause did not arm resume');
+    },
+  },
+  {
+    name: 'Take This Offline',
+    path: '/games/pm-date/index.html',
+    file: 'games/pm-date/index.html',
+    check: async (page) => {
+      await page.evaluate(() => localStorage.removeItem('pmdate-v1'));
+      await page.reload({ waitUntil: 'load' });
+      await page.locator('#begin').click();
+      await page.waitForSelector('#line[data-done="1"]', { timeout: 15000 });
+      const first = (await page.locator('#line').innerText()).trim();
+      if (first.length < 40) throw new Error('opening line did not render');
+      await page.keyboard.press('Space');
+      await page.waitForSelector('#choices button', { timeout: 15000 });
+      const n = await page.locator('#choices button').count();
+      if (n < 2 || n > 3) throw new Error('expected 2–3 choices, saw ' + n);
+      const before = await page.locator('#meter-num').innerText();
+      await page.keyboard.press('1');
+      await page.waitForFunction((prev) => {
+        const el = document.getElementById('line');
+        const num = document.getElementById('meter-num');
+        return el && el.dataset.done === '1' && el.textContent.trim() !== prev
+          && num && num.textContent !== '';
+      }, first, { timeout: 15000 });
+      const after = await page.locator('#meter-num').innerText();
+      if (after === before) throw new Error('the first choice did not move the meter');
     },
   },
   phoneTarget('Phone 390×844', { width: 390, height: 844 }),

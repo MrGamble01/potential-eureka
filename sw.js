@@ -31,7 +31,7 @@
 // the old games.css and the hub scripts (Minefield, 2048, Breaker, Maze,
 // Memory Matrix, Word Five, Vector Storm, Vector Defense) while navigations
 // loaded the new HTML. Rival pace and Reed were also missing from the list.
-const SW_VERSION = 'eureka-20261215-tycoonquality';
+const SW_VERSION = 'eureka-20261215-pmdate';
 const PRECACHE = SW_VERSION + '-shell';
 const RUNTIME = SW_VERSION + '-runtime';
 
@@ -79,6 +79,10 @@ const SHELL = [
   '/games/ledger/index.html',
   '/games/ledger/ledger.css',
   '/games/ledger/ledger.js',
+  '/games/pm-date/index.html',
+  '/games/pm-date/pmdate.css',
+  '/games/pm-date/pmdate.js',
+  '/games/pm-date/story.js',
   '/assets/covers/h2-voxel.jpg',
   '/assets/covers/h2-ashmarch.jpg',
   '/assets/covers/h2-ageofwar.jpg',
@@ -89,6 +93,7 @@ const SHELL = [
   '/assets/covers/h2-tetris.jpg',
   '/assets/covers/ashmarch.svg',
   '/assets/covers/ledger.svg',
+  '/assets/covers/pmdate.svg',
   '/assets/covers/inkflip.svg',
   '/assets/covers/gutterlight.svg',
   '/css/arcade.css',

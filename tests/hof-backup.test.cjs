@@ -23,6 +23,7 @@ const FLAGSHIP = {
   'gutter-best': '18',
   'crate-best': '8',
   'tetris-high': '5000',
+  'pmdate-v1': JSON.stringify({ v: 1, nodeId: 'end-lovers', meter: 88, ending: 'lovers' }),
 };
 
 function purse(extra) {
@@ -50,7 +51,7 @@ function seeded() {
   }));
 }
 
-test('the allowlist names all eight flagship saves', () => {
+test('the allowlist names every showcase save', () => {
   assert.deepEqual(HofBackup.FLAGSHIP_KEYS, Object.keys(FLAGSHIP));
   for (const key of HofBackup.FLAGSHIP_KEYS) assert.ok(HofBackup.KEYS.includes(key));
 });
