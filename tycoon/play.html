@@ -53,6 +53,8 @@
   <link rel="preload" href="/tycoon/staff-math.js" as="script">
   <link rel="preload" href="/tycoon/soc2.js" as="script">
   <link rel="preload" href="/tycoon/techdebt.js" as="script">
+  <link rel="preload" href="/tycoon/leaderboard-score.js" as="script">
+  <link rel="preload" href="/tycoon/leaderboard-ui.js" as="script">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Startup Tycoon</title>
@@ -855,7 +857,7 @@
     @media (max-width: 600px) {
       .ipo-cols { grid-template-columns: 1fr; }
     }
-    .ipo-actions { display: flex; gap: 10px; justify-content: center; }
+    .ipo-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
     /* ── Goal bar (top-center under status bar) ─── */
     #goal-hud {
@@ -2133,6 +2135,7 @@
     <div class="ipo-actions">
       <button class="ipo-confirm" id="win-continue-btn">Keep building →</button>
       <button class="ipo-cancel" id="win-share-btn" title="Download a share-card image of this run">📸 Share card</button>
+      <button class="ipo-cancel" id="win-leaderboard-btn" type="button">🏆 Submit to leaderboard</button>
     </div>
   </div>
 </div>
@@ -2313,6 +2316,7 @@
     <button class="hire-btn" id="open-wall-btn" style="margin-top:4px;background:rgba(190,170,140,0.12);border-color:rgba(190,170,140,0.3);color:#e8dcc4" title="The Wall — everything this company remembers, in the order it happened, and what the next one is waiting on.">🧱 The Wall</button>
     <button class="hire-btn" id="open-theme-btn" style="margin-top:4px;background:rgba(120,180,255,0.10);border-color:rgba(120,180,255,0.3);color:#9ec5fe">🎨 Theme</button>
     <button class="hire-btn" id="open-founder-btn" style="margin-top:4px;background:rgba(252,211,77,0.08);border-color:rgba(252,211,77,0.3);color:#fcd34d">🏛 Founder Shop</button>
+    <button class="hire-btn" id="open-leaderboard-btn" type="button" style="margin-top:4px;background:rgba(103,232,249,0.10);border-color:rgba(103,232,249,0.35);color:#67e8f9">🏆 Leaderboard</button>
     <button class="hire-btn" id="export-save-btn" style="margin-top:8px;background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.18)" title="Copy this run as a save code you can paste on another device">💾 Copy save code</button>
     <button class="hire-btn" id="import-save-btn" style="margin-top:4px;background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.18)" title="Paste a save code to continue that run here">📥 Import save code</button>
     <button class="hire-btn role-danger" id="restart-btn" style="margin-top:8px">🗑️ Restart game</button>
@@ -2372,6 +2376,7 @@
     <div class="ipo-actions">
       <button class="ipo-confirm" id="ipo-confirm-btn">🚀 Go Public</button>
       <button class="ipo-cancel" id="ipo-cancel-btn">Not yet</button>
+      <button class="ipo-cancel" id="ipo-leaderboard-btn" type="button">🏆 Submit to leaderboard</button>
     </div>
   </div>
 </div>
@@ -2384,6 +2389,8 @@
   </div>
 </div>
 <link rel="stylesheet" href="/css/feel.css">
+<script src="/tycoon/leaderboard-score.js"></script>
+<script src="/tycoon/leaderboard-ui.js"></script>
 <script src="/js/persist.js"></script>
 <script src="/js/cosmetics.js"></script>
 <script src="/js/audio.js"></script>
@@ -15918,6 +15925,7 @@ function attachMoments() {
 attachMoments();
 syncLobbyProps();
 window.TYC_PLATE = momentCanvas;
+if (window.TycoonLeaderboard) TycoonLeaderboard.attach({ valuation: companyValuation, fmt: fmtCash });
 
 requestAnimationFrame(loop);
 
