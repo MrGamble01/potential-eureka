@@ -51,6 +51,7 @@
   <link rel="preload" href="/js/moments.js" as="script">
   <link rel="preload" href="/tycoon/rival-pace.js" as="script">
   <link rel="preload" href="/tycoon/staff-math.js" as="script">
+  <link rel="preload" href="/tycoon/soc2.js" as="script">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Startup Tycoon</title>
@@ -2376,6 +2377,7 @@
 <script src="/js/moments.js"></script>
 <script src="/tycoon/rival-pace.js"></script>
 <script src="/tycoon/staff-math.js"></script>
+<script src="/tycoon/soc2.js"></script>
 <script type="importmap">
 { "imports": { "three": "/vendor/three.module.js" } }
 </script>
@@ -7380,9 +7382,15 @@ let featurePrice = CONFIG.featurePriceBase;
 // live in one place. dealValueMult already folds in prestige, the
 // Enterprise upgrade, and temporary boosts (Demo Day, Award, Corp Dev);
 // paperBoost + pingPongBoost are per-delivery amenity bonuses.
+function soc2DealMult() {
+  if (typeof VARIANT !== 'undefined' && VARIANT.id === 'beagle') return 1;
+  if (!window.TycoonSoc2 || typeof TycoonSoc2.revenueMult !== 'function') return 1;
+  const m = TycoonSoc2.revenueMult();
+  return Number.isFinite(m) && m > 0 ? m : 1;
+}
 function computeDealValue({ paperBoost = 1, pingPongBoost = 1 } = {}) {
   const v = Math.round(
-    featurePrice * dealValueMult * eventDealMult * corpDealMult * scaleDealMult() * productVersionMult * legacyBonus() * paperBoost * pingPongBoost * boardDealMult * patentBonus() * climateDealMult() * trophyBonus() * bridgeDealMult() * keynoteLeadMult() * analystDealMult() * annexDealMult()
+    featurePrice * dealValueMult * eventDealMult * corpDealMult * scaleDealMult() * productVersionMult * legacyBonus() * paperBoost * pingPongBoost * boardDealMult * patentBonus() * climateDealMult() * trophyBonus() * bridgeDealMult() * keynoteLeadMult() * analystDealMult() * annexDealMult() * soc2DealMult()
   );
   // Never let a bad multiplier (e.g. from a corrupted save) emit NaN —
   // one NaN deal would poison state.cash permanently via addCash.
@@ -9996,7 +10004,7 @@ function updateMetricsHUD() {
   // "Per ship" base deal value + live breakdown tooltip so the player
   // can see WHY a feature is worth $X — base × v × prestige × Ent × events.
   if (metricsPerShipEl) {
-    const per = Math.round(featurePrice * productVersionMult * dealValueMult * legacyBonus());
+    const per = Math.round(featurePrice * productVersionMult * dealValueMult * legacyBonus() * soc2DealMult());
     metricsPerShipEl.textContent = '$' + fmtCash(per);
     const parts = [`base $${featurePrice}`];
     if (productVersionMult !== 1) parts.push(`${currentProductVersion.ver} ×${productVersionMult}`);
@@ -10008,6 +10016,7 @@ function updateMetricsHUD() {
     const eventFactor = dealValueMult / Math.max(0.01, prestigeMultiplier * entMult);
     if (eventFactor > 1.05) parts.push(`Event ×${eventFactor.toFixed(1)}`);
     else if (eventFactor < 0.95) parts.push(`Penalty ×${eventFactor.toFixed(2)}`);
+    if (soc2DealMult() > 1) parts.push(`SOC 2 ×${soc2DealMult().toFixed(2)}`);
     if (metricsPerShipRowEl) metricsPerShipRowEl.title = parts.join(' × ') + ` = $${per} per shipped feature`;
   }
   if (metricsMoraleRowEl) {
@@ -14299,6 +14308,7 @@ function frameBody(now) {
   updateMentor(dt);
   updateWar(dt);
   updateOutage(dt);
+  if (window.TycoonSoc2) TycoonSoc2.tickLive(dt);
   updateBridge(dt);
   updateKeynote(dt);
   updateSre(dt);
@@ -15469,6 +15479,10 @@ function saveGame() {
     const p = { v: SAVE_VERSION, savedAt: Date.now(),
                 offlineRatePerSec: estimateOfflineRatePerSec() };
     for (const f of SAVE_SCHEMA) f.write(p);
+    if (window.TycoonSoc2) {
+      const soc2 = TycoonSoc2.serialize();
+      if (soc2) p.soc2 = soc2;
+    }
     localStorage.setItem(SAVE_KEY, JSON.stringify(p));
     if (window.EurekaPersist) {
       window.EurekaPersist.progress.note(VARIANT.id === 'beagle' ? 'beagle' : 'tycoon', {
@@ -15478,6 +15492,40 @@ function saveGame() {
   } catch (err) {
     console.warn('Tycoon save failed:', err);
     showToast('⚠️ Save failed — progress may not persist', 'save-fail', 'critical');
+  }
+}
+function attachSoc2() {
+  try {
+    if (!window.TycoonSoc2 || VARIANT.id === 'beagle') return;
+    TycoonSoc2.attach({
+      cash: () => state.cash,
+      spend(n) {
+        if (!(n > 0) || state.cash < n) return false;
+        state.cash -= n;
+        showSpendPop(n);
+        refreshHud();
+        return true;
+      },
+      team() {
+        return ideaWorkers.length + eas.length + bdrs.length + aes.length + vps.length;
+      },
+      morale() {
+        if (typeof moraleEnabled !== 'undefined' && !moraleEnabled) return null;
+        if (typeof teamMorale !== 'function') return null;
+        const m = teamMorale();
+        return Number.isFinite(m) ? m : null;
+      },
+      toast(msg) { showToast(msg, 'milestone', 'critical'); },
+      feed(msg) { addFeedEntry(msg); },
+      save() { saveGame(); },
+      confetti() {
+        if (typeof launchConfetti === 'function') {
+          launchConfetti({ pieces: 90, duration: 2600, palette: ['#67e8f9', '#3FB950', '#fcd34d', '#fff'] });
+        }
+      },
+    });
+  } catch (err) {
+    console.warn('SOC 2 panel failed to start', err);
   }
 }
 function loadGame() {
@@ -15494,6 +15542,7 @@ function loadGame() {
     const saveVersion = typeof p.v === 'number' ? p.v : 0;
     void saveVersion; // reserved for future migrate() branching
     for (const f of SAVE_SCHEMA) f.read(p);
+    if (window.TycoonSoc2) TycoonSoc2.hydrate(p.soc2);
     applyOfflineEarnings(p);
     // Fast-forward milestone pointer
     while (nextMilestoneIdx < MILESTONES.length && state.allTimeCash >= MILESTONES[nextMilestoneIdx].at) {
@@ -15553,6 +15602,7 @@ tickTimer();
 setInterval(tickTimer, 1000);
 
 loadGame();
+attachSoc2();
 loadHallGhost();
 initRival(false);   // TYC-3: name the rival (kept from the save when mid-season)
 // Fresh-start players get $400 (enough to hire engineer #1 with
