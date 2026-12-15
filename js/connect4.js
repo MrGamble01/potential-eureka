@@ -100,6 +100,11 @@ const ConnectFourGame = (() => {
   function fromPointer(clientX, now) {
     if (echoedTap(lastDropAt, now)) return;
     lastDropAt = now;
+    // The finished board used to swallow the click. Space and R already
+    // deal a new game; the board you have been aiming at should too.
+    // lastDropAt stays set so the click that follows pointerdown does not
+    // also drop a disc into the fresh board.
+    if (state !== 'playing') { newGame(); return; }
     drop(colAt(clientX));
   }
 
@@ -410,7 +415,7 @@ const ConnectFourGame = (() => {
           : (state === 'won' ? '🎉 YOU WIN!' : '🤖 AI WINS');
       ctx.fillText(msg, W / 2, H / 2 - 10);
       ctx.font = '13px Inter, sans-serif'; ctx.fillStyle = '#7D8590';
-      ctx.fillText('New Game to play again', W / 2, H / 2 + 18);
+      ctx.fillText('Press R or Space, or click, to play again', W / 2, H / 2 + 18);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
   }
