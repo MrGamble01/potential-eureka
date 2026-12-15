@@ -17,7 +17,7 @@ const CrateEscapeGame = (() => {
 
   let canvas, ctx;
   let level, wall, goals, crates, player, gw, gh;
-  let moves, pushes, history, solvedNow;
+  let moves, pushes, history, solvedNow, walkTimer;
   let best, bestMoves;      // best: levels solved (HOF); bestMoves: {level: moves}
   let bound = false;
   let dailyRun = false;
@@ -51,6 +51,43 @@ const CrateEscapeGame = (() => {
       }
     }
     return seen;
+  }
+
+  // Open-floor path from the player to a tile. Crates and walls block it,
+  // so a click never pushes on its own. Empty array means you are already there.
+  function walkRoute(wallG, crateList, from, to) {
+    if (!from || !to || !wallG.length) return null;
+    const h = wallG.length, w = wallG[0].length;
+    const blocked = new Set(crateList.map(c => key(c[0], c[1])));
+    const open = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !wallG[y][x] && !blocked.has(key(x, y));
+    if (from[0] === to[0] && from[1] === to[1]) return [];
+    if (!open(to[0], to[1]) || !open(from[0], from[1])) return null;
+    const prev = new Map([[key(from[0], from[1]), null]]);
+    const q = [[from[0], from[1]]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      if (x === to[0] && y === to[1]) break;
+      for (const dir of ['up', 'down', 'left', 'right']) {
+        const [dx, dy] = DIRS[dir];
+        const nx = x + dx, ny = y + dy;
+        const k = key(nx, ny);
+        if (prev.has(k) || !open(nx, ny)) continue;
+        prev.set(k, { from: key(x, y), dir });
+        q.push([nx, ny]);
+      }
+    }
+    const end = key(to[0], to[1]);
+    if (!prev.has(end)) return null;
+    const dirs = [];
+    let cur = end;
+    while (cur !== key(from[0], from[1])) {
+      const step = prev.get(cur);
+      if (!step) return null;
+      dirs.push(step.dir);
+      cur = step.from;
+    }
+    dirs.reverse();
+    return dirs;
   }
 
   function tryGen(rng, w, h, nCrates, pulls) {
@@ -128,6 +165,7 @@ const CrateEscapeGame = (() => {
     crates = L.crates.map(c => [...c]);
     player = [...L.player];
     moves = 0; pushes = 0; solvedNow = false;
+    stopWalk();
     if (!keepHistory) history = [];
     try { localStorage.setItem('crate-level', String(level)); } catch {}
     const ov = document.getElementById('crate-overlay');
@@ -160,6 +198,23 @@ const CrateEscapeGame = (() => {
     return crateList.every(c => goalSet.has(key(c[0], c[1])));
   }
 
+  function stopWalk() {
+    if (walkTimer) clearTimeout(walkTimer);
+    walkTimer = null;
+  }
+
+  function startWalk(dirs) {
+    stopWalk();
+    const queue = dirs.slice();
+    const step = () => {
+      walkTimer = null;
+      if (!queue.length || solvedNow) return;
+      move(queue.shift());
+      if (queue.length && !solvedNow) walkTimer = setTimeout(step, 75);
+    };
+    step();
+  }
+
   function move(dir) {
     if (solvedNow) return;
     const step = tryPush(wall, crates, player, dir);
@@ -177,6 +232,7 @@ const CrateEscapeGame = (() => {
   }
 
   function undo() {
+    stopWalk();
     if (!history.length || solvedNow) return;
     const s = history.pop();
     player = [...s.p];
@@ -216,6 +272,7 @@ const CrateEscapeGame = (() => {
   function onKey(e) {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    stopWalk();
     const k = e.key.toLowerCase();
     if (solvedNow && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); next(); return; }
     const map = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
@@ -242,10 +299,23 @@ const CrateEscapeGame = (() => {
     if (T < 1) return;
     const cx = Math.floor((x - ox) / T);
     const cy = Math.floor((y - oy) / T);
-    const dx = cx - player[0], dy = cy - player[1];
-    if (dx === 0 && dy === 0) return;
-    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
-    else move(dy > 0 ? 'down' : 'up');
+    if (cx < 0 || cy < 0 || cy >= gh || cx >= gw) return;
+    const onCrate = crates.some(c => c[0] === cx && c[1] === cy);
+    if (onCrate) {
+      const dx = cx - player[0], dy = cy - player[1];
+      if (Math.abs(dx) + Math.abs(dy) === 1) move(dx ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+      else {
+        let best = null;
+        for (const [nx, ny] of [[cx, cy - 1], [cx, cy + 1], [cx - 1, cy], [cx + 1, cy]]) {
+          const route = walkRoute(wall, crates, player, [nx, ny]);
+          if (route && (best === null || route.length < best.length)) best = route;
+        }
+        if (best && best.length) startWalk(best);
+      }
+      return;
+    }
+    const route = walkRoute(wall, crates, player, [cx, cy]);
+    if (route && route.length) startWalk(route);
   }
 
   function updateInfo() {
@@ -351,6 +421,7 @@ const CrateEscapeGame = (() => {
   function undoBtn() { undo(); }
 
   function destroy() {
+    stopWalk();
     const ov = document.getElementById('crate-overlay');
     if (ov) ov.style.display = 'none';
     // CE-1: leaving while the Solved banner was up stranded you. init() runs
@@ -366,6 +437,6 @@ const CrateEscapeGame = (() => {
 
   return {
     init, start, destroy, prevLevel, nextLevel, restart, undoBtn,
-    rules: { flood, genLevel, tryPush, cratesHome },
+    rules: { flood, genLevel, tryPush, cratesHome, walkRoute },
   };
 })();
