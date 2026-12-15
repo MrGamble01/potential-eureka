@@ -406,7 +406,7 @@ const TetrisGame = (() => {
       clearTimeout(clearTimer);
       if (ov) {
         ov.style.display = 'flex';
-        ov.innerHTML = `<h2>PAUSED</h2><p style="font-size:12px; color: var(--text-dim)">Press P to resume</p>`;
+        ov.innerHTML = `<h2>PAUSED</h2><p style="font-size:12px; color: var(--text-dim)">Press Esc or P to resume</p>`;
       }
     } else {
       gameLoop = setInterval(autoDown, dropMs());
@@ -456,26 +456,30 @@ const TetrisGame = (() => {
     if (dailyRun && typeof Daily !== 'undefined') lines.push(Daily.result('tetris', score));
     Utils.showGameOver('tetris-overlay', {
       lines,
-      hint: 'Press SPACE to restart',
+      hint: 'Press R or Space to play again',
     });
   }
 
   function handleKey(e) {
-    if (!running && e.key === ' ') { if (!e.repeat) start(); e.preventDefault(); return; }
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'r' || e.key === 'R') { if (!e.repeat) start(); e.preventDefault(); return; }
+    if (!running && (e.key === ' ' || e.key === 'Enter')) { if (!e.repeat) start(); e.preventDefault(); return; }
     if (!running) return;
-    if (e.key === 'p' || e.key === 'P') { togglePause(); e.preventDefault(); return; }
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { togglePause(); e.preventDefault(); return; }
     if (paused) return;
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) e.preventDefault();
+    const heldMove = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'a', 'A', 'd', 'D', 's', 'S'];
+    if (heldMove.includes(e.key) || ['ArrowUp', ' ', 'w', 'W'].includes(e.key)) e.preventDefault();
     // One-shot actions must not fire on OS key auto-repeat: holding
     // Space delivered a hardDrop per repeat event, instantly locking
     // and free-falling every subsequent piece into a top-out (rotate
     // and hold had the same repeat bug). Held movement keys still
     // repeat — that's how left/right/soft-drop are meant to work.
-    if (e.repeat && !['ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(e.key)) return;
+    if (e.repeat && !heldMove.includes(e.key)) return;
     switch (e.key) {
-      case 'ArrowLeft':  if (move(-1, 0)) touchLockDelay(); break;
-      case 'ArrowRight': if (move(1, 0))  touchLockDelay(); break;
-      case 'ArrowDown': {
+      case 'ArrowLeft': case 'a': case 'A': if (move(-1, 0)) touchLockDelay(); break;
+      case 'ArrowRight': case 'd': case 'D': if (move(1, 0)) touchLockDelay(); break;
+      case 'ArrowDown': case 's': case 'S': {
         // Soft drop rides the lock delay too — landing softly no longer
         // slams the piece in place before you can slide it.
         const dropped = move(0, 1);
@@ -484,7 +488,7 @@ const TetrisGame = (() => {
         score += softDropAward(dropped);
         break;
       }
-      case 'ArrowUp': case 'x': case 'X': rotateCW();  touchLockDelay(); break;
+      case 'ArrowUp': case 'w': case 'W': case 'x': case 'X': rotateCW();  touchLockDelay(); break;
       case 'z': case 'Z':                 rotateCCW(); touchLockDelay(); break;
       // Falls through to the draw()/updateInfo() below like every other
       // action: returning early here left the board and the score showing
@@ -608,9 +612,9 @@ const TetrisGame = (() => {
         }
         return y;
       };
-      let y = write('Press SPACE or tap New Game to start', HEIGHT / 2 - 8, 'bold 16px Inter, monospace', '#E6EDF3', 20);
-      y = write('← → move   ·   ↑ / X rotate   ·   ↓ soft drop', y + 4, '11px Inter, monospace', '#7D8590', 16);
-      write('Space hard drop   ·   C hold   ·   P pause', y, '11px Inter, monospace', '#7D8590', 16);
+      let y = write('Press R or Space to start', HEIGHT / 2 - 8, 'bold 16px Inter, monospace', '#E6EDF3', 20);
+      y = write('A D or arrows move. W, Up, or X rotates. S soft-drops.', y + 4, '11px Inter, monospace', '#7D8590', 16);
+      write('Space hard-drops. C holds. Esc pauses.', y, '11px Inter, monospace', '#7D8590', 16);
       ctx.textAlign = 'left';
     }
   }
