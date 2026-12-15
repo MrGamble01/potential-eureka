@@ -19,6 +19,7 @@ const MinesweeperGame = (() => {
   let state;             // 'ready' | 'playing' | 'won' | 'lost'
   let placed;            // mines placed yet (first-click-safe)
   let flags, revealedCount, elapsed, flagMode = false;
+  let aim = null;
   let shake = 0, flash = 0, confetti = [];
   let rafId = null;
   let lastFace = '🙂';
@@ -59,15 +60,28 @@ const MinesweeperGame = (() => {
 
     canvas.addEventListener('mousedown', onMouse);
     canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('mousemove', e => { aim = cellAt(e.clientX, e.clientY); });
+    canvas.addEventListener('mouseleave', () => { aim = null; });
+    document.addEventListener('keydown', Utils.whenViewActive('view-minesweeper', onKey));
     bindTouch();
 
     startLoop();
     syncControls();
   }
 
+  function cellPx() {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 0;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 0;
+    const d = DIFFS[diff];
+    if (!(w >= 1100 && h >= 700)) return d.cell;
+    if (diff === 'beginner') return 52;
+    if (diff === 'intermediate') return 32;
+    return 30;
+  }
+
   function setupCanvas() {
     const d = DIFFS[diff];
-    cols = d.cols; rows = d.rows; mineCount = d.mines; CELL = d.cell;
+    cols = d.cols; rows = d.rows; mineCount = d.mines; CELL = cellPx();
     const w = cols * CELL, h = rows * CELL;
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     canvas.width = w * dpr; canvas.height = h * dpr;
@@ -309,6 +323,22 @@ const MinesweeperGame = (() => {
 
   function sameCell(a, b) {
     return !!(a && b && a.r === b.r && a.c === b.c);
+  }
+
+  function onKey(e) {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'r' || e.key === 'R') { newGame(); e.preventDefault(); return; }
+    if (state === 'won' || state === 'lost') return;
+    if (!aim) aim = { r: 0, c: 0 };
+    if (e.key === 'ArrowUp') aim = { r: Math.max(0, aim.r - 1), c: aim.c };
+    else if (e.key === 'ArrowDown') aim = { r: Math.min(rows - 1, aim.r + 1), c: aim.c };
+    else if (e.key === 'ArrowLeft') aim = { r: aim.r, c: Math.max(0, aim.c - 1) };
+    else if (e.key === 'ArrowRight') aim = { r: aim.r, c: Math.min(cols - 1, aim.c + 1) };
+    else if (e.key === ' ' || e.key === 'Enter') primary(aim.r, aim.c);
+    else if (e.key === 'f' || e.key === 'F') flag(aim.r, aim.c);
+    else return;
+    e.preventDefault();
   }
 
   function onMouse(e) {
@@ -568,6 +598,12 @@ const MinesweeperGame = (() => {
       }
     }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+    if (aim && state !== 'won' && state !== 'lost') {
+      ctx.strokeStyle = '#f2c14e';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(aim.c * CELL + 2, aim.r * CELL + 2, CELL - 4, CELL - 4);
+    }
 
     // Confetti (win)
     for (const p of confetti) {
