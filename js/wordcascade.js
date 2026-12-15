@@ -80,8 +80,8 @@ const WordCascadeGame = (() => {
     updateInfo();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-wordcascade', e => {
-      if ([' ', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'p', 'P', 'r', 'R'].includes(e.key)) e.preventDefault();
-      if (e.key === 'p' || e.key === 'P') { togglePause(); return; }
+      if ([' ', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'p', 'P', 'r', 'R', 'a', 'A', 'd', 'D', 's', 'S', 'Escape'].includes(e.key)) e.preventDefault();
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { togglePause(); return; }
       if (e.key === 'r' || e.key === 'R') { if (!e.repeat) restart(); return; }
       if (paused) return;
       if (!running || over) {
@@ -89,9 +89,9 @@ const WordCascadeGame = (() => {
         return;
       }
       if (!cur) return;
-      if (e.key === 'ArrowLeft' && canBe(cur.col - 1, cur.row)) cur.col--;
-      else if (e.key === 'ArrowRight' && canBe(cur.col + 1, cur.row)) cur.col++;
-      else if (e.key === 'ArrowDown') dropT = dropEvery;   // soft drop: force a step
+      if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && canBe(cur.col - 1, cur.row)) cur.col--;
+      else if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && canBe(cur.col + 1, cur.row)) cur.col++;
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') dropT = dropEvery;   // soft drop: force a step
       else if (e.key === ' ' && !e.repeat) { while (canBe(cur.col, cur.row + 1)) cur.row++; lock(); }
       draw();
     }));
