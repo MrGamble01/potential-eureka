@@ -976,8 +976,8 @@
         #view-2048 .game-info { margin: 2px 0 8px; }
         #view-2048 .game-controls { margin: 6px 0 0; }
         #g2048-canvas {
-          width: auto !important;
-          height: calc(100dvh - 280px) !important;
+          width: min(720px, 62vw, calc(100dvh - 280px)) !important;
+          height: auto !important;
           max-width: min(720px, 62vw) !important;
           max-height: calc(100dvh - 280px) !important;
           aspect-ratio: 1 / 1;
