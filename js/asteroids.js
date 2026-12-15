@@ -118,6 +118,12 @@ const AsteroidsGame = (() => {
       if (!running || gameOver) start(); else if (paused) togglePause();
       e.preventDefault();
     }, { passive: false });
+    canvas.addEventListener('pointerdown', e => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      if (!running || gameOver) start();
+      else if (paused) togglePause();
+      else fire();
+    });
     updateInfo();
     draw();
   }
@@ -130,6 +136,7 @@ const AsteroidsGame = (() => {
       case ' ': if (!running || gameOver) start(); else if (!paused) fire(); e.preventDefault(); break;
       case 'h': case 'H': if (!paused) hyperspace(); e.preventDefault(); break;
       case 'p': case 'P': case 'Escape': togglePause(); e.preventDefault(); break;
+      case 'r': case 'R': start(); e.preventDefault(); break;
     }
   }
 
