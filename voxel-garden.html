@@ -134,9 +134,9 @@
   .slot{width:56px;height:56px;border-radius:14px;background:rgba(18,24,32,.85);border:2px solid rgba(255,255,255,.1);
     display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;
     font-size:22px;transition:transform .12s,border-color .12s}
-  .slot small{font-size:9px;color:var(--dim);margin-top:1px;letter-spacing:.02em}
+  .slot small{font-size:10px;color:#d5e6f2;font-weight:700;margin-top:1px;letter-spacing:.04em}
   .slot.sel{border-color:var(--green);transform:translateY(-6px);background:rgba(30,44,32,.92)}
-  .slot .key{position:absolute;top:2px;left:6px;font-size:9px;color:var(--dim)}
+  .slot .key{position:absolute;top:2px;left:6px;font-size:11px;font-weight:700;color:#d5e6f2}
   .panel{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);display:none;grid-template-columns:repeat(4,1fr);
     gap:6px;background:rgba(18,24,32,.94);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px;z-index:12;
     max-width:min(94vw,440px);max-height:min(46vh,380px);overflow:auto}
@@ -253,7 +253,7 @@
   @media (max-width:640px){
     .ach-grid{grid-template-columns:1fr}
     .slot{width:52px;height:52px;font-size:20px;border-radius:12px}
-    .slot small{font-size:8px}
+    .slot small{font-size:10px}
     #quests{display:none}
     #buildHint{display:none}
     #topbar{gap:6px}
@@ -465,6 +465,11 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
 @media (min-width:1025px){
   #topbar{max-width:min(48vw,560px)}
   #back{max-width:min(46vw,560px)}
+  /* Keep the achievement off the island, in the empty sky under the tools. */
+  html.hud-b[data-game="voxel"] .career-toast{
+    top:auto !important;bottom:18px !important;
+    left:16px !important;right:auto !important;transform:none !important;
+    width:min(280px,28vw) !important}
 }
 @media (min-width:641px) and (max-width:1024px) and (min-height:801px){
   #quests{
@@ -490,10 +495,11 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
     max-width:min(180px,48vw);padding:6px 10px;font-size:13px}
   #toasts{top:var(--vox-toast-top, 220px);left:auto;right:8px;transform:none;
     align-items:flex-end;max-width:min(220px,56vw)}
+  /* Sit above the hoe bar and clear of the first-morning card. */
   html.hud-b[data-game="voxel"] .career-toast{
     left:auto !important;right:8px !important;transform:none !important;
-    width:min(188px,46vw) !important;bottom:auto !important;
-    top:var(--vox-toast-top, 220px) !important}
+    width:min(188px,46vw) !important;top:auto !important;
+    bottom:calc(168px + env(safe-area-inset-bottom)) !important}
   html.hud-b[data-game="voxel"] #hotbar{padding:3px 5px}
 }
 @media (max-height:480px){
@@ -531,7 +537,7 @@ html.hud-b[data-game="voxel"] #helpOv .help-ghost{
   width:min(220px,58vw);padding:8px 10px;border-radius:14px;pointer-events:none;
   background:rgba(8,14,22,.92);border:1px solid rgba(126,200,255,.4);box-shadow:0 8px 20px rgba(0,0,0,.4)}
 #coach .coach-kicker{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#7ec8ff}
-#coachText{font-size:13px;line-height:1.35;color:#f4f8fc;margin-top:2px}
+#coachText{font-size:14px;line-height:1.35;color:#f4f8fc;margin-top:2px;font-weight:650}
 #coachNext{font-size:11px;color:#9fd4ff;margin-top:4px}
 #coachNext:empty{display:none}
 #coach[hidden]{display:none!important}
