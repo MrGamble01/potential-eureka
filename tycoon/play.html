@@ -1090,7 +1090,12 @@
         max-width: 460px;
         z-index: 22;
         background: rgba(8,10,18,0.96);
+        padding: 14px 16px 16px;
+        border-radius: 16px;
       }
+      #goal-hud:not(.goal-compact) .goal-header { font-size: 16px; }
+      #goal-hud:not(.goal-compact) #goal-now { font-size: 14px; line-height: 1.4; }
+      #goal-hud:not(.goal-compact) .goal-track { height: 12px; }
     }
     #goal-hud .goal-header { pointer-events: auto; cursor: pointer; }
     #annex-chip { display: none; font-size: 9px; color: #86efac; margin-top: 2px; letter-spacing: 0.3px; }
@@ -2020,6 +2025,29 @@
       html.hud #metrics-hud .m-val { font-size: 16px; letter-spacing: -0.02em; }
       html.hud #m-morale-hud.up { color: #3fb950; }
       html.hud #m-morale-hud.down { color: #ff8a82; }
+    }
+    /* Laptop purchase column: one radius, one title size, costs that
+       read at the same scale as the stat card. Phones keep the drawer. */
+    @media (min-width: 1100px) {
+      html.hud #left-panel { width: 300px; gap: 12px; top: 14px; bottom: 14px; }
+      html.hud #left-panel .panel,
+      html.hud #upgrades { border-radius: 16px; padding: 14px 16px; }
+      html.hud .stat-line { font-size: 13px; }
+      html.hud .hire-btn { border-radius: 10px; min-height: 44px; font-size: 14px; }
+      html.hud .upg-btn {
+        border-radius: 10px; padding: 10px 12px; font-size: 14px;
+        background: rgba(255,255,255,0.05);
+      }
+      html.hud .upg-btn .cost { font-size: 13px; margin-top: 4px; }
+      html.hud .upg-btn .upg-effect { font-size: 13px; color: #c5ced6; }
+      html.hud .team-card { border-radius: 12px; padding: 12px 12px 12px 14px; }
+      html.hud .team-card .who { font-size: 15px; }
+      html.hud .q-badge { font-size: 11px; padding: 3px 8px; }
+      html.hud .morale-track { height: 10px; }
+      html.hud #activity-feed {
+        top: 210px; right: 16px; width: 248px; box-sizing: border-box; border-radius: 16px;
+      }
+      html.hud .toast { border-radius: 16px; font-size: 14px; padding: 12px 14px; }
     }
     /* The shared HUD drops the Games pill under 44px on a short screen
        so Age of War can keep its field. This page has room for the tap. */
