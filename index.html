@@ -660,6 +660,29 @@
   </section>
 
   <section id="view-stacker" class="view">
+    <style>
+      #view-stacker .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      @media (min-width: 1100px) and (min-height: 700px) {
+        body:has(#view-stacker.view.active) .hub-footer { display: none !important; }
+        #view-stacker.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-stacker .game-container { max-width: 720px; }
+        #view-stacker .game-header { margin-bottom: 4px; }
+        #view-stacker .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
+        #view-stacker .game-title { font-size: 18px; margin-bottom: 0; }
+        #view-stacker .game-subtitle { display: none; }
+        #view-stacker .game-info { margin: 2px 0 8px; }
+        #view-stacker .game-controls { margin: 6px 0 0; }
+        #stacker-canvas {
+          width: auto !important;
+          height: calc(100dvh - 230px) !important;
+          max-width: min(520px, 42vw) !important;
+          max-height: calc(100dvh - 230px) !important;
+          aspect-ratio: 420 / 560;
+          cursor: pointer;
+        }
+        #view-stacker .lap-keys { display: block; }
+      }
+    </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
@@ -675,6 +698,7 @@
         <canvas id="stacker-canvas" class="game-canvas" role="img" aria-label="Stacker tower"></canvas>
         <div id="stacker-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
+      <p class="lap-keys">Space, Down, or a click drops the block. Esc pauses. R restarts.</p>
       <div class="game-controls" style="margin-top:12px">
         <button type="button" id="stacker-pause" onclick="StackerGame.togglePause()">Pause</button>
         <button type="button" onclick="StackerGame.restart()">Restart</button>
