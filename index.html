@@ -1218,8 +1218,8 @@
         #view-connect4 .game-controls { margin: 6px 0 0; }
         #view-connect4 .canvas-wrapper { overflow: visible; }
         #c4-canvas {
-          width: auto !important;
-          height: calc(100dvh - 300px) !important;
+          width: min(860px, 72vw, calc((100dvh - 300px) * 434 / 372)) !important;
+          height: auto !important;
           max-width: min(860px, 72vw) !important;
           max-height: calc(100dvh - 300px) !important;
           aspect-ratio: 434 / 372;
