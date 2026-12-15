@@ -89,6 +89,32 @@ test('the top 20 stay ranked and a later row is still marked as yours', () => {
   assert.equal(board.rows[20].name, 'You');
 });
 
+test('a dry run and a test client never write a row', async () => {
+  const io = store.memoryIo();
+  let puts = 0;
+  const wrapped = {
+    files: io.files,
+    put: async (...args) => { puts += 1; return io.put(...args); },
+    list: (prefix) => io.list(prefix),
+    del: (urls) => io.del(urls)
+  };
+  const dry = await store.submitScore(wrapped, {
+    name: 'Ada Qz', valuation: 400, clientId: ID, dryRun: true
+  }, 1_700_000_000_000);
+  assert.equal(dry.status, 200);
+  assert.equal(dry.body.dry, true);
+  const prefixed = await store.submitScore(wrapped, {
+    name: 'Nia Qz',
+    valuation: 400,
+    clientId: 'test-11111111-1111-4111-8111-111111111111'
+  }, 1_700_000_000_000);
+  assert.equal(prefixed.status, 200);
+  assert.equal(prefixed.body.dry, true);
+  assert.equal(puts, 0);
+  const board = await store.readBoard(io, '');
+  assert.equal(board.rows.length, 0);
+});
+
 test('the route refuses a bad valuation before it touches the store', async () => {
   store.resetRateBuckets();
   const io = store.memoryIo();

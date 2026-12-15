@@ -88,9 +88,21 @@ async function clientBlobs(io, clientId) {
   }).filter(function (blob) { return blob.row; });
 }
 
+function isDryRun(body, parsed) {
+  if (body && (body.dryRun === true || body.dry === true)) return true;
+  var id = parsed && parsed.clientId ? parsed.clientId : '';
+  return id.indexOf('test-') === 0;
+}
+
 async function submitScore(io, body, now) {
   var parsed = score.validateSubmission(body);
   if (!parsed.ok) return { status: 400, body: { error: parsed.error } };
+  if (isDryRun(body, parsed)) {
+    return {
+      status: 200,
+      body: { ok: true, dry: true, valuation: parsed.valuation, name: parsed.name }
+    };
+  }
   var clock = Number.isFinite(now) ? now : Date.now();
   var existing = await clientBlobs(io, parsed.clientId);
   var lastAt = 0;
