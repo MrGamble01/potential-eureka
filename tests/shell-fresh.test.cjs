@@ -9,7 +9,7 @@ const index = readFileSync(join(root, 'index.html'), 'utf8');
 const views = readFileSync(join(root, 'js/view-assets.js'), 'utf8');
 
 test('the service worker stamp moved past the December 6 shell', () => {
-  assert.match(sw, /const SW_VERSION = 'eureka-20261215-tycoonteam'/);
+  assert.match(sw, /const SW_VERSION = 'eureka-20261215-deskevents'/);
   assert.doesNotMatch(sw, /eureka-20261206-2135-earlyfetch/);
 });
 
@@ -20,6 +20,7 @@ test('new scripts the pages load are in the offline shell', () => {
   assert.match(sw, /'\/tycoon\/soc2\.js'/);
   assert.match(sw, /'\/tycoon\/techdebt\.js'/);
   assert.match(sw, /'\/tycoon\/leaderboard-ui\.js'/);
+  assert.match(sw, /'\/tycoon\/desk-events\.js'/);
   assert.match(sw, /'\/homeless-village\/js\/reed\.js'/);
   assert.match(sw, /'\/js\/play-track\.js'/);
 });
