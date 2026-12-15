@@ -4160,12 +4160,21 @@ function bind(root2, state, engine2, refresh, paint) {
     if (narrow && state.diceTurn !== null && scene) {
       scene.scrollIntoView({ block: "start" });
     } else if (latest && scroller && composer) {
-      const view = scroller.getBoundingClientRect();
-      const comp0 = composer.getBoundingClientRect();
-      if (comp0.bottom > view.bottom + 1) scroller.scrollTop += comp0.bottom - view.bottom;
-      const gap = composer.getBoundingClientRect().top - 8;
-      const bottom = latest.getBoundingClientRect().bottom;
-      if (bottom > gap) scroller.scrollTop += bottom - gap;
+      const narration = latest.querySelector('.narration');
+      const tooTall = transcript && narration && latest.getBoundingClientRect().height > transcript.clientHeight + 8;
+      if (tooTall) {
+        // A short laptop used to pin the end of the passage, so the
+        // story sat above a 26px slit. Start the lane at this passage.
+        const delta = narration.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
+        transcript.scrollTop += delta;
+      } else {
+        const view = scroller.getBoundingClientRect();
+        const comp0 = composer.getBoundingClientRect();
+        if (comp0.bottom > view.bottom + 1) scroller.scrollTop += comp0.bottom - view.bottom;
+        const gap = composer.getBoundingClientRect().top - 8;
+        const bottom = latest.getBoundingClientRect().bottom;
+        if (bottom > gap) scroller.scrollTop += bottom - gap;
+      }
     }
   }
   if (!state.busy && state.focusTurn) {

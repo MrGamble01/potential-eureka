@@ -507,6 +507,14 @@ input:focus, textarea:focus, button:focus-visible {
   .transcript { min-height: 0; flex: 1 1 0; }
   .composer { max-height: min(560px, calc(100dvh - 240px)); }
 }
+/* 1280×800: the choice stack grew to 430px and left the opening
+   passage a 26px slit. Keep a readable lane for the story and let
+   the extra choices scroll. */
+@media (min-width: 981px) and (max-height: 900px) {
+  .scene img { height: 120px; min-height: 100px; }
+  .transcript { min-height: 220px; flex: 1 1 auto; }
+  .composer { max-height: min(280px, calc(100dvh - 420px)); }
+}
 
 /* Companion lines and the memory chip stay readable. Every choice stays hittable. */
 .play { font-weight: 500; }
