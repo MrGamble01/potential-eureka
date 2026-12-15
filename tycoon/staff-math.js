@@ -16,6 +16,13 @@
     'Juno', 'Maple', 'Noodle', 'Pepper', 'Rudy', 'Scout', 'Waffles'
   ];
   var FIRE = { moraleDrop: 8, moraleRecover: 5, recoverSeconds: 45 };
+  var QUALITY = {
+    good: { mult: 1.15, label: 'Strong', tone: 'good' },
+    bad: { mult: 0.82, label: 'Struggling', tone: 'bad' },
+    solid: { mult: 1, label: 'Solid', tone: 'solid' }
+  };
+  var REVEAL_SHIPS = 2;
+  var BASELINE_MORALE = 70;
 
   function weeklyPayFor(featurePrice, external) {
     var price = Number(featurePrice);
@@ -90,6 +97,71 @@
     return list[start] + ' ' + (have.length + 1);
   }
 
+  function rollQuality(rng) {
+    var n = typeof rng === 'function' ? Number(rng()) : Math.random();
+    if (!Number.isFinite(n)) n = 0;
+    return n < 0.5 ? 'bad' : 'good';
+  }
+
+  function knownQuality(id) {
+    return id === 'good' || id === 'bad' || id === 'solid';
+  }
+
+  function qualityMult(id) {
+    var row = QUALITY[id];
+    return row ? row.mult : 1;
+  }
+
+  function qualityRevealed(shipped) {
+    return Math.floor(Number(shipped) || 0) >= REVEAL_SHIPS;
+  }
+
+  function justRevealed(shipped) {
+    return Math.floor(Number(shipped) || 0) === REVEAL_SHIPS;
+  }
+
+  function qualityView(id, shipped) {
+    if (!qualityRevealed(shipped)) return { label: 'Settling in', tone: 'wait' };
+    var row = QUALITY[knownQuality(id) ? id : 'solid'];
+    return { label: row.label, tone: row.tone };
+  }
+
+  // 0 morale is 0.75x and 100 is 1.15x. 70, the morale people already
+  // have, stays at 1.12x so a reload does not slow a settled team.
+  function moraleOutputMult(morale) {
+    var m = Number(morale);
+    if (!Number.isFinite(m)) m = BASELINE_MORALE;
+    if (m < 0) m = 0;
+    if (m > 100) m = 100;
+    if (m <= BASELINE_MORALE) return 0.75 + (1.12 - 0.75) * (m / BASELINE_MORALE);
+    return 1.12 + (1.15 - 1.12) * ((m - BASELINE_MORALE) / 30);
+  }
+
+  function driftMorale(current, dt, baseline, perSecond) {
+    var base = Number(baseline);
+    if (!Number.isFinite(base)) base = BASELINE_MORALE;
+    var m = Number(current);
+    if (!Number.isFinite(m)) m = base;
+    if (m < 0) m = 0;
+    if (m > 100) m = 100;
+    var step = Math.max(0, Number(perSecond) || 0) * Math.max(0, Number(dt) || 0);
+    if (!(step > 0) || m === base) return m;
+    if (m < base) return Math.min(base, m + step);
+    return Math.max(base, m - step);
+  }
+
+  function decayPulse(pulse, dt, perSecond) {
+    var p = Number(pulse) || 0;
+    var step = Math.max(0, Number(perSecond) || 0) * Math.max(0, Number(dt) || 0);
+    if (p > 0) return Math.max(0, p - step);
+    if (p < 0) return Math.min(0, p + step);
+    return 0;
+  }
+
+  function hireBurst(countInWindow) {
+    return Math.floor(Number(countInWindow) || 0) >= 3 ? 6 : 0;
+  }
+
   function quote(weeklyPay, featurePrice, externalMult) {
     var pay = Math.max(0, Math.round(Number(weeklyPay) || 0));
     return {
@@ -115,7 +187,20 @@
     applySeverance: applySeverance,
     canFire: canFire,
     pickName: pickName,
-    quote: quote
+    quote: quote,
+    QUALITY: QUALITY,
+    REVEAL_SHIPS: REVEAL_SHIPS,
+    BASELINE_MORALE: BASELINE_MORALE,
+    rollQuality: rollQuality,
+    knownQuality: knownQuality,
+    qualityMult: qualityMult,
+    qualityRevealed: qualityRevealed,
+    justRevealed: justRevealed,
+    qualityView: qualityView,
+    moraleOutputMult: moraleOutputMult,
+    driftMorale: driftMorale,
+    decayPulse: decayPulse,
+    hireBurst: hireBurst
   };
   root.TycoonStaff = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
