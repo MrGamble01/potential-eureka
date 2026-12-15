@@ -9,7 +9,7 @@ const index = readFileSync(join(root, 'index.html'), 'utf8');
 const views = readFileSync(join(root, 'js/view-assets.js'), 'utf8');
 
 test('the service worker stamp moved past the December 6 shell', () => {
-  assert.match(sw, /const SW_VERSION = 'eureka-20261215-tycoonkeys'/);
+  assert.match(sw, /const SW_VERSION = 'eureka-20261215-breakergo'/);
   assert.doesNotMatch(sw, /eureka-20261206-2135-earlyfetch/);
 });
 
