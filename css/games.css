@@ -839,7 +839,7 @@ canvas.game-canvas {
   line-height: 1.4;
   color: #d5deea;
 }
-@media (min-height: 521px) {
+@media (min-height: 740px) {
   #view-tetris .game-subtitle {
     display: block;
     -webkit-line-clamp: unset;
@@ -868,9 +868,11 @@ canvas.game-canvas {
     font-size: 10px;
     letter-spacing: 0;
     line-height: 1.1;
-    white-space: normal;
   }
-  #view-tetris .tetris-panel-value { font-size: 16px; }
+  #view-tetris .tetris-panel-value { font-size: 15px; }
+}
+@media (max-width: 700px) and (min-height: 740px) {
+  #view-tetris .tetris-panel-label { white-space: normal; }
   #tetris-hold-canvas { width: 42px; height: 32px; }
   #tetris-next-canvas { width: 36px; height: 64px; }
 }
