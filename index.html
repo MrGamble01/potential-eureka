@@ -1189,8 +1189,8 @@
         #view-asteroids .game-info { margin: 2px 0 8px; }
         #view-asteroids .game-controls { margin: 6px 0 0; }
         #asteroids-canvas {
-          width: auto !important;
-          height: calc(100dvh - 270px) !important;
+          width: min(1080px, 90vw, calc((100dvh - 270px) * 720 / 520)) !important;
+          height: auto !important;
           max-width: min(1080px, 90vw) !important;
           max-height: calc(100dvh - 270px) !important;
           aspect-ratio: 720 / 520;
