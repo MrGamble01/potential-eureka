@@ -12,6 +12,7 @@ const HubRoutes = (() => {
     'gutterlight',
     'crateescape',
     'tetris',
+    'pmdate',
   ];
 
   // Standalone pages. Keys are hashes and URL slugs, lowercase.
@@ -33,6 +34,9 @@ const HubRoutes = (() => {
     ashmarch: 'games/ashmarch/',
     ledger: 'games/ledger/',
     'the-ledger': 'games/ledger/',
+    pmdate: 'games/pm-date/',
+    'churn-and-yearn': 'games/pm-date/',
+    churn: 'games/pm-date/',
     studio: 'agentic-os.html',
     'eureka-studio': 'agentic-os.html',
     'agentic-os': 'agentic-os.html',
@@ -185,6 +189,14 @@ const HubRoutes = (() => {
       poster: 'assets/covers/ledger.svg', posterW: 640, posterH: 400,
       tags: ['⏱ Few minutes', 'Routes', 'Local'],
       desc: 'Move crates yard to corner. Heat brings the authorities.',
+    },
+    pmdate: {
+      id: 'pmdate', name: 'Churn & Yearn', title: 'Churn & Yearn',
+      genre: 'Dating Sim',
+      page: 'pmdate', lane: 'quick', accent: '#e07080',
+      poster: 'assets/covers/pm-date.svg', posterW: 640, posterH: 400,
+      tags: ['⏱ Few minutes', 'Story', 'Office'],
+      desc: 'Enemies on a renewal call. Lovers, if the roadmap survives.',
     },
     snake: {
       id: 'snake', name: 'Snake', title: 'Snake',
@@ -352,6 +364,7 @@ const HubRoutes = (() => {
     'tycoon/play.html': 'tycoon',
     'ageofwar/': 'ageofwar',
     'games/ashmarch/': 'ashmarch',
+    'games/pm-date/': 'pmdate',
     clinic: 'homeless',
     'homeless-village.html': 'homeless',
     'drug-lab.html': 'growop',
