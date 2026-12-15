@@ -2442,6 +2442,7 @@
 <script src="/tycoon/staff-math.js"></script>
 <script src="/tycoon/soc2.js"></script>
 <script src="/tycoon/techdebt.js"></script>
+<script src="/tycoon/desk-events.js"></script>
 <script type="importmap">
 { "imports": { "three": "/vendor/three.module.js" } }
 </script>
@@ -14468,6 +14469,7 @@ function frameBody(now) {
   updateOutage(dt);
   if (window.TycoonSoc2) TycoonSoc2.tickLive(dt);
   if (window.TycoonTechDebt) TycoonTechDebt.tickLive(dt);
+  if (window.TycoonDesk) TycoonDesk.tick();
   updateBridge(dt);
   updateKeynote(dt);
   updateSre(dt);
@@ -15981,6 +15983,42 @@ function attachMoments() {
 }
 attachMoments();
 syncLobbyProps();
+if (window.TycoonDesk && TycoonDesk.attach) {
+  TycoonDesk.attach({
+    busy: function () {
+      return !!document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open')
+        || (typeof acqOffer !== 'undefined' && acqOffer)
+        || (typeof onsiteOffer !== 'undefined' && onsiteOffer)
+        || (typeof launchOffer !== 'undefined' && launchOffer)
+        || (typeof poachOffer !== 'undefined' && poachOffer)
+        || (typeof retreatOffer !== 'undefined' && retreatOffer)
+        || (typeof rfpOffer !== 'undefined' && rfpOffer)
+        || (typeof hackOffer !== 'undefined' && hackOffer)
+        || (typeof trollOffer !== 'undefined' && trollOffer)
+        || (typeof mentorOffer !== 'undefined' && mentorOffer)
+        || (typeof warOffer !== 'undefined' && warOffer)
+        || (typeof bridgeOffer !== 'undefined' && bridgeOffer)
+        || (typeof keynoteOffer !== 'undefined' && keynoteOffer)
+        || (typeof sreOffer !== 'undefined' && sreOffer)
+        || (typeof migrateOffer !== 'undefined' && migrateOffer);
+    },
+    engineers: function () { return ideaWorkers.length; },
+    cash: function () { return state.cash; },
+    grant: function (n) { addCash(n); },
+    morale: function (d, why) { if (typeof changeMorale === 'function') changeMorale(d, why); },
+    slow: function (mult, sec) {
+      var w = ideaWorkers[ideaWorkers.length - 1];
+      if (!w || !(sec > 0) || !(mult > 0) || mult === 1) return;
+      var prev = w.externalMult || 1;
+      var next = prev * mult;
+      w.externalMult = next;
+      setTimeout(function () {
+        if (w.externalMult === next) w.externalMult = prev;
+      }, sec * 1000);
+    },
+    note: function (text) { addFeedEntry(text); showToast(text, 'event'); }
+  });
+}
 window.TYC_PLATE = momentCanvas;
 if (window.TycoonLeaderboard) TycoonLeaderboard.attach({ valuation: companyValuation, fmt: fmtCash });
 if (window.TycoonEquity && TycoonEquity.attach) {
