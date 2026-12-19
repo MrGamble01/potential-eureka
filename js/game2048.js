@@ -113,7 +113,11 @@ const Game2048 = (() => {
       a: 'L', d: 'R', w: 'U', s: 'D', A: 'L', D: 'R', W: 'U', S: 'D' };
     if (e.key === 'z' || e.key === 'Z') { undo(); e.preventDefault(); return; }
     const dir = map[e.key];
-    if (dir) { move(dir); e.preventDefault(); }
+    if (dir) {
+      if (!running && !over) newGame(true);
+      move(dir);
+      e.preventDefault();
+    }
   }
 
   function newGame(run) {
@@ -484,13 +488,13 @@ const Game2048 = (() => {
 
     // idle prompt
     if (!running && !over) {
-      ctx.fillStyle = 'rgba(13,17,23,0.72)'; ctx.fillRect(0, 0, SIZE, SIZE);
-      ctx.fillStyle = '#E6EDF3'; ctx.font = "800 24px 'JetBrains Mono', monospace";
+      ctx.fillStyle = 'rgba(13,17,23,0.93)'; ctx.fillRect(0, 0, SIZE, SIZE);
+      ctx.fillStyle = '#f4efe4'; ctx.font = "800 26px 'JetBrains Mono', monospace";
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('2048', SIZE / 2, SIZE / 2 - 14);
-      ctx.font = '13px Inter, sans-serif'; ctx.fillStyle = '#7D8590';
-      ctx.fillText('Swipe or arrow keys to combine tiles', SIZE / 2, SIZE / 2 + 16);
-      ctx.fillText('Click or tap to start', SIZE / 2, SIZE / 2 + 38);
+      ctx.fillText('2048', SIZE / 2, SIZE / 2 - 16);
+      ctx.font = '15px Inter, sans-serif'; ctx.fillStyle = '#d5deea';
+      ctx.fillText('Tap or press an arrow to start', SIZE / 2, SIZE / 2 + 16);
+      ctx.fillText('Then slide to combine matching tiles', SIZE / 2, SIZE / 2 + 38);
     }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 

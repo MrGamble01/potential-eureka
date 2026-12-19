@@ -10,7 +10,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 test('the hub links the arcade cabinet stylesheet', () => {
   const html = read('index.html');
-  assert.match(html, /href="css\/games\.css\?v=20261219threehud"/);
+  assert.match(html, /href="css\/games\.css\?v=20261219snakehud"/);
 });
 
 test('sound and the studio menu sit on the visible bar', () => {
