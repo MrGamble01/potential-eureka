@@ -9,12 +9,13 @@ const index = readFileSync(join(root, 'index.html'), 'utf8');
 const views = readFileSync(join(root, 'js/view-assets.js'), 'utf8');
 
 test('the service worker stamp moved past the December 6 shell', () => {
-  assert.match(sw, /const SW_VERSION = 'eureka-20261219-quickhud'/);
+  assert.match(sw, /const SW_VERSION = 'eureka-20261219-threehud'/);
   assert.doesNotMatch(sw, /eureka-20261206-2135-earlyfetch/);
   assert.doesNotMatch(sw, /eureka-20261215-tycoonink/);
   assert.doesNotMatch(sw, /eureka-20261219-tycoonclean/);
   assert.doesNotMatch(sw, /eureka-20261219-islelaptop/);
   assert.doesNotMatch(sw, /eureka-20261219-aowvale/);
+  assert.doesNotMatch(sw, /eureka-20261219-quickhud/);
 });
 
 test('new scripts the pages load are in the offline shell', () => {
@@ -30,7 +31,7 @@ test('new scripts the pages load are in the offline shell', () => {
 });
 
 test('the board stylesheet uses one cache-busting query', () => {
-  const query = 'css/games.css?v=20261219quickhud';
+  const query = 'css/games.css?v=20261219threehud';
   assert.equal(index.split(query).length - 1, 2);
   assert.match(views, new RegExp(query.replace('?', '\\?')));
   assert.doesNotMatch(views, /20261021cabinet/);

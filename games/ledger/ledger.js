@@ -218,16 +218,32 @@ function tick() {
 
 let crewSig = '';
 let lastSpoken = '';
+let lastCash = null;
 
 function paint(forceCrew) {
   $('boss').textContent = state.heirN > 0 ? state.boss + ', heir' : state.boss;
-  $('cash').textContent = '$' + state.cash;
+  const cashEl = $('cash');
+  cashEl.textContent = '$' + state.cash;
+  if (lastCash !== null && lastCash !== state.cash) {
+    cashEl.classList.remove('tick');
+    void cashEl.offsetWidth;
+    cashEl.classList.add('tick');
+  }
+  lastCash = state.cash;
   $('heat-num').textContent = String(state.heat);
   $('heat-fill').style.width = state.heat + '%';
   $('heat').setAttribute('aria-valuenow', String(state.heat));
   $('heat').classList.toggle('hot', state.heat >= 80);
+  document.body.classList.toggle('is-paused', state.paused);
+  document.body.classList.toggle('is-laying', state.lay > 0);
   const line = nowLine();
   $('now').textContent = line;
+  const waiting = !state.paused && state.lay <= 0 && (!personName(state.legs.haul) || !personName(state.legs.drop));
+  $('now').classList.toggle('is-wait', waiting);
+  const haulLeg = $('haul').closest('.leg');
+  const dropLeg = $('drop').closest('.leg');
+  if (haulLeg) haulLeg.classList.toggle('needs', !state.legs.haul);
+  if (dropLeg) dropLeg.classList.toggle('needs', !state.legs.drop);
   const spoken = line.replace(/Heat \d+\.$/, '').trim();
   if (spoken !== lastSpoken) {
     lastSpoken = spoken;
@@ -254,10 +270,11 @@ function paint(forceCrew) {
     fillSelect($('drop'), 'drop');
     $('crew').innerHTML = state.crew.map((c) => {
       let role = '';
-      if (c.alive && state.legs.haul === c.id) role = ' — hauling';
-      else if (c.alive && state.legs.drop === c.id) role = ' — selling';
+      let cls = c.alive ? '' : 'dead';
+      if (c.alive && state.legs.haul === c.id) { role = ' — hauling'; cls = 'busy'; }
+      else if (c.alive && state.legs.drop === c.id) { role = ' — selling'; cls = 'busy'; }
       else if (!c.alive) role = ' — gone';
-      return '<li class="' + (c.alive ? '' : 'dead') + '">' + c.name + role + '</li>';
+      return '<li class="' + cls + '">' + c.name + role + '</li>';
     }).join('');
   }
   $('log').innerHTML = state.log.map((line) => '<li>' + line + '</li>').join('');
@@ -276,6 +293,29 @@ $('drop').addEventListener('change', (e) => staff('drop', e.target.value));
 $('pause').addEventListener('click', togglePause);
 $('laylow').addEventListener('click', layLow);
 $('restart').addEventListener('click', armRestart);
+
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') {
+    if (e.key === 'Escape') e.target.blur();
+    return;
+  }
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    e.preventDefault();
+    togglePause();
+    return;
+  }
+  if ((e.key === 'l' || e.key === 'L') && !e.repeat) {
+    e.preventDefault();
+    layLow();
+    return;
+  }
+  if ((e.key === 'r' || e.key === 'R') && !e.repeat) {
+    e.preventDefault();
+    armRestart();
+  }
+});
 
 paint(true);
 setInterval(tick, TICK_MS);

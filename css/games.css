@@ -780,9 +780,87 @@ canvas.game-canvas {
 }
 
 /* Word Cascade recent-words strip (ARC-6) */
-.wc-lastwords { margin-top: 10px; font-size: 12px; color: var(--text-dim, #7D8590); display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; min-height: 18px; }
-.wc-lastwords span { font-weight: 800; color: var(--text, #E6EDF3); letter-spacing: 1px; }
-.wc-lastwords em { font-style: normal; color: var(--success, #3FB950); font-weight: 700; }
+.wc-lastwords { margin-top: 10px; font-size: 13px; color: #c5d0dc; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; min-height: 18px; }
+.wc-lastwords span { font-weight: 800; color: #f4efe4; letter-spacing: 1px; }
+.wc-lastwords em { font-style: normal; color: #7dcea0; font-weight: 700; }
+
+/* Word Cascade play: louder score, key stamps, and a board that reads on a laptop. */
+#view-wordcascade .game-info { font-size: 16px; }
+#view-wordcascade .game-info span { color: #c5d0dc; }
+#view-wordcascade .game-info strong {
+  color: #f4efe4;
+  font-size: 1.2em;
+  font-weight: 700;
+}
+#view-wordcascade .game-info strong#wc-score { color: #f2c14e; }
+#view-wordcascade .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+  min-height: 44px;
+}
+#view-wordcascade .lap-keys {
+  display: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d5deea;
+}
+#view-wordcascade .lap-keys kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 6px;
+  border: 1px solid rgba(213, 222, 234, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4efe4;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#view-wordcascade .game-controls button[data-key] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#view-wordcascade .game-controls button[data-key]::after {
+  content: attr(data-key);
+  padding: 1px 5px;
+  border: 1px solid rgba(213, 222, 234, 0.28);
+  border-radius: 4px;
+  color: #d5deea;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#wc-overlay h2 {
+  color: #f2c14e;
+  text-shadow: none;
+}
+#wc-overlay p { color: #d5deea; font-size: 15px; }
+#wc-overlay .wc-over-hint { color: #f4efe4; }
+#wc-canvas { image-rendering: auto; }
+@media (min-width: 768px) and (min-height: 900px) {
+  #view-wordcascade .game-container { max-width: 720px; }
+  #wc-canvas {
+    width: auto !important;
+    height: min(620px, calc(100dvh - 300px)) !important;
+    max-width: min(500px, 62vw) !important;
+    max-height: min(620px, calc(100dvh - 300px)) !important;
+    aspect-ratio: 388 / 480;
+  }
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-wordcascade .lap-keys { display: flex; }
+  #view-wordcascade .game-info { gap: 22px; font-size: 17px; }
+}
+@media (max-width: 1099px), (max-height: 699px) {
+  #view-wordcascade .game-controls button[data-key]::after { display: none; }
+}
 
 /* Gutterlight play: the how-to and the score stay readable on the green. */
 #view-gutterlight .game-subtitle {

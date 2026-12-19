@@ -47,12 +47,12 @@
   <link rel="stylesheet" href="css/game-cards.css?v=20261017moments4">
   <link rel="stylesheet" href="css/hub-pages.css?v=20261018sparkdark">
   <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/games.css?v=20261219quickhud">
+  <link rel="stylesheet" href="css/games.css?v=20261219threehud">
   <noscript>
     <link rel="stylesheet" href="css/effects.css?v=20261017moments4">
     <link rel="stylesheet" href="css/feel.css?v=20261017moments4">
     <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark">
-    <link rel="stylesheet" href="css/games.css?v=20261219quickhud">
+    <link rel="stylesheet" href="css/games.css?v=20261219threehud">
   </noscript>
 <link rel="stylesheet" href="css/studio-face.css?v=20261127play">
 </head>
@@ -829,7 +829,7 @@
 
   <section id="view-wordcascade" class="view">
     <style>
-      #view-wordcascade .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      #view-wordcascade .lap-keys { display: none; }
       @media (min-width: 1100px) and (min-height: 700px) {
         body:has(#view-wordcascade.view.active) .hub-footer { display: none !important; }
         #view-wordcascade.view.active { padding-top: 8px; padding-bottom: 8px; }
@@ -842,12 +842,12 @@
         #view-wordcascade .game-controls { margin: 6px 0 0; }
         #wc-canvas {
           width: auto !important;
-          height: calc(100dvh - 290px) !important;
+          height: calc(100dvh - 348px) !important;
           max-width: min(640px, 48vw) !important;
-          max-height: calc(100dvh - 290px) !important;
+          max-height: calc(100dvh - 348px) !important;
           aspect-ratio: 388 / 480;
         }
-        #view-wordcascade .lap-keys { display: block; }
+        #view-wordcascade .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -866,10 +866,10 @@
         <div id="wc-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
       <div id="wc-lastwords" class="wc-lastwords" aria-live="polite"></div>
-      <p class="lap-keys">A and D or the arrows move. S or Down soft-drops. Space hard-drops. Click a side to step, or the letter to drop. Esc pauses. R restarts.</p>
+      <p class="lap-keys"><span><kbd>A</kbd><kbd>D</kbd> or arrows move</span><span><kbd>S</kbd> or <kbd>↓</kbd> soft-drop</span><span><kbd>Space</kbd> hard-drop</span><span>Click a side to step, or the letter to drop</span><span><kbd>Esc</kbd> pause</span><span><kbd>R</kbd> restart</span></p>
       <div class="game-controls" style="margin-top:12px">
-        <button type="button" id="wc-pause" onclick="WordCascadeGame.togglePause()">Pause</button>
-        <button type="button" onclick="WordCascadeGame.restart()">Restart</button>
+        <button type="button" id="wc-pause" data-key="Esc" title="Pause (Esc or P)" onclick="WordCascadeGame.togglePause()">Pause</button>
+        <button type="button" id="wc-restart" data-key="R" title="Restart (R)" onclick="WordCascadeGame.restart()">Restart</button>
       </div>
     </div>
   </section>
