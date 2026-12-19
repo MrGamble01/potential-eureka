@@ -17,7 +17,7 @@ const ConnectFourGame = (() => {
   let mode = 'ai';        // 'ai' vs the computer, or '2p' local hotseat
   let streak = 0, bestStreak = 0;
   let winLine = null;     // [[r,c],...] for the highlight
-  let hoverCol = -1;
+  let hoverCol = 3;
   let anim = null;        // falling-disc animation
   let confetti = [];
   let flash = 0;
@@ -46,7 +46,7 @@ const ConnectFourGame = (() => {
     bestStreak = Utils.highScore.load('connect4-streak');
 
     canvas.addEventListener('mousemove', e => { hoverCol = colAt(e.clientX); });
-    canvas.addEventListener('mouseleave', () => { hoverCol = -1; });
+    canvas.addEventListener('mouseleave', () => { hoverCol = 3; });
     // A phone fires pointerdown and a click for one tap. Both used to
     // call drop(), so one finger could place two discs. The second
     // event inside the echo window is ignored.
@@ -69,6 +69,7 @@ const ConnectFourGame = (() => {
     board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
     turn = PLAYER; state = 'playing';
     winLine = null; anim = null; confetti = []; flash = 0; aiThinking = false;
+    hoverCol = 3;
     updateHud();
   }
 
@@ -161,7 +162,7 @@ const ConnectFourGame = (() => {
       hoverCol = Math.max(0, Math.min(COLS - 1, base + (left ? -1 : 1)));
       return;
     }
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); drop(hoverCol); }
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); drop(hoverCol >= 0 ? hoverCol : 3); }
   }
 
   // ---- player / turn flow ----
@@ -353,7 +354,7 @@ const ConnectFourGame = (() => {
 
     // hover ghost + column highlight (only on player's turn)
     if (state === 'playing' && turn === PLAYER && !anim && !aiThinking && hoverCol >= 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
       ctx.fillRect(hoverCol * CELL, 0, CELL, H);
     }
 
@@ -382,6 +383,15 @@ const ConnectFourGame = (() => {
           ctx.beginPath(); ctx.arc(x + CELL / 2 - CELL * 0.1, y + CELL / 2 - CELL * 0.1, CELL * 0.12, 0, Math.PI * 2); ctx.fill();
         }
       }
+    }
+
+    if (state === 'playing' && turn === PLAYER && !anim && !aiThinking && hoverCol >= 0 && dropRow(board, hoverCol) >= 0) {
+      ctx.fillStyle = discColor(mode === '2p' ? turn : PLAYER);
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.arc(hoverCol * CELL + CELL / 2, CELL / 2, CELL * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     // win line highlight
@@ -441,6 +451,13 @@ const ConnectFourGame = (() => {
     // Streak line is AI-only; hint it in 2P.
     const streakWrap = document.getElementById('c4-streak-wrap');
     if (streakWrap) streakWrap.style.opacity = mode === 'ai' ? '1' : '0.35';
+    const next = document.getElementById('c4-next');
+    if (next) {
+      if (state !== 'playing') next.textContent = 'Click the board or Space for a new game';
+      else if (aiThinking || (mode === 'ai' && turn !== PLAYER)) next.textContent = 'AI is thinking';
+      else if (mode === '2p') next.textContent = turn === PLAYER ? 'Red: click a column or press Space' : 'Yellow: click a column or press Space';
+      else next.textContent = 'Click a column or press Space';
+    }
   }
 
   function syncControls() {

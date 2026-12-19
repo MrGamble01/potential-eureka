@@ -727,9 +727,21 @@ canvas.game-canvas {
   color: #7ee0ff;
   text-align: center;
 }
-#view-breakout .game-info select {
+#view-breakout .game-info select,
+#view-asteroids .game-controls select {
   min-height: 44px;
   max-width: 100%;
+  appearance: none;
+  padding: 7px 30px 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-white-08);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236C63FF' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
 }
 
 /* Vector Defense turret picker (ARC-7) */
@@ -1205,6 +1217,131 @@ canvas.game-canvas {
   #view-2048 .game-controls button[data-key]::after,
   #view-minesweeper .game-controls button[data-key]::after,
   #mines-face[data-key]::after {
+    display: none;
+  }
+}
+
+/* Neon Breaker, Vector Storm, and Drop Four laptop HUDs. */
+#view-breakout .game-info,
+#view-asteroids .game-info,
+#view-connect4 .game-info {
+  font-size: 16px;
+}
+#view-breakout .game-info span,
+#view-asteroids .game-info span,
+#view-connect4 .game-info span {
+  color: #c5d0dc;
+}
+#view-breakout .game-info strong,
+#view-asteroids .game-info strong,
+#view-connect4 .game-info strong {
+  color: #f4efe4;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+#view-breakout .game-info strong#breakout-score,
+#view-asteroids .game-info strong#asteroids-score,
+#view-connect4 .game-info strong#c4-streak {
+  color: #f2c14e;
+}
+#view-connect4 #c4-turn {
+  color: #f4efe4;
+  font-size: 1.12em;
+  font-weight: 700;
+}
+#view-breakout .game-controls button,
+#view-asteroids .game-controls button,
+#view-connect4 .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+}
+#view-breakout .lap-keys,
+#view-asteroids .lap-keys,
+#view-connect4 .lap-keys {
+  display: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d5deea;
+}
+#view-breakout .lap-keys kbd,
+#view-asteroids .lap-keys kbd,
+#view-connect4 .lap-keys kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 6px;
+  border: 1px solid rgba(213, 222, 234, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4efe4;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#view-breakout .game-controls button[data-key],
+#view-asteroids .game-controls button[data-key],
+#view-connect4 .game-controls button[data-key] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#view-breakout .game-controls button[data-key]::after,
+#view-asteroids .game-controls button[data-key]::after,
+#view-connect4 .game-controls button[data-key]::after {
+  content: attr(data-key);
+  padding: 1px 5px;
+  border: 1px solid rgba(213, 222, 234, 0.28);
+  border-radius: 4px;
+  color: #d5deea;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#breakout-overlay h2,
+#asteroids-overlay h2 {
+  color: #f2c14e;
+  text-shadow: none;
+}
+#breakout-overlay p,
+#asteroids-overlay p {
+  color: #d5deea;
+  font-size: 15px;
+}
+.c4-search-hint {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c5d0dc;
+  text-align: center;
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-breakout .lap-keys,
+  #view-asteroids .lap-keys,
+  #view-connect4 .lap-keys {
+    display: flex;
+  }
+  #view-breakout .game-controls button,
+  #view-asteroids .game-controls button,
+  #view-connect4 .game-controls button {
+    min-height: 44px;
+  }
+  #view-breakout .game-info,
+  #view-asteroids .game-info,
+  #view-connect4 .game-info {
+    gap: 22px;
+    font-size: 17px;
+  }
+}
+@media (max-width: 1099px), (max-height: 699px) {
+  #view-breakout .game-controls button[data-key]::after,
+  #view-asteroids .game-controls button[data-key]::after,
+  #view-connect4 .game-controls button[data-key]::after {
     display: none;
   }
 }

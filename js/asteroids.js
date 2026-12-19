@@ -331,6 +331,7 @@ const AsteroidsGame = (() => {
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
     const touchBtn = document.getElementById('ast-pause');
     if (touchBtn) touchBtn.textContent = paused ? '▶' : '❚❚';
+    paintNext();
   }
 
   // One wrap, not modulo: a point just past an edge comes back in
@@ -570,11 +571,22 @@ const AsteroidsGame = (() => {
     set('asteroids-wave', wave);
     set('asteroids-lives', '▲'.repeat(Math.max(0, lives)) || '—');
     const note = document.getElementById('asteroids-note');
-    if (!note || !ship) return;
-    const watching = rocks && wingmanTarget(ship, rocks, wingLevel);
-    note.textContent = watching
-      ? 'Pike has a pebble. The big rocks are still yours.'
-      : 'Pike covers pebbles that get close. The big rocks are yours.';
+    if (note && ship) {
+      const watching = rocks && wingmanTarget(ship, rocks, wingLevel);
+      note.textContent = watching
+        ? 'Pike has a pebble. The big rocks are still yours.'
+        : 'Pike covers pebbles that get close. The big rocks are yours.';
+    }
+    paintNext();
+  }
+
+  function paintNext() {
+    const next = document.getElementById('asteroids-next');
+    if (!next) return;
+    if (gameOver) next.textContent = 'Click or Space for a new run';
+    else if (paused) next.textContent = 'Esc resumes';
+    else if (running) next.textContent = 'Clear every rock';
+    else next.textContent = 'Click the board to start';
   }
 
   function draw() {
@@ -687,7 +699,7 @@ const AsteroidsGame = (() => {
       ctx.fillText('VECTOR STORM', WIDTH / 2, HEIGHT / 2 - 14);
       ctx.font = '13px Inter, sans-serif'; ctx.fillStyle = '#7D8590';
       ctx.fillText('Rotate ← → · thrust ↑ · fire Space · hyperspace H  (buttons on touch)', WIDTH / 2, HEIGHT / 2 + 12);
-      ctx.fillText('Click or tap to start', WIDTH / 2, HEIGHT / 2 + 34);
+      ctx.fillText('Click, Space, or tap to start', WIDTH / 2, HEIGHT / 2 + 34);
       ctx.textAlign = 'left';
     }
 
@@ -711,6 +723,7 @@ const AsteroidsGame = (() => {
     // Shell re-inits a view only once and won't redraw on return — paint the
     // idle start screen now so returning doesn't show a frozen frame.
     running = false; gameOver = false; paused = false;
+    updatePauseBtn();
     const ov = document.getElementById('asteroids-overlay'); if (ov) ov.style.display = 'none';
     draw();
   }

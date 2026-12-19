@@ -47,12 +47,12 @@
   <link rel="stylesheet" href="css/game-cards.css?v=20261017moments4">
   <link rel="stylesheet" href="css/hub-pages.css?v=20261018sparkdark">
   <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/games.css?v=20261219snakehud">
+  <link rel="stylesheet" href="css/games.css?v=20261219breakhud">
   <noscript>
     <link rel="stylesheet" href="css/effects.css?v=20261017moments4">
     <link rel="stylesheet" href="css/feel.css?v=20261017moments4">
     <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark">
-    <link rel="stylesheet" href="css/games.css?v=20261219snakehud">
+    <link rel="stylesheet" href="css/games.css?v=20261219breakhud">
   </noscript>
 <link rel="stylesheet" href="css/studio-face.css?v=20261127play">
 </head>
@@ -1136,14 +1136,14 @@
         #breakout-powers { display: none; }
         #breakout-lens { margin: 0 0 6px; }
         #breakout-canvas {
-          width: min(1080px, 90vw, calc((100dvh - 278px) * 720 / 520)) !important;
+          width: min(1080px, 90vw, calc((100dvh - 318px) * 720 / 520)) !important;
           height: auto !important;
           max-width: min(1080px, 90vw) !important;
-          max-height: calc(100dvh - 278px) !important;
+          max-height: calc(100dvh - 318px) !important;
           aspect-ratio: 720 / 520;
           cursor: none;
         }
-        #view-breakout .lap-keys { display: block; }
+        #view-breakout .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -1168,10 +1168,10 @@
         <canvas id="breakout-canvas" class="game-canvas" role="img" aria-label="Neon Breaker play field"></canvas>
         <div id="breakout-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">Move the mouse to slide the paddle. A and D or the arrows step it. Space launches. Esc pauses. R restarts.</p>
+      <p class="lap-keys"><span id="breakout-next">Click the board to start</span><span>Move the mouse</span><span><kbd>A</kbd> <kbd>D</kbd> or <kbd>Arrows</kbd> step</span><span><kbd>Space</kbd> launch</span><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>R</kbd> new run</span></p>
       <div class="game-controls" style="margin-top:12px">
-        <button class="primary" onclick="BreakoutGame.start()">New Game</button>
-        <button type="button" id="breakout-pause" onclick="BreakoutGame.togglePause()">Pause</button>
+        <button class="primary" type="button" data-key="R" onclick="BreakoutGame.start()">New Game</button>
+        <button type="button" id="breakout-pause" data-key="Esc" onclick="BreakoutGame.togglePause()" title="Pause or resume (Esc or P)">Pause</button>
       </div>
       <div id="breakout-powers" style="font-size:11px; color: var(--text-dim); margin-top:6px; text-align:center">
         Power-ups: <span style="color:#58A6FF">×3 multiball</span> &nbsp;·&nbsp;
@@ -1380,14 +1380,14 @@
         #view-connect4 .game-controls { margin: 6px 0 0; }
         #view-connect4 .canvas-wrapper { overflow: visible; }
         #c4-canvas {
-          width: min(860px, 72vw, calc((100dvh - 300px) * 434 / 372)) !important;
+          width: min(860px, 72vw, calc((100dvh - 318px) * 434 / 372)) !important;
           height: auto !important;
           max-width: min(860px, 72vw) !important;
-          max-height: calc(100dvh - 300px) !important;
+          max-height: calc(100dvh - 318px) !important;
           aspect-ratio: 434 / 372;
           cursor: pointer;
         }
-        #view-connect4 .lap-keys { display: block; }
+        #view-connect4 .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -1396,25 +1396,25 @@
         <div class="game-title">DROP FOUR</div>
         <div class="game-subtitle">Click a column or press 1&ndash;7 to drop &middot; connect four in a row before the AI does &middot; you're red</div>
       </div>
-      <div class="game-controls" style="flex-wrap:wrap">
-        <button class="primary" onclick="ConnectFourGame.newGame()">New Game</button>
-        <button class="c4-mode-btn" data-mode="ai" onclick="ConnectFourGame.setMode('ai')">vs AI</button>
-        <button class="c4-mode-btn" data-mode="2p" onclick="ConnectFourGame.setMode('2p')">2 Player</button>
-        <span style="opacity:.5;font-size:13px">·</span>
-        <button class="c4-diff-btn" data-diff="easy" onclick="ConnectFourGame.setDifficulty('easy')">Easy</button>
-        <button class="c4-diff-btn" data-diff="medium" onclick="ConnectFourGame.setDifficulty('medium')">Medium</button>
-        <button class="c4-diff-btn" data-diff="hard" onclick="ConnectFourGame.setDifficulty('hard')">Hard</button>
-      </div>
       <div class="game-info" role="status" aria-live="polite">
         <span id="c4-turn">Your move (red)</span>
         <span id="c4-streak-wrap">Streak: <strong id="c4-streak">0</strong></span>
         <span>Best: <strong id="c4-best">0</strong></span>
       </div>
+      <div class="game-controls" style="flex-wrap:wrap">
+        <button class="primary" type="button" data-key="R" onclick="ConnectFourGame.newGame()">New Game</button>
+        <button class="c4-mode-btn" type="button" data-mode="ai" onclick="ConnectFourGame.setMode('ai')">vs AI</button>
+        <button class="c4-mode-btn" type="button" data-mode="2p" onclick="ConnectFourGame.setMode('2p')">2 Player</button>
+        <span style="opacity:.5;font-size:13px">·</span>
+        <button class="c4-diff-btn" type="button" data-diff="easy" onclick="ConnectFourGame.setDifficulty('easy')">Easy</button>
+        <button class="c4-diff-btn" type="button" data-diff="medium" onclick="ConnectFourGame.setDifficulty('medium')">Medium</button>
+        <button class="c4-diff-btn" type="button" data-diff="hard" onclick="ConnectFourGame.setDifficulty('hard')">Hard</button>
+      </div>
       <div class="canvas-wrapper" style="overflow:auto;max-width:100%">
         <canvas id="c4-canvas" class="game-canvas" role="img" aria-label="Connect Four board — click a column to drop a disc"></canvas>
       </div>
-      <p class="lap-keys">Hover a column and click, or press 1 through 7. A and D or the arrows move the highlight. Space drops. After the round, click the board or press Space or R.</p>
-      <div style="font-size:11px; color: var(--text-dim); margin-top:6px; text-align:center">
+      <p class="lap-keys"><span id="c4-next">Click a column to drop</span><span><kbd>1</kbd>–<kbd>7</kbd> drop</span><span><kbd>A</kbd> <kbd>D</kbd> or <kbd>Arrows</kbd> aim</span><span><kbd>Space</kbd> drop</span><span><kbd>R</kbd> new game</span></p>
+      <div class="c4-search-hint">
         The AI plays a minimax search (Easy looks 2 moves ahead, Hard looks 6). Win to build your streak.
       </div>
     </div>
@@ -1488,14 +1488,14 @@
         #view-asteroids .game-info { margin: 2px 0 8px; }
         #view-asteroids .game-controls { margin: 6px 0 0; }
         #asteroids-canvas {
-          width: min(1080px, 90vw, calc((100dvh - 270px) * 720 / 520)) !important;
+          width: min(1080px, 90vw, calc((100dvh - 300px) * 720 / 520)) !important;
           height: auto !important;
           max-width: min(1080px, 90vw) !important;
-          max-height: calc(100dvh - 270px) !important;
+          max-height: calc(100dvh - 300px) !important;
           aspect-ratio: 720 / 520;
           cursor: crosshair;
         }
-        #view-asteroids .lap-keys { display: block; }
+        #view-asteroids .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -1515,7 +1515,7 @@
         <canvas id="asteroids-canvas" class="game-canvas" role="img" aria-label="Vector Storm play field"></canvas>
         <div id="asteroids-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">A and D or the arrows rotate. W or up thrusts. Click or Space fires. H jumps. Esc pauses. After the run, click the card or press R or Space.</p>
+      <p class="lap-keys"><span id="asteroids-next">Click the board to start</span><span><kbd>A</kbd> <kbd>D</kbd> or <kbd>Arrows</kbd> rotate</span><span><kbd>W</kbd> or <kbd>Up</kbd> thrust</span><span><kbd>Space</kbd> fire</span><span><kbd>H</kbd> jump</span><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>R</kbd> new run</span></p>
       <!-- On-screen controls — touch devices only -->
       <div class="ast-touch" id="ast-touch">
         <button id="ast-left" aria-label="Rotate left">&#8634;</button>
@@ -1526,8 +1526,8 @@
         <button id="ast-pause" aria-label="Pause">&#10074;&#10074;</button>
       </div>
       <div class="game-controls" style="margin-top:12px">
-        <button class="primary" onclick="AsteroidsGame.start()">New Game</button>
-        <button id="asteroids-pause-btn" onclick="AsteroidsGame.togglePause()">Pause</button>
+        <button class="primary" type="button" data-key="R" onclick="AsteroidsGame.start()">New Game</button>
+        <button type="button" id="asteroids-pause-btn" data-key="Esc" onclick="AsteroidsGame.togglePause()" title="Pause or resume (Esc or P)">Pause</button>
         <select id="asteroids-wing" aria-label="Wingman difficulty">
           <option value="quiet">Pike · Quiet</option>
           <option value="fair" selected>Pike · Fair</option>
