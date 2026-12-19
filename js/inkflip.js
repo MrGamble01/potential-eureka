@@ -14,6 +14,9 @@ const InkflipGame = (() => {
   let canvas, ctx, loop;
   let board, cursor, turn, paused, over, thinking, best, mine, theirs;
   let flips = [];
+  let lastMove = null;
+  let deny = null;
+  let note = '';
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function init() {
@@ -55,14 +58,22 @@ const InkflipGame = (() => {
     return next;
   }
 
+  function firstLegal(who) {
+    const moves = legal(who);
+    return moves.length ? { r: moves[0].r, c: moves[0].c } : { r: 2, c: 3 };
+  }
+
   function reset(run) {
     board = emptyBoard();
-    cursor = { r: 2, c: 3 };
+    cursor = firstLegal(ME);
     turn = ME;
     paused = false;
     over = false;
     thinking = 0;
     flips = [];
+    lastMove = null;
+    deny = null;
+    note = '';
     syncPause();
     tally();
     const ov = document.getElementById('inkflip-overlay');
@@ -86,6 +97,7 @@ const InkflipGame = (() => {
     if (over) return;
     paused = !paused;
     syncPause();
+    updateInfo();
     draw();
   }
 
@@ -100,7 +112,8 @@ const InkflipGame = (() => {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
-    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restart(); return; }
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); if (!e.repeat) restart(); return; }
+    if (over && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) restart(); return; }
     if (paused || over || turn !== ME || flips.length) return;
     const key = e.key.toLowerCase();
     if (e.key === 'ArrowUp' || key === 'w') { cursor.r = (cursor.r + N - 1) % N; e.preventDefault(); }
@@ -108,6 +121,7 @@ const InkflipGame = (() => {
     else if (e.key === 'ArrowLeft' || key === 'a') { cursor.c = (cursor.c + N - 1) % N; e.preventDefault(); }
     else if (e.key === 'ArrowRight' || key === 'd') { cursor.c = (cursor.c + 1) % N; e.preventDefault(); }
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); place(cursor.r, cursor.c); }
+    updateInfo();
     draw();
   }
 
@@ -126,6 +140,7 @@ const InkflipGame = (() => {
     if (!cell || paused || over) return;
     if (cursor.r === cell.r && cursor.c === cell.c) return;
     cursor = cell;
+    updateInfo();
     draw();
   }
 
@@ -134,7 +149,7 @@ const InkflipGame = (() => {
     if (!cell) return;
     cursor = cell;
     const mouse = !e.pointerType || e.pointerType === 'mouse';
-    if (mouse) { draw(); return; }
+    if (mouse) { updateInfo(); draw(); return; }
     place(cell.r, cell.c);
   }
 
@@ -176,12 +191,20 @@ const InkflipGame = (() => {
   }
 
   function place(row, col) {
+    if (paused || over || turn !== ME || flips.length) return;
     const cells = captured(board, row, col, ME);
     if (!cells.length) {
+      deny = { r: row, c: col, t: 0 };
+      note = 'That square does not flip a disc';
       Utils.sfx('move');
+      updateInfo();
+      draw();
       return;
     }
     board[row][col] = ME;
+    lastMove = { r: row, c: col, who: ME };
+    deny = null;
+    note = '';
     beginFlip(cells, THEM);
     Utils.sfx('lock');
     afterMove(ME);
@@ -201,6 +224,7 @@ const InkflipGame = (() => {
       if (s > score) { score = s; bestMove = move; }
     }
     board[bestMove.r][bestMove.c] = THEM;
+    lastMove = { r: bestMove.r, c: bestMove.c, who: THEM };
     beginFlip(bestMove.cells, ME);
     Utils.sfx('bounce');
     afterMove(THEM);
@@ -218,9 +242,12 @@ const InkflipGame = (() => {
     const next = who === ME ? THEM : ME;
     if (legal(next).length) {
       turn = next;
+      if (next === ME) cursor = firstLegal(ME);
       if (next === THEM && !flips.length) thinking = 18;
     } else if (legal(who).length) {
       turn = who;
+      note = who === ME ? 'House has no square — your turn again' : 'No square flips — House plays again';
+      if (who === ME) cursor = firstLegal(ME);
       if (who === THEM && !flips.length) thinking = 18;
     } else finish();
     updateInfo();
@@ -228,8 +255,13 @@ const InkflipGame = (() => {
   }
 
   function passOrEnd() {
-    if (legal(ME).length) { turn = ME; updateInfo(); }
-    else finish();
+    if (legal(ME).length) {
+      turn = ME;
+      note = 'House passed — your turn';
+      cursor = firstLegal(ME);
+      updateInfo();
+      draw();
+    } else finish();
   }
 
   function tally() {
@@ -255,12 +287,16 @@ const InkflipGame = (() => {
         mine + ' dark · ' + theirs + ' light',
         'Best finish: ' + best,
       ],
-      hint: 'Press R or click for a new table',
+      hint: 'Click the card, or press R, Enter, or Space',
     });
     updateInfo();
   }
 
   function tick() {
+    if (deny) {
+      deny.t += 0.14;
+      if (deny.t >= 1) deny = null;
+    }
     if (flips.length) {
       let live = false;
       for (const disc of flips) {
@@ -283,31 +319,61 @@ const InkflipGame = (() => {
     draw();
   }
 
+  function paintNext() {
+    const next = document.getElementById('inkflip-next');
+    if (!next) return;
+    if (over) next.textContent = 'Click the card or press R for a new table';
+    else if (paused) next.textContent = 'Esc or P resumes';
+    else if (flips.length) next.textContent = 'Discs are flipping';
+    else if (turn === THEM) next.textContent = 'House is thinking';
+    else if (note) next.textContent = note;
+    else {
+      const n = captured(board, cursor.r, cursor.c, ME).length;
+      next.textContent = n
+        ? ('Flip ' + n + (n === 1 ? ' disc' : ' discs') + ' — click, Enter, or Space')
+        : 'Place a dark disc on a gold square';
+    }
+  }
+
   function updateInfo() {
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     set('inkflip-you', mine || 0);
     set('inkflip-them', theirs || 0);
     set('inkflip-best', best || 0);
     set('inkflip-turn', over ? 'Done' : paused ? 'Paused' : turn === ME ? 'You' : 'House');
+    paintNext();
   }
 
   function draw() {
     if (!ctx) return;
     ctx.fillStyle = '#10140f';
     ctx.fillRect(0, 0, SIZE, SIZE);
-    const moves = (!over && turn === ME) ? legal(ME) : [];
+    const myTurn = !over && !paused && turn === ME && !flips.length;
+    const moves = myTurn ? legal(ME) : [];
+    const preview = myTurn ? captured(board, cursor.r, cursor.c, ME) : [];
+    const previewSet = new Set(preview.map(([r, c]) => r + ',' + c));
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
         const x = c * CELL;
         const y = r * CELL;
-        ctx.fillStyle = (r + c) % 2 ? '#1a3a2a' : '#163226';
-        ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
         const legalHere = moves.some(m => m.r === r && m.c === c);
+        const hover = myTurn && cursor.r === r && cursor.c === c;
+        ctx.fillStyle = hover
+          ? (legalHere ? '#24543a' : '#1c3328')
+          : ((r + c) % 2 ? '#1a3a2a' : '#163226');
+        ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
         if (legalHere) {
-          ctx.fillStyle = 'rgba(227,179,65,0.45)';
+          ctx.fillStyle = hover ? 'rgba(242,193,78,0.95)' : 'rgba(227,179,65,0.72)';
           ctx.beginPath();
-          ctx.arc(x + CELL / 2, y + CELL / 2, 6, 0, Math.PI * 2);
+          ctx.arc(x + CELL / 2, y + CELL / 2, hover ? 8 : 7, 0, Math.PI * 2);
           ctx.fill();
+        }
+        if (previewSet.has(r + ',' + c)) {
+          ctx.strokeStyle = 'rgba(242,193,78,0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(x + CELL / 2, y + CELL / 2, CELL * 0.38, 0, Math.PI * 2);
+          ctx.stroke();
         }
         const flipping = flips.find(d => d.r === r && d.c === c);
         const disc = flipping ? (flipping.t < 0.5 ? flipping.from : flipping.to) : board[r][c];
@@ -326,9 +392,20 @@ const InkflipGame = (() => {
           ctx.stroke();
           ctx.restore();
         }
+        if (lastMove && lastMove.r === r && lastMove.c === c) {
+          ctx.fillStyle = lastMove.who === ME ? '#8b83ff' : '#e3b341';
+          ctx.beginPath();
+          ctx.arc(x + CELL - 12, y + 12, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (deny && deny.r === r && deny.c === c) {
+          ctx.strokeStyle = 'rgba(248, 81, 73,' + Math.max(0.15, 1 - deny.t) + ')';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 5, y + 5, CELL - 10, CELL - 10);
+        }
       }
     }
-    if (!over && turn === ME) {
+    if (myTurn) {
       ctx.strokeStyle = '#e3b341';
       ctx.lineWidth = 3;
       ctx.strokeRect(cursor.c * CELL + 4, cursor.r * CELL + 4, CELL - 8, CELL - 8);

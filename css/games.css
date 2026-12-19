@@ -1619,3 +1619,105 @@ canvas.game-canvas {
     display: none;
   }
 }
+
+/* Inkflip laptop HUD: louder counts, key stamps, next-action cue. */
+#inkflip-next {
+  margin: 2px 0 8px;
+  min-height: 1.35em;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #f4efe4;
+  text-align: center;
+}
+#view-inkflip .game-info {
+  font-size: 16px;
+}
+#view-inkflip .game-info span {
+  color: #c5d0dc;
+}
+#view-inkflip .game-info strong {
+  color: #f4efe4;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+#view-inkflip .game-info strong#inkflip-you,
+#view-inkflip .game-info strong#inkflip-best {
+  color: #f2c14e;
+}
+#view-inkflip .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+}
+#view-inkflip .lap-keys {
+  display: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d5deea;
+}
+#view-inkflip .lap-keys kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 6px;
+  border: 1px solid rgba(213, 222, 234, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4efe4;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#view-inkflip .game-controls button[data-key] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#view-inkflip .game-controls button[data-key]::after {
+  content: attr(data-key);
+  padding: 1px 5px;
+  border: 1px solid rgba(213, 222, 234, 0.28);
+  border-radius: 4px;
+  color: #d5deea;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#inkflip-overlay h2 {
+  color: #f2c14e;
+  text-shadow: none;
+}
+#inkflip-overlay p {
+  color: #d5deea;
+  font-size: 15px;
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-inkflip .lap-keys {
+    display: flex;
+  }
+  #view-inkflip .game-controls button {
+    min-height: 44px;
+  }
+  #view-inkflip .game-info {
+    gap: 22px;
+    font-size: 17px;
+  }
+  #inkflip-next {
+    font-size: 16px;
+  }
+}
+@media (max-width: 1099px), (max-height: 699px) {
+  #view-inkflip .game-controls button[data-key]::after {
+    display: none;
+  }
+  #inkflip-next {
+    margin: 2px 0 6px;
+    font-size: 13px;
+  }
+}
