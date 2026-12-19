@@ -14,9 +14,9 @@
     <a class="back" href="/">Arcade</a>
     <div class="mark">The Ledger<small id="boss">The Founder</small></div>
     <div class="tools">
-      <button type="button" id="pause">Pause</button>
-      <button type="button" id="laylow">Lay low</button>
-      <button type="button" id="restart">Restart</button>
+      <button type="button" id="pause" data-key="Esc" title="Pause (Esc or P)">Pause</button>
+      <button type="button" id="laylow" data-key="L" title="Lay low (L)">Lay low</button>
+      <button type="button" id="restart" data-key="R" title="Restart (R, then R again)">Restart</button>
     </div>
   </header>
   <main>
@@ -29,6 +29,7 @@
       </div>
     </section>
     <p class="lede">Crates move yard, dock, then corner. Staff both legs or the chain sits. Heat brings the authorities. When the chair falls, an heir takes the book and the city keeps moving.</p>
+    <p class="lap-keys" id="lap-keys"><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>L</kbd> lay low</span><span><kbd>R</kbd> restart</span><span>Staff the gold legs first</span></p>
     <p id="now" class="now"></p>
     <p id="now-live" class="sr-only" role="status"></p>
     <section class="chain" aria-label="Route">

@@ -270,10 +270,12 @@ const WordCascadeGame = (() => {
     const lines = [`Score: ${score.toLocaleString()} &nbsp;·&nbsp; Words: ${wordsCleared}`,
       `Best chain: ×${Math.max(1, chainPeak)} &nbsp;·&nbsp; Best: ${best.toLocaleString()}`];
     if (dailyRun && typeof Daily !== 'undefined') lines.push(Daily.result('wordcascade', score));
-    Utils.showGameOver('wc-overlay', {
-      lines,
-      hint: 'Press SPACE or tap to play again',
-    });
+    const ov = document.getElementById('wc-overlay');
+    if (ov) {
+      ov.style.display = 'flex';
+      const linesHtml = lines.map(l => `<p>${l}</p>`).join('');
+      ov.innerHTML = `<h2>TOPPED OUT</h2>${linesHtml}<p class="wc-over-hint">Press SPACE, R, or tap to play again</p>`;
+    }
   }
 
   function updateInfo() {
@@ -288,25 +290,25 @@ const WordCascadeGame = (() => {
 
   function drawTile(c, r, letter, ghost, flash) {
     const x = PAD + c * CELL, y = PAD + r * CELL;
-    ctx.fillStyle = flash ? '#F7C948' : ghost ? 'rgba(108,99,255,0.35)' : '#21262d';
+    ctx.fillStyle = flash ? '#F7C948' : ghost ? 'rgba(108,99,255,0.35)' : '#2a313c';
     ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
-    ctx.strokeStyle = flash ? '#fff' : 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = flash ? '#fff' : 'rgba(244, 239, 228, 0.28)';
     ctx.lineWidth = flash ? 2 : 1;
     ctx.strokeRect(x + 2.5, y + 2.5, CELL - 5, CELL - 5);
-    ctx.fillStyle = flash ? '#0d1117' : '#E6EDF3';
+    ctx.fillStyle = flash ? '#0d1117' : '#f4efe4';
     ctx.font = '800 22px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(letter.toUpperCase(), x + CELL / 2, y + CELL / 2 + 8);
-    ctx.font = '600 9px Inter, sans-serif';
-    ctx.fillStyle = flash ? '#0d1117' : '#7D8590';
+    ctx.font = '700 10px Inter, sans-serif';
+    ctx.fillStyle = flash ? '#0d1117' : '#c5d0dc';
     ctx.fillText(String(VALS[letter] || 1), x + CELL - 10, y + CELL - 8);
     ctx.textAlign = 'left';
   }
 
   function draw() {
-    ctx.fillStyle = '#0d1117';
+    ctx.fillStyle = '#121820';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
     ctx.lineWidth = 0.5;
     for (let c = 0; c <= COLS; c++) {
       ctx.beginPath(); ctx.moveTo(PAD + c * CELL, PAD); ctx.lineTo(PAD + c * CELL, HEIGHT - PAD); ctx.stroke();
@@ -324,25 +326,28 @@ const WordCascadeGame = (() => {
     if (cur) drawTile(cur.col, cur.row, cur.letter, false, false);
 
     if (paused && running) {
-      ctx.fillStyle = 'rgba(13,17,23,0.55)';
+      ctx.fillStyle = 'rgba(13,17,23,0.62)';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      ctx.fillStyle = '#E6EDF3';
-      ctx.font = '600 28px Outfit, Inter, sans-serif';
+      ctx.fillStyle = '#f4efe4';
+      ctx.font = '700 28px Outfit, Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2);
+      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2 - 10);
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillStyle = '#d5deea';
+      ctx.fillText('Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 20);
       ctx.textAlign = 'left';
     }
 
     if (!running && !over) {
-      ctx.fillStyle = 'rgba(13,17,23,0.72)';
+      ctx.fillStyle = 'rgba(13,17,23,0.78)';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      ctx.fillStyle = '#E6EDF3';
-      ctx.font = '19px Inter, sans-serif';
+      ctx.fillStyle = '#f4efe4';
+      ctx.font = '700 20px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Press SPACE or tap to start', WIDTH / 2, HEIGHT / 2 - 12);
-      ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
-      ctx.fillText('Steer letters — spell words (3+) across or down to clear', WIDTH / 2, HEIGHT / 2 + 14);
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillStyle = '#d5deea';
+      ctx.fillText('Steer letters — spell words (3+) across or down to clear', WIDTH / 2, HEIGHT / 2 + 16);
       ctx.textAlign = 'left';
     }
   }

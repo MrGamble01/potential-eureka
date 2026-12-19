@@ -18,6 +18,7 @@
     portraitName: document.getElementById('portrait-name'),
     meter: document.getElementById('meter'),
     meterFill: document.getElementById('meter-fill'),
+    meterNum: document.getElementById('meter-num'),
     stageLabel: document.getElementById('stage-label'),
     stageBlurb: document.getElementById('stage-blurb'),
     who: document.getElementById('who'),
@@ -69,11 +70,11 @@
     }
     if (state.phase === 'done') {
       el.hint.hidden = false;
-      el.hint.textContent = 'That meeting is over.';
+      el.hint.textContent = 'That meeting is over. Play again, or go back to the arcade.';
       return;
     }
-    el.hint.hidden = revealing;
-    el.hint.textContent = 'Space or click';
+    el.hint.hidden = false;
+    el.hint.textContent = revealing ? 'Click or Space to skip the line.' : 'Space or click to continue.';
   }
 
   function reveal(text) {
@@ -129,6 +130,8 @@
     el.portraitName.textContent = narration ? '' : (who === 'you' ? state.playerName : 'Jordan Hale');
   }
 
+  var lastMeter = null;
+
   function paintMeter() {
     var stage = Story.stageFor(state ? state.meter : Story.START_METER);
     var value = state ? state.meter : Story.START_METER;
@@ -138,6 +141,13 @@
     el.stageLabel.textContent = stage.label;
     el.stageBlurb.textContent = stage.blurb;
     el.meterFill.style.width = value + '%';
+    if (el.meterNum) el.meterNum.textContent = String(value);
+    if (lastMeter !== null && lastMeter !== value) {
+      el.meter.classList.remove('is-tick');
+      void el.meter.offsetWidth;
+      el.meter.classList.add('is-tick');
+    }
+    lastMeter = value;
   }
 
   function button(label, key, onClick) {
@@ -155,6 +165,7 @@
     b.appendChild(t);
     b.addEventListener('click', function (e) {
       e.stopPropagation();
+      b.classList.add('is-picked');
       onClick();
     });
     return b;
@@ -306,7 +317,23 @@
     var tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (mode === 'title') return;
+    if (mode === 'title') {
+      if ((e.key === 'c' || e.key === 'C') && el.cont && !el.cont.hidden) {
+        e.preventDefault();
+        resume();
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (mode === 'confirm') {
+        mode = 'play';
+        render();
+        return;
+      }
+      askRestart();
+      return;
+    }
     var onControl = e.target && e.target.closest && e.target.closest('button, a');
     if (e.key === ' ' || e.code === 'Space') {
       e.preventDefault();
