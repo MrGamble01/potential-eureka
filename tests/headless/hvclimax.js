@@ -60,9 +60,9 @@ function playPerfect(enc) {
 }
 
 {
-  const enc = Climax.create('tycoon', { seed: 9 });
-  playPerfect(enc);
-  ok(enc.snapshot().status === 'won', 'the takeover falls to the same read');
+  let threw = false;
+  try { Climax.create('tycoon', { seed: 9 }); } catch (e) { threw = /unknown climax/.test(String(e && e.message || e)); }
+  ok(threw, 'Startup Tycoon no longer opens a takeover climax');
   const yard = Climax.create('beagle', { seed: 9 });
   playPerfect(yard);
   ok(yard.snapshot().status === 'won' && yard.snapshot().game === 'beagle', 'the yard raid uses the beagle skin');
@@ -115,13 +115,13 @@ function playPerfect(enc) {
 
 {
   ok(Climax.keyLane('hearthvale', 'a') === 'west' && Climax.keyLane('hearthvale', 'ArrowLeft') === 'west', 'A and Left brace the west gate');
-  ok(Climax.keyLane('tycoon', '2') === 'poach' && Climax.keyLane('beagle', 'd') === 'gate', 'number and letter keys map both offices');
+  ok(Climax.keyLane('beagle', '2') === 'sofa' && Climax.keyLane('beagle', 'd') === 'gate', 'number and letter keys map the kennel');
   ok(Climax.keyLane('hearthvale', 'q') == null, 'an unbound key is not a gate');
   const a = Climax.line('hearthvale', 'hit', 0);
   const b = Climax.line('hearthvale', 'hit', 1);
   ok(a && b && a !== b && a.indexOf('Wren') === 0, 'the announcer bank varies Wren without a network call');
-  ok(Climax.line('tycoon', 'win', 0).indexOf('Quinn') === 0 && Climax.line('beagle', 'feint', 1).indexOf('Biscuit') === 0,
-    'Quinn and Biscuit keep their own lines');
+  ok(Climax.line('tycoon', 'win', 0) === 'Hold.' && Climax.line('beagle', 'feint', 1).indexOf('Biscuit') === 0,
+    'Biscuit keeps the kennel lines and Tycoon has no takeover bank');
 }
 
 (async () => {
@@ -139,10 +139,11 @@ function playPerfect(enc) {
   ok(api.emit('hearthvale', 'boss', 1).length === 0 && api.profile().stats['hearthvale.boss'] === 1, 'the same stand does not pay twice');
   const office = Progress.create(Persist.create(mem()));
   const bid = office.emit('tycoon', 'boss', 1);
-  ok(bid.indexOf('tycoon-takeover') >= 0 && bid.indexOf('cross-boss') >= 0 && !office.profile().unlocked['hearth-wolf'],
-    'the takeover has its own trophy and still counts as the first boss');
+  ok(bid.indexOf('tycoon-takeover') < 0 && !office.profile().unlocked['tycoon-takeover'],
+    'an old tycoon boss stat does not award Takeover Beaten');
   const pack = Progress.create(Persist.create(mem()));
-  ok(pack.emit('beagle', 'boss', 1).indexOf('beagle-raid') >= 0, 'the yard raid has its own trophy');
+  const raid = pack.emit('beagle', 'boss', 1);
+  ok(raid.indexOf('beagle-raid') >= 0 && raid.indexOf('cross-boss') >= 0, 'the yard raid has its own trophy and still counts as the first boss');
 
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',

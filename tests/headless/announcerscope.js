@@ -165,14 +165,14 @@ const PAGES = [
 
   ok(Climax.line('ageofwar', 'start', 0) === 'Hold.' && Climax.line('voxel', 'hit', 1) === 'Hold.' && Climax.line('', 'win', 0) === 'Hold.',
     'a climax without its own bank says Hold.');
-  ok(Climax.line('hearthvale', 'hit', 0).indexOf('Wren') === 0 && Climax.line('tycoon', 'win', 0).indexOf('Quinn') === 0
-    && Climax.line('beagle', 'feint', 1).indexOf('Biscuit') === 0, 'Wren, Quinn, and Biscuit keep their own climax lines');
-  ok(Climax.line('tycoon', 'hit', 0).indexOf('Wren') === -1 && Climax.line('hearthvale', 'hit', 0).indexOf('Quinn') === -1,
+  ok(Climax.line('hearthvale', 'hit', 0).indexOf('Wren') === 0 && Climax.line('tycoon', 'win', 0) === 'Hold.'
+    && Climax.line('beagle', 'feint', 1).indexOf('Biscuit') === 0, 'Wren and Biscuit keep their own climax lines');
+  ok(Climax.line('beagle', 'hit', 0).indexOf('Wren') === -1 && Climax.line('hearthvale', 'hit', 0).indexOf('Biscuit') === -1,
     'climax lines do not borrow the other valley');
 
-  const seasoned = await Climax.flavor('tycoon', { type: 'event', detail: 'West gate held' }, stub);
-  ok(seasoned && seasoned.indexOf('House call:') === 0 && seasoned.indexOf('Wren') === -1 && seasoned.indexOf('Hearthvale heard') === -1,
-    'tycoon climax flavor uses the office bank (' + seasoned + ')');
+  const seasoned = await Climax.flavor('beagle', { type: 'event', detail: 'The bowl held' }, stub);
+  ok(seasoned && seasoned.indexOf('Wren') === -1 && seasoned.indexOf('Hearthvale heard') === -1,
+    'beagle climax flavor stays off the valley bank (' + seasoned + ')');
   const unnamed = await Climax.flavor('', { type: 'hit', detail: 'West gate held' }, stub);
   ok(unnamed === 'Saved.', 'climax flavor without a game id stays on the system line (' + unnamed + ')');
 

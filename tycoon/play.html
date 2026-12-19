@@ -1079,6 +1079,14 @@
     @keyframes goalPulse {
       50% { transform: translateX(-50%) scale(1.03); border-color: rgba(252,211,77,0.9); }
     }
+    /* Tablet landscape keeps the always-on column, so Floors, the
+       feed, and the camera have to sit beside it instead of under it. */
+    @media (min-width: 901px) and (max-width: 1099px) {
+      #elevator-btn { left: 292px; bottom: 18px; z-index: 23; }
+      #activity-feed { top: 292px; }
+      #tyc-moments { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+      #toast-container { bottom: 148px; right: 72px; }
+    }
     /* The career toast, the sparks pill, and the "Milestone" punch
        own the top of the office. The open season bar sits on the
        floor, above the key hint, so the target stays readable. */
@@ -1798,7 +1806,7 @@
       #toast-container {
         bottom: calc(78px + env(safe-area-inset-bottom, 0px));
         right: calc(12px + env(safe-area-inset-right, 0px));
-        left: calc(12px + env(safe-area-inset-left, 0px));
+        left: calc(66px + env(safe-area-inset-left, 0px));
         max-width: none;
       }
 
@@ -1832,6 +1840,7 @@
       /* Toast sits above the stacked next-action card so they don't pile. */
       #toast-container {
         bottom: calc(138px + env(safe-area-inset-bottom, 0px));
+        left: calc(66px + env(safe-area-inset-left, 0px));
       }
       /* Hide low-priority metric rows; they're available in the win
          modal + on the All-Hands Screen + per-desk whiteboards. The
@@ -2147,6 +2156,51 @@
     html.hud .ea-back {
       box-sizing: border-box;
       min-height: 44px;
+    }
+    /* Phone and tablet portrait: notices sit above the camera and
+       3rd-person buttons. The season chip keeps the top-left corner
+       on a phone, so the sparks pill drops under it. */
+    @media (max-width: 480px) {
+      html.hud .spark-toast,
+      html.hud #spark-toast {
+        top: calc(126px + env(safe-area-inset-top, 0px)) !important;
+      }
+    }
+    @media (max-width: 900px) {
+      body:not(:has([role="dialog"].open)):not(:has(#left-panel.open)) .career-toast {
+        bottom: calc(276px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      #toast-container {
+        bottom: calc(372px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+    }
+    /* iPad portrait parks the next-step card on the bottom edge, where
+       the sky chip used to paint through it. */
+    @media (min-width: 481px) and (max-width: 900px) {
+      #tyc-sky { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+    }
+    /* Tablet landscape: the later feed rule used to pin Live Feed at
+       232px, which painted through the stat card. Notices also sat on
+       the season bar. Stack them under that bar, left of the card. */
+    @media (min-width: 901px) and (max-width: 1099px) {
+      #activity-feed { top: 254px; }
+      html.hud #toast-container { bottom: 248px !important; right: 72px; }
+      body:not(:has([role="dialog"].open)) .career-toast {
+        top: 128px !important;
+        bottom: auto !important;
+        left: 292px !important;
+        right: auto !important;
+        width: min(280px, calc(100vw - 520px)) !important;
+        transform: none !important;
+      }
+      html.hud .spark-toast,
+      html.hud #spark-toast {
+        top: 216px !important;
+        left: 292px !important;
+        right: auto !important;
+        margin: 0 !important;
+        transform: none !important;
+      }
     }
   </style>
 </head>
@@ -5884,7 +5938,7 @@ function updateIdeaWorkers(dt) {
         w.shipped = (w.shipped || 0) + 1;
         if (typeof TycoonStaff !== 'undefined' && TycoonStaff.justRevealed(w.shipped)) {
           const view = TycoonStaff.qualityView(w.quality, w.shipped);
-          showToast((w.name || 'An engineer') + ' reads as ' + view.label + '.', view.tone === 'good' ? 'good' : '', 'standard');
+          addFeedEntry((w.name || 'An engineer') + ' reads as ' + view.label + '.');
           renderTeamRoster();
         }
         setPaperStackProgress(w.desk.paperStack, 0);
@@ -5945,7 +5999,7 @@ function updateIdeaWorkers(dt) {
         w.state = S.GETTING_PAPER; w.waitT = 1.2;
       } else if (w.state === S.TO_PING_PONG) {
         w.state = S.PING_PONGING; w.waitT = 5.0;
-        showToast('🏓 Taking a ping pong break!', '', 'ambient');
+        addFeedEntry('🏓 Taking a ping pong break!');
       } else if (w.state === S.TO_DELIVER) {
         totalFeaturesShipped++; careerEmit('ship');
         addRevenue(w.productValue);
@@ -5959,7 +6013,6 @@ function updateIdeaWorkers(dt) {
         checkProductVersion();
         totalUsers += Math.max(1, Math.floor(w.productValue / 4));
         checkUserMilestones();
-        if (Math.random() < 0.35) showToast(DEAL_MSGS[_dealMsgIdx++ % DEAL_MSGS.length], '', 'ambient');
         setPaperStackProgress(w.carryMesh, 0);
         w.state = S.RETURNING;
         w.target = { x: w.desk.group.position.x, z: w.desk.group.position.z + 1.0 };
@@ -6076,7 +6129,6 @@ function updatePlayerProximityWork(dt) {
     checkProductVersion();
     totalUsers += Math.max(1, Math.floor(earned / 4));
     checkUserMilestones();
-    if (Math.random() < 0.35) showToast(DEAL_MSGS[_dealMsgIdx++ % DEAL_MSGS.length], '', 'ambient');
   }
 }
 
@@ -7714,14 +7766,6 @@ function computeDealValue({ paperBoost = 1, pingPongBoost = 1 } = {}) {
   // one NaN deal would poison state.cash permanently via addCash.
   return Number.isFinite(v) ? v : 8;
 }
-
-const DEAL_MSGS = [
-  '💼 Deal closed!', '🎉 New signup!', '📈 MRR up!',
-  '🤝 Enterprise deal!', '💰 Renewal!', '✅ Demo → paid!',
-  '🚀 Product launch rev!', '📊 Usage spike!',
-];
-let _dealMsgIdx = 0;
-
 
 function checkUserMilestones() {
   while (nextUserMilestone < USER_MILESTONES.length &&
@@ -10932,7 +10976,7 @@ function updateInvestors(dt) {
 // standard (normal events), critical (milestones, sticky). On-screen
 // cap evicts the oldest so the screen never drowns in toasts.
 const toastContainer = document.getElementById('toast-container');
-let toastDensity = 'all'; // 'all' | 'standard' | 'off'
+let toastDensity = 'standard'; // 'all' | 'standard' | 'off'
 const TOAST_MAX_ONSCREEN = 3;
 const TOAST_DURATION = { ambient: 1500, standard: 2700, critical: 4000 };
 function showToast(msg, cls = '', level = 'standard') {
@@ -11415,9 +11459,10 @@ function premiumLadder() {
 }
 
 // ── Upgrades ──
+// Hire, ship, earn. Leftover ids from older saves are ignored on
+// load and dropped on the next write.
 const UPGRADE_CATS = [
   { id:'ideation',    label:'💡 Ideation' },
-  { id:'engineering', label:'⚙️ Engineering' },
   { id:'revenue',     label:'📈 Revenue' },
   { id:'scale',       label:'🤝 Scale' },
 ];
@@ -11426,25 +11471,6 @@ const UPGRADES = [
   { id:'growth',    cat:'ideation',    label:'💡 Faster Ideation',    base:20,  scale:1.6, max:10,
     apply: lv => { ideaSpeedMult = 1 + lv * 0.25; },
     describe: lv => lv === 0 ? '+25% engineer speed / level' : `${Math.round((1 + lv*0.25)*100)}% eng speed → ${Math.round((1 + (lv+1)*0.25)*100)}%` },
-  { id:'farmexp',   cat:'ideation',    label:'🧘 Deep Focus',         base:150, scale:2.0, max:2,
-    apply: lv => { ideaSpeedMult = Math.min(ideaSpeedMult + 0.3, 8); },
-    describe: lv => `+30% flat to engineer speed (stacks)` },
-  { id:'dev',       cat:'ideation',    label:'💭 Brainstorm Sessions',base:50,  scale:1.6, max:10,
-    apply: lv => { ideaSpeedMult = Math.min(ideaSpeedMult + 0.15, 8); },
-    describe: lv => `+15% flat to engineer speed / level (stacks)` },
-  { id:'aicopilot', cat:'ideation',    label:'🧠 AI Copilot',         base:300, scale:1.9, max:3,
-    apply: lv => { ideaSpeedMult = Math.min(ideaSpeedMult * 1.5, 8); },
-    describe: lv => `×1.5 engineer speed (multiplicative, cap 8×)` },
-  { id:'cdnspeed',  cat:'ideation',    label:'☁️ Cloud Compute',      base:400, scale:2.0, max:1,
-    apply: lv => { ideaSpeedMult = Math.min(ideaSpeedMult * 1.4, 8); },
-    describe: lv => `×1.4 engineer speed (multiplicative, cap 8×)` },
-  // ── Engineering ──
-  { id:'speed',     cat:'engineering', label:'👟 Running Shoes',      base:25,  scale:1.5, max:10,
-    apply: lv => { playerSpeed = CONFIG.playerBaseSpeed + lv * CONFIG.playerSpeedPerLevel; },
-    describe: lv => lv === 0 ? `Player speed ${CONFIG.playerBaseSpeed} → ${CONFIG.playerBaseSpeed + CONFIG.playerSpeedPerLevel} / level` : `Player speed ${(CONFIG.playerBaseSpeed + lv*CONFIG.playerSpeedPerLevel).toFixed(1)} → ${(CONFIG.playerBaseSpeed + (lv+1)*CONFIG.playerSpeedPerLevel).toFixed(1)}` },
-  { id:'marketing', cat:'engineering', label:'💊 Adderall Subscription', base:75,  scale:1.7, max:4,
-    apply: lv => { for(const w of ideaWorkers) w.coffeeWaitT = Math.max(5, w.coffeeWaitT * 0.8); },
-    describe: lv => `−20% time between Adderall hits (stacks)` },
   // ── Revenue ──
   { id:'pricing',   cat:'revenue',     label:'💸 Premium Tier',       base:100, scale:1.8, max:4,
     apply: lv => { const v = premiumLadder(); featurePrice = v[Math.min(v.length - 1, lv)]; },
@@ -14242,11 +14268,11 @@ tipsToggleEl.addEventListener('change', () => setTipsEnabled(tipsToggleEl.checke
 // Toast density setting
 const toastDensityEl = document.getElementById('toast-density');
 function setToastDensity(v) {
-  toastDensity = (v === 'all' || v === 'standard' || v === 'off') ? v : 'all';
+  toastDensity = (v === 'all' || v === 'standard' || v === 'off') ? v : 'standard';
   toastDensityEl.value = toastDensity;
   lsSet(LS.toastDensity, toastDensity);
 }
-setToastDensity(lsGet(LS.toastDensity) || 'all');
+setToastDensity(lsGet(LS.toastDensity) || 'standard');
 toastDensityEl.addEventListener('change', () => setToastDensity(toastDensityEl.value));
 
 // ── Save export / import (IDEA-TYC-2) ─────────────────────────
@@ -15231,11 +15257,11 @@ const SAVE_SCHEMA = [
   {
     key: 'upgrades',
     write: p => { p.upgrades = upgLevels; },
-    // Must run before ideaWorkers are re-spawned below: per-worker
-    // upgrade effects (e.g. Adderall Subscription) only touch workers
-    // that already exist at apply time, matching pre-refactor behavior.
+    // Must run before ideaWorkers are re-spawned below. Unknown ids
+    // from older offices are skipped so a leftover Deep Focus or
+    // filler upgrade level cannot throw or NaN a deal.
     read: p => {
-      if (!p.upgrades) return;
+      if (!p.upgrades || typeof p.upgrades !== 'object') return;
       for (const u of UPGRADES) {
         // Clamp to u.max: an out-of-range level in the save (hand-edit,
         // corruption, future schema) would index past the fixed price/mult
@@ -16065,7 +16091,16 @@ initRival(false);   // TYC-3: name the rival (kept from the save when mid-season
 // change toward #2, so the loop catches fire fast). Returning players
 // keep the existing +$100 welcome-back bonus.
 const _isFreshStart = state.allTimeCash === 0;
-addCash(_isFreshStart ? (VARIANT.freshCash != null ? VARIANT.freshCash : 400) : 100);
+const _bootGrant = _isFreshStart ? (VARIANT.freshCash != null ? VARIANT.freshCash : 400) : 100;
+if (_isFreshStart) {
+  // The opening purse already clears the first cash marks. Skip those
+  // toasts so a new office leads with the hire, not two celebrations.
+  const projected = state.allTimeCash + _bootGrant;
+  while (nextMilestoneIdx < MILESTONES.length && projected >= MILESTONES[nextMilestoneIdx].at) {
+    nextMilestoneIdx++;
+  }
+}
+addCash(_bootGrant);
 renderFunding();
 updateStarterWallDecor();
 refreshGoalLabels();
