@@ -47,12 +47,12 @@
   <link rel="stylesheet" href="css/game-cards.css?v=20261017moments4">
   <link rel="stylesheet" href="css/hub-pages.css?v=20261018sparkdark">
   <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/games.css?v=20261219stackhud">
+  <link rel="stylesheet" href="css/games.css?v=20261219inkhud">
   <noscript>
     <link rel="stylesheet" href="css/effects.css?v=20261017moments4">
     <link rel="stylesheet" href="css/feel.css?v=20261017moments4">
     <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark">
-    <link rel="stylesheet" href="css/games.css?v=20261219stackhud">
+    <link rel="stylesheet" href="css/games.css?v=20261219inkhud">
   </noscript>
 <link rel="stylesheet" href="css/studio-face.css?v=20261127play">
 </head>
@@ -1625,24 +1625,24 @@
         #view-inkflip .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
         #view-inkflip .game-title { font-size: 18px; margin-bottom: 0; }
         #view-inkflip .game-subtitle { display: none; }
-        #view-inkflip .game-info { margin: 2px 0 6px; }
+        #view-inkflip .game-info { margin: 2px 0 4px; }
         #view-inkflip .game-controls { margin: 6px 0 0; }
         #inkflip-canvas {
-          width: min(680px, 58vw, calc(100dvh - 280px)) !important;
+          width: min(680px, 58vw, calc(100dvh - 300px)) !important;
           height: auto !important;
           max-width: min(680px, 58vw) !important;
-          max-height: calc(100dvh - 280px) !important;
+          max-height: calc(100dvh - 300px) !important;
           aspect-ratio: 1 / 1;
           cursor: pointer;
         }
-        #view-inkflip .lap-keys { display: block; }
+        #view-inkflip .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">INKFLIP</div>
-        <div class="game-subtitle">Dark discs are yours. Arrows move the cursor, Enter or tap places a disc, P pauses, R restarts.</div>
+        <div class="game-subtitle">Dark discs are yours. Arrows or WASD move, Enter, Space, or tap places, P pauses, R restarts.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>You: <strong id="inkflip-you">2</strong></span>
@@ -1650,16 +1650,17 @@
         <span>Turn: <strong id="inkflip-turn">You</strong></span>
         <span>Best: <strong id="inkflip-best">0</strong></span>
       </div>
+      <p id="inkflip-next" class="inkflip-next" aria-live="polite">Place a dark disc on a gold square</p>
       <div class="canvas-wrapper">
         <canvas id="inkflip-canvas" class="game-canvas" role="img" aria-label="Inkflip board"></canvas>
         <div id="inkflip-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
       <div class="game-controls" style="margin-top:12px">
-        <button class="primary" type="button" onclick="InkflipGame.start()">New Game</button>
-        <button type="button" id="inkflip-pause" onclick="InkflipGame.togglePause()">Pause</button>
-        <button type="button" onclick="InkflipGame.restart()">Restart</button>
+        <button class="primary" type="button" data-key="R" onclick="InkflipGame.start()" title="New table (R)">New Game</button>
+        <button type="button" id="inkflip-pause" data-key="Esc" onclick="InkflipGame.togglePause()" title="Pause or resume (Esc or P)">Pause</button>
+        <button type="button" data-key="R" onclick="InkflipGame.restart()" title="Restart (R)">Restart</button>
       </div>
-      <p class="lap-keys">Arrows or WASD move the cursor. Hover a square and click to place. Esc pauses. After the table, click the card or press R.</p>
+      <p class="lap-keys"><span><kbd>Arrows</kbd> or <kbd>WASD</kbd> move</span><span><kbd>Enter</kbd> or <kbd>Space</kbd> place</span><span>Hover a gold square and click</span><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>R</kbd> restart</span></p>
     </div>
   </section>
 

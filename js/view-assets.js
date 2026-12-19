@@ -1,5 +1,5 @@
 (function () {
-  const GAMES_CSS = 'css/games.css?v=20261219stackhud';
+  const GAMES_CSS = 'css/games.css?v=20261219inkhud';
   const GAME_JS = {
     snake: 'js/snake.js',
     maze: 'js/maze.js',
