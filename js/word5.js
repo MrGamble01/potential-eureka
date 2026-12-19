@@ -68,6 +68,7 @@ const WordFiveGame = (() => {
     msg('');
     shareBtn(false);
     paintRival();
+    paintNext();
   }
 
   // ── P5: spoiler-free emoji result grid ──
@@ -166,6 +167,15 @@ const WordFiveGame = (() => {
     if (/^[a-z]$/.test(key) && current.length < LEN) { current += key; paintCurrent(); Utils.sfx('move'); }
   }
 
+  function paintNext() {
+    const next = document.getElementById('word5-next');
+    if (!next) return;
+    if (state === 'won' || state === 'lost') next.textContent = 'Enter, N, or R deals a new word';
+    else if (current.length >= LEN) next.textContent = 'Press Enter to guess';
+    else if (current.length) next.textContent = 'Keep typing, then Enter';
+    else next.textContent = 'Type a five-letter word';
+  }
+
   function paintCurrent() {
     for (let c = 0; c < LEN; c++) {
       const t = document.getElementById('w5-' + row + '-' + c);
@@ -173,6 +183,7 @@ const WordFiveGame = (() => {
       t.textContent = (current[c] || '').toUpperCase();
       t.classList.toggle('w5-filled', !!current[c]);
     }
+    paintNext();
   }
 
   // `target` is the answer under test. The live game omits it and
@@ -329,6 +340,7 @@ const WordFiveGame = (() => {
     const won = current === answer;
     const guessRow = row;
     current = ''; row++;
+    paintNext();
 
     if (won) {
       setTimeout(() => {
@@ -339,6 +351,7 @@ const WordFiveGame = (() => {
         msg(['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'][guessRow] + ' Streak: ' + streak + '. Enter for a new word.', 'good');
         updateHud();
         shareBtn(true);
+        paintNext();
       }, LEN * 130 + 60);
     } else if (row >= ROWS) {
       setTimeout(() => {
@@ -348,6 +361,7 @@ const WordFiveGame = (() => {
         msg('The word was ' + answer.toUpperCase() + '. Enter for a new word.', 'bad');
         updateHud();
         shareBtn(true);
+        paintNext();
       }, LEN * 130 + 60);
     }
   }
@@ -369,6 +383,7 @@ const WordFiveGame = (() => {
   function updateHud() {
     const s = document.getElementById('word5-streak'); if (s) s.textContent = streak;
     const b = document.getElementById('word5-best'); if (b) b.textContent = bestStreak;
+    paintNext();
   }
 
   // Leaving the view. The keydown handler is Utils.whenViewActive-wrapped, so

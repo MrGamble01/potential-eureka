@@ -1345,3 +1345,146 @@ canvas.game-canvas {
     display: none;
   }
 }
+
+/* Word Five, Light Cycles, and Pong++ laptop HUDs. */
+#view-word5 .game-info,
+#view-lightcycles .game-info,
+#view-pong .game-info {
+  font-size: 16px;
+}
+#view-word5 .game-info span,
+#view-lightcycles .game-info span,
+#view-pong .game-info span {
+  color: #c5d0dc;
+}
+#view-word5 .game-info strong,
+#view-lightcycles .game-info strong,
+#view-pong .game-info strong {
+  color: #f4efe4;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+#view-word5 .game-info strong#word5-streak,
+#view-lightcycles .game-info strong#cycles-streak,
+#view-pong .game-info strong#pong-streak {
+  color: #f2c14e;
+}
+#view-word5 .game-info button,
+#view-lightcycles .game-controls button,
+#view-pong .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+}
+#view-word5 .game-info button {
+  background: var(--color-white-08);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-sans);
+  padding: 7px 16px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  touch-action: manipulation;
+}
+#view-word5 .game-info button.primary {
+  border-color: rgba(108, 99, 255, 0.4);
+  color: var(--primary-light);
+  background: rgba(108, 99, 255, 0.1);
+}
+#view-word5 .game-info select {
+  min-height: 44px;
+  max-width: 100%;
+  appearance: none;
+  padding: 7px 30px 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: #161b22;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236C63FF' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  color: #f4efe4;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+#view-word5 .lap-keys,
+#view-lightcycles .lap-keys,
+#view-pong .lap-keys {
+  display: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d5deea;
+}
+#view-word5 .lap-keys kbd,
+#view-lightcycles .lap-keys kbd,
+#view-pong .lap-keys kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 6px;
+  border: 1px solid rgba(213, 222, 234, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4efe4;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#view-word5 .game-info button[data-key],
+#view-lightcycles .game-controls button[data-key],
+#view-pong .game-controls button[data-key] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#view-word5 .game-info button[data-key]::after,
+#view-lightcycles .game-controls button[data-key]::after,
+#view-pong .game-controls button[data-key]::after {
+  content: attr(data-key);
+  padding: 1px 5px;
+  border: 1px solid rgba(213, 222, 234, 0.28);
+  border-radius: 4px;
+  color: #d5deea;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#cycles-overlay h2,
+#pong-overlay h2 {
+  color: #f2c14e;
+  text-shadow: none;
+}
+#cycles-overlay p,
+#pong-overlay p {
+  color: #d5deea;
+  font-size: 15px;
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-word5 .lap-keys,
+  #view-lightcycles .lap-keys,
+  #view-pong .lap-keys {
+    display: flex;
+  }
+  #view-word5 .game-info button,
+  #view-lightcycles .game-controls button,
+  #view-pong .game-controls button {
+    min-height: 44px;
+  }
+  #view-word5 .game-info,
+  #view-lightcycles .game-info,
+  #view-pong .game-info {
+    gap: 22px;
+    font-size: 17px;
+  }
+}
+@media (max-width: 1099px), (max-height: 699px) {
+  #view-word5 .game-info button[data-key]::after,
+  #view-lightcycles .game-controls button[data-key]::after,
+  #view-pong .game-controls button[data-key]::after {
+    display: none;
+  }
+}
