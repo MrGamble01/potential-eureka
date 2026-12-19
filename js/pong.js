@@ -44,6 +44,7 @@ const PongGame = (() => {
     best = Utils.highScore.load('pong-streak');
     resetMatch(false);
     updateInfo();
+    paintNext();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-pong', e => {
       if ([' ', 'ArrowUp', 'ArrowDown', 'w', 's', 'W', 'S', 'p', 'P', 'r', 'R', 'Escape'].includes(e.key)) e.preventDefault();
@@ -117,6 +118,7 @@ const PongGame = (() => {
     const ov = document.getElementById('pong-overlay');
     if (ov) ov.style.display = 'none';
     updateInfo();
+    paintNext();
     loop.start();
   }
 
@@ -360,8 +362,9 @@ const PongGame = (() => {
       lines: [`<strong>${headline}</strong>`,
               `${scores[0]} — ${scores[1]}` +
               (twoPlayer ? '' : ` &nbsp;·&nbsp; Streak: ${streak} &nbsp;·&nbsp; Best: ${best}`)],
-      hint: 'Press SPACE or tap to play again',
+      hint: 'Click, Space, or tap to play again',
     });
+    paintNext();
   }
 
   function toggleMode() {
@@ -374,6 +377,7 @@ const PongGame = (() => {
     updateInfo();
     const ov = document.getElementById('pong-overlay');
     if (ov) ov.style.display = 'none';
+    paintNext();
     draw();
   }
 
@@ -383,6 +387,16 @@ const PongGame = (() => {
     set('pong-p2', scores ? scores[1] : 0);
     set('pong-streak', streak);
     set('pong-best', best);
+    paintNext();
+  }
+
+  function paintNext() {
+    const next = document.getElementById('pong-next');
+    if (!next) return;
+    if (matchOver) next.textContent = 'Click or Space to play again';
+    else if (paused) next.textContent = 'Esc resumes';
+    else if (running) next.textContent = twoPlayer ? 'Move your paddle' : 'Move the mouse on your half';
+    else next.textContent = 'Click the table to serve';
   }
 
   function draw(){
@@ -449,7 +463,10 @@ const PongGame = (() => {
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '600 28px Outfit, Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2);
+      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2 - 8);
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillStyle = '#d5deea';
+      ctx.fillText('Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 20);
       ctx.textAlign = 'left';
     }
 
@@ -459,9 +476,9 @@ const PongGame = (() => {
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '20px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Press SPACE or tap to serve', WIDTH / 2, HEIGHT / 2 - 12);
+      ctx.fillText('Click, Space, or tap to serve', WIDTH / 2, HEIGHT / 2 - 12);
       ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
+      ctx.fillStyle = '#d5deea';
       ctx.fillText(twoPlayer ? 'P1: W/S · P2: ↑/↓ · first to 7' : 'W/S or ↑/↓ · first to 7 · catch the power-ups with the ball',
         WIDTH / 2, HEIGHT / 2 + 14);
       ctx.textAlign = 'left';
@@ -477,6 +494,7 @@ const PongGame = (() => {
     if (!running || matchOver) return;
     paused = !paused;
     syncPause();
+    paintNext();
     draw();
   }
 
@@ -489,6 +507,7 @@ const PongGame = (() => {
     clearKeys();
     const ov = document.getElementById('pong-overlay'); if (ov) ov.style.display = 'none';
     resetMatch(false);
+    paintNext();
     draw();
   }
 

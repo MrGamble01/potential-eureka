@@ -47,12 +47,12 @@
   <link rel="stylesheet" href="css/game-cards.css?v=20261017moments4">
   <link rel="stylesheet" href="css/hub-pages.css?v=20261018sparkdark">
   <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/games.css?v=20261219breakhud">
+  <link rel="stylesheet" href="css/games.css?v=20261219wordhud">
   <noscript>
     <link rel="stylesheet" href="css/effects.css?v=20261017moments4">
     <link rel="stylesheet" href="css/feel.css?v=20261017moments4">
     <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark">
-    <link rel="stylesheet" href="css/games.css?v=20261219breakhud">
+    <link rel="stylesheet" href="css/games.css?v=20261219wordhud">
   </noscript>
 <link rel="stylesheet" href="css/studio-face.css?v=20261127play">
 </head>
@@ -587,14 +587,14 @@
         #view-lightcycles .game-info { margin: 2px 0 8px; }
         #view-lightcycles .game-controls { margin: 6px 0 0; }
         #cycles-canvas {
-          width: min(1080px, 88vw, calc((100dvh - 270px) * 600 / 405)) !important;
+          width: min(1080px, 88vw, calc((100dvh - 318px) * 600 / 405)) !important;
           height: auto !important;
           max-width: min(1080px, 88vw) !important;
-          max-height: calc(100dvh - 270px) !important;
+          max-height: calc(100dvh - 318px) !important;
           aspect-ratio: 600 / 405;
           cursor: crosshair;
         }
-        #view-lightcycles .lap-keys { display: block; }
+        #view-lightcycles .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -613,12 +613,12 @@
         <canvas id="cycles-canvas" class="game-canvas" role="img" aria-label="Light Cycles game board"></canvas>
         <div id="cycles-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">WASD or the arrows steer. Click a direction from your bike. Esc pauses. R restarts. In two-player mode, WASD is player 1 and the arrows are player 2.</p>
+      <p class="lap-keys"><span id="cycles-next">Click the board to start</span><span><kbd>WASD</kbd> or <kbd>Arrows</kbd> steer</span><span>Click a heading from your bike</span><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>R</kbd> restart</span></p>
       <div class="game-controls" style="margin-top:12px">
-        <button id="cycles-mode-btn" onclick="LightCyclesGame.toggleMode()">Mode: VS AI</button>
-        <button id="cycles-third-btn" onclick="LightCyclesGame.toggleThird()" title="Add a third, gold AI rider to the grid">Riders: 2</button>
-        <button type="button" id="cycles-pause" onclick="LightCyclesGame.togglePause()">Pause</button>
-        <button type="button" onclick="LightCyclesGame.restart()">Restart</button>
+        <button id="cycles-mode-btn" type="button" onclick="LightCyclesGame.toggleMode()">Mode: VS AI</button>
+        <button id="cycles-third-btn" type="button" onclick="LightCyclesGame.toggleThird()" title="Add a third, gold AI rider to the grid">Riders: 2</button>
+        <button type="button" id="cycles-pause" data-key="Esc" onclick="LightCyclesGame.togglePause()" title="Pause or resume (Esc or P)">Pause</button>
+        <button type="button" data-key="R" onclick="LightCyclesGame.restart()" title="Restart (R)">Restart</button>
       </div>
     </div>
   </section>
@@ -637,14 +637,14 @@
         #view-pong .game-info { margin: 2px 0 8px; }
         #view-pong .game-controls { margin: 6px 0 0; }
         #pong-canvas {
-          width: min(1120px, 90vw, calc((100dvh - 250px) * 760 / 480)) !important;
+          width: min(1120px, 90vw, calc((100dvh - 310px) * 760 / 480)) !important;
           height: auto !important;
           max-width: min(1120px, 90vw) !important;
-          max-height: calc(100dvh - 250px) !important;
+          max-height: calc(100dvh - 310px) !important;
           aspect-ratio: 760 / 480;
           cursor: crosshair;
         }
-        #view-pong .lap-keys { display: block; }
+        #view-pong .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -663,11 +663,11 @@
         <canvas id="pong-canvas" class="game-canvas" role="img" aria-label="Pong table"></canvas>
         <div id="pong-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">Mouse on your half moves the paddle. W and S do the same. Space serves. Esc pauses. R restarts.</p>
+      <p class="lap-keys"><span id="pong-next">Click the table to serve</span><span>Mouse on your half</span><span><kbd>W</kbd> <kbd>S</kbd> or <kbd>Arrows</kbd> move</span><span><kbd>Space</kbd> serve</span><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>R</kbd> restart</span></p>
       <div class="game-controls" style="margin-top:12px">
-        <button id="pong-mode-btn" onclick="PongGame.toggleMode()">Mode: VS AI</button>
-        <button type="button" id="pong-pause" onclick="PongGame.togglePause()">Pause</button>
-        <button type="button" onclick="PongGame.restart()">Restart</button>
+        <button id="pong-mode-btn" type="button" onclick="PongGame.toggleMode()">Mode: VS AI</button>
+        <button type="button" id="pong-pause" data-key="Esc" onclick="PongGame.togglePause()" title="Pause or resume (Esc or P)">Pause</button>
+        <button type="button" data-key="R" onclick="PongGame.restart()" title="Restart (R)">Restart</button>
       </div>
     </div>
   </section>
@@ -1322,7 +1322,7 @@
         #view-word5 .w5-kb-row { gap: 6px; }
         #view-word5 .w5-key { height: 50px; font-size: 17px; max-width: 64px; }
         #view-word5 .w5-key-wide { max-width: 100px; font-size: 14px; }
-        #view-word5 .lap-keys { display: block; }
+        #view-word5 .lap-keys { display: flex; }
       }
       @media (min-width: 1100px) and (min-height: 880px) {
         #view-word5 .w5-tile { width: 68px; height: 68px; font-size: 34px; }
@@ -1346,8 +1346,8 @@
       <div class="game-info" role="status" aria-live="polite">
         <span>Streak: <strong id="word5-streak">0</strong></span>
         <span>Best: <strong id="word5-best">0</strong></span>
-        <button class="primary" onclick="WordFiveGame.newGame()">New Word</button>
-        <button id="w5-share-btn" onclick="WordFiveGame.share()" style="display:none">📋 Share</button>
+        <button class="primary" type="button" id="word5-new" data-key="N" onclick="WordFiveGame.newGame()" title="New word (N after a round)">New Word</button>
+        <button type="button" id="w5-share-btn" onclick="WordFiveGame.share()" style="display:none">📋 Share</button>
         <select id="word5-rival-level" aria-label="Rival difficulty">
           <option value="quiet">Quill · Quiet</option>
           <option value="fair" selected>Quill · Fair</option>
@@ -1360,7 +1360,7 @@
         <div id="word5-grid"></div>
         <div id="word5-kb"></div>
       </div>
-      <p class="lap-keys">Type a word and press Enter. Backspace deletes. Click a key on the board too. After the round, Enter or N deals a new word.</p>
+      <p class="lap-keys"><span id="word5-next">Type a five-letter word</span><span>Type or click a key</span><span><kbd>Enter</kbd> guess</span><span><kbd>Backspace</kbd> delete</span><span><kbd>N</kbd> or <kbd>Enter</kbd> new word</span></p>
     </div>
   </section>
 

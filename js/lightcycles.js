@@ -48,6 +48,7 @@ const LightCyclesGame = (() => {
     streak = 0; wins = 0; losses = 0;
     running = false; gameOver = false; paused = false; roundMsg = null;
     updateInfo();
+    paintNext();
     draw();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-lightcycles', handleKey));
@@ -103,6 +104,7 @@ const LightCyclesGame = (() => {
     wins = 0; losses = 0; streak = 0;
     syncPause();
     updateInfo();
+    paintNext();
     clearOverlay();
     draw();
   }
@@ -126,6 +128,7 @@ const LightCyclesGame = (() => {
     const overlay = document.getElementById('cycles-overlay');
     if (overlay) overlay.style.display = 'none';
     updateInfo();
+    paintNext();
     clearInterval(gameLoop);
     gameLoop = setInterval(tick, speed);
   }
@@ -305,6 +308,7 @@ const LightCyclesGame = (() => {
     }
     roundMsg = title;
     updateInfo();
+    paintNext();
     draw();
 
     const lines = twoPlayer
@@ -312,7 +316,7 @@ const LightCyclesGame = (() => {
       : [`Streak: ${streak} &nbsp;·&nbsp; Best: ${bestStreak}`];
     Utils.showGameOver('cycles-overlay', {
       lines: [title, ...lines],
-      hint: 'Press SPACE or tap for the next round',
+      hint: 'Click, Space, or tap for the next round',
     });
   }
 
@@ -337,6 +341,16 @@ const LightCyclesGame = (() => {
     if (lossEl) lossEl.textContent = losses;
     if (streakEl) streakEl.textContent = twoPlayer ? '—' : streak;
     if (bestEl) bestEl.textContent = bestStreak;
+    paintNext();
+  }
+
+  function paintNext() {
+    const next = document.getElementById('cycles-next');
+    if (!next) return;
+    if (gameOver) next.textContent = 'Click or Space for the next round';
+    else if (paused) next.textContent = 'Esc resumes';
+    else if (running) next.textContent = twoPlayer ? 'Steer both riders' : 'Trap the rival in your trail';
+    else next.textContent = 'Click the board to start';
   }
 
   function draw() {
@@ -389,7 +403,10 @@ const LightCyclesGame = (() => {
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '600 28px Outfit, Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2);
+      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2 - 8);
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillStyle = '#d5deea';
+      ctx.fillText('Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 20);
       ctx.textAlign = 'left';
     }
 
@@ -399,9 +416,9 @@ const LightCyclesGame = (() => {
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '20px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Press any key or tap to ride', WIDTH / 2, HEIGHT / 2);
+      ctx.fillText('Click, Space, or tap to ride', WIDTH / 2, HEIGHT / 2);
       ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
+      ctx.fillStyle = '#d5deea';
       ctx.fillText(twoPlayer
         ? 'P1: WASD (cyan) · P2: Arrow keys (pink) — one keyboard'
         : 'Arrows / WASD / swipe · trap the AI in your trail', WIDTH / 2, HEIGHT / 2 + 24);
@@ -430,6 +447,7 @@ const LightCyclesGame = (() => {
     if (paused) clearInterval(gameLoop);
     else gameLoop = setInterval(tick, speed);
     syncPause();
+    paintNext();
     draw();
   }
 
@@ -441,6 +459,7 @@ const LightCyclesGame = (() => {
     // idle start screen now so returning doesn't show a frozen frame.
     running = false; gameOver = false; paused = false; roundMsg = null;
     syncPause();
+    paintNext();
     clearOverlay();
     draw();
   }
@@ -461,6 +480,7 @@ const LightCyclesGame = (() => {
     wins = 0; losses = 0; streak = 0;
     syncPause();
     updateInfo();
+    paintNext();
     clearOverlay();
     draw();
   }
