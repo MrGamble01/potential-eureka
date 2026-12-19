@@ -6885,9 +6885,13 @@ const AgeOfWarGame = (() => {
     ctx.textBaseline = 'bottom';
     ctx.lineWidth = 5;
     ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    ctx.strokeText(label, x + w / 2, y - 6);
+    // The 28px "1500 / 1500" label is wider than the 150px keep, so a
+    // centre on the base used to clip the last digits at both canvas edges.
+    const half = ctx.measureText(label).width / 2;
+    const lx = Math.max(half + 6, Math.min(WIDTH - half - 6, x + w / 2));
+    ctx.strokeText(label, lx, y - 6);
     ctx.fillStyle = '#fff';
-    ctx.fillText(label, x + w / 2, y - 6);
+    ctx.fillText(label, lx, y - 6);
     ctx.textBaseline = 'alphabetic';
   }
 

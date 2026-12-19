@@ -569,7 +569,7 @@
   transform: translateY(-1px);
 }
 .aow-action:active:not(:disabled) { transform: translateY(0) scale(0.98); }
-.aow-action:disabled { opacity: 0.45; cursor: not-allowed; }
+.aow-action:disabled { opacity: 0.68; cursor: not-allowed; }
 /* Age-gated orders stay in the DOM (hotkeys still fire) but do not
    take a grid cell until the era that sells them. A Stone Age rail of
    twenty locked buttons was what shoved recruiting off the screen. */
@@ -668,9 +668,10 @@
   transition: all 0.12s;
 }
 .aow-spawn-btn:hover:not(:disabled) {
-  background: rgba(255,255,255,0.09);
-  transform: translateY(-1px);
-  border-color: var(--border-strong);
+  background: rgba(255,255,255,0.12);
+  transform: translateY(-2px);
+  border-color: rgba(252, 211, 77, 0.55);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
 }
 .aow-spawn-btn:active:not(:disabled) { transform: scale(0.96); }
 .aow-spawn-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -1042,8 +1043,8 @@
 
 /* ── Hint ── */
 .aow-hint {
-  font-size: 11px;
-  color: var(--text-dim);
+  font-size: 12px;
+  color: #d5deea;
   text-align: center;
   font-family: var(--font-mono);
   margin-top: 4px;
@@ -2155,6 +2156,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Icons plus "Boulder" overflowed the 88px iPad order. The word is
+     the control; the icon can wait until the laptop rail. */
+  .aow-action-ico { display: none; }
+  .aow-action-lbl { font-size: 12px; font-weight: 800; }
 }
 
 /* Tall phone: a landscape strip framed on the ground (the drawing
@@ -2280,4 +2285,38 @@
   .aow-wave-num { font-size: 13px; }
   .aow-wave-sub { font-size: 11px; }
   .aow-hint { display: none; }
+}
+
+/* Tall desktop: the five-column top bar wrapped, and Relics stretched
+   across the leftover 1fr cell. One HUD row, same as the laptop. */
+@media (min-width: 1101px) {
+  .aow-topbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    overflow-x: auto;
+  }
+  .aow-era-pill { min-width: 0; flex: 1 1 auto; }
+  #aow-relic-btn { flex: 0 0 auto; width: auto; }
+}
+
+/* Laptop mouse: stamp the order keys on the buttons a player actually
+   reaches for, without waiting on the hint line under the recruits. */
+@media (min-width: 1100px) and (pointer: fine) {
+  .aow-action[data-key] { padding-right: 10px; }
+  .aow-action[data-key]::after {
+    content: attr(data-key);
+    flex: 0 0 auto;
+    margin-left: 2px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(0, 0, 0, 0.28);
+    color: #f4efe4;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
 }

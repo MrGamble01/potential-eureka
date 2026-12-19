@@ -402,7 +402,7 @@
 
     /* ---- Town goal panel ---- */
     #goals {
-      position: fixed; left: 12px; top: 56px; z-index: 360; width: 210px;
+      position: fixed; left: 12px; top: 68px; z-index: 360; width: 210px;
       background: linear-gradient(180deg, #4a3826, #362819);
       border: 2px solid #6b4e30; border-top-color: #85643f; border-radius: 12px;
       padding: 9px 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
@@ -491,6 +491,29 @@
       backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none;
       transition: opacity .4s;
     }
+    #hint strong {
+      color: var(--ink); font-family: var(--mono); font-size: 11px; font-weight: 800;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+      border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px;
+    }
+    #buildbar .btn .hk { display: none; }
+    /* Laptop: the opening hint used to vanish on Begin building, so the
+       mouse player never saw WASD, 1–9, or Space. Park the key line
+       above the build tabs, clear of the goal, minimap, and Sparks pill. */
+    @media (min-width: 1025px) {
+      #hint.keys {
+        top: auto; bottom: 156px; opacity: 1 !important;
+        font-size: 12px; color: #eef3ea;
+        background: rgba(16, 22, 18, 0.88);
+        border-color: rgba(242, 193, 78, 0.35);
+      }
+      #buildbar .btn .hk {
+        display: block; position: absolute; top: 3px; left: 4px;
+        font-family: var(--mono); font-size: 9px; font-weight: 800;
+        color: #f2c14e; background: rgba(0,0,0,0.45);
+        border-radius: 3px; padding: 0 4px; line-height: 1.3;
+      }
+    }
 
     /* Tablet leftover chrome: the 7-chip HUD wrapped under the Games pill,
        goals sat on that wrap, and the speed rail locked a second row over
@@ -499,7 +522,7 @@
     @media (max-width: 1024px) {
       #hud { padding: 48px 10px 6px 10px; font-size: 12px; gap: 6px; }
       #speedctl { display: none; }
-      #goals { top: auto; bottom: 118px; left: 8px; width: 180px; }
+      #goals { top: auto; bottom: 156px; left: 8px; width: 180px; }
       /* The map used to sit in the build bar. Lift it above the tabs. */
       #minimap { bottom: 210px; }
       #hint { display: none; }
@@ -811,7 +834,7 @@
     <div class="goals-bar"><div class="goals-fill" id="goal-fill"></div></div>
   </div>
 
-  <div id="hint">Drag to look around &middot; pick a building below &middot; click the ground to place it</div>
+  <div id="hint">Drag or <strong>WASD</strong> to look around &middot; <strong>1–9</strong> pick a building &middot; click the ground to place it &middot; <strong>Space</strong> pause</div>
 
   <div id="buildtabs"></div>
   <div id="buildbar"></div>
@@ -7606,12 +7629,13 @@
     const bar = document.getElementById('buildbar');
     bar.innerHTML = '';
     const tab = BUILD_TABS.find(t => t.id === buildTab) || BUILD_TABS[0];
-    tab.types.forEach(type => {
+    tab.types.forEach((type, i) => {
       const def = BUILDINGS[type];
       const btn = document.createElement('button');
       btn.className = 'btn';
       const costStr = Object.keys(def.cost).map(k => Math.floor(def.cost[k]) + shortRes(k)).join(' ');
-      btn.innerHTML = '<span class="emoji">' + def.emoji + '</span><span class="lbl">' + def.name + '</span><span class="cost">' + costStr + '</span>';
+      const hk = i < 9 ? '<span class="hk">' + (i + 1) + '</span>' : '';
+      btn.innerHTML = hk + '<span class="emoji">' + def.emoji + '</span><span class="lbl">' + def.name + '</span><span class="cost">' + costStr + '</span>';
       btn.dataset.type = type;
       btn.dataset.costhtml = costStr;
       btn.addEventListener('click', () => selectBuild(type));
@@ -7623,7 +7647,8 @@
     // road tool — paves a tile so villagers walk it faster
     const road = document.createElement('button');
     road.className = 'btn tool';
-    road.innerHTML = '<span class="emoji">🛤️</span><span class="lbl">Road</span><span class="cost">1🪵</span>';
+    const roadN = tab.types.length + 1;
+    road.innerHTML = (roadN <= 9 ? '<span class="hk">' + roadN + '</span>' : '') + '<span class="emoji">🛤️</span><span class="lbl">Road</span><span class="cost">1🪵</span>';
     road.dataset.type = 'road';
     road.addEventListener('click', () => selectBuild('road'));
     road.addEventListener('mouseenter', () => showTip(road, '<div class="t-name">🛤️ Road</div><div class="t-desc">Villagers walk much faster on roads — and a workshop whose road connects to the Market trades along it for <b>+10% output</b>. Hold and drag to pave a whole path.</div><div class="t-line">Cost <b>1🪵</b> per tile</div>'));
@@ -7632,7 +7657,8 @@
     // demolish tool
     const dem = document.createElement('button');
     dem.className = 'btn tool';
-    dem.innerHTML = '<span class="emoji">⛏️</span><span class="lbl">Remove</span>';
+    const demN = tab.types.length + 2;
+    dem.innerHTML = (demN <= 9 ? '<span class="hk">' + demN + '</span>' : '') + '<span class="emoji">⛏️</span><span class="lbl">Remove</span>';
     dem.dataset.type = 'demolish';
     dem.addEventListener('click', () => selectBuild('demolish'));
     dem.addEventListener('mouseenter', () => showTip(dem, '<div class="t-name">⛏️ Remove</div><div class="t-desc">Tear a building down for half its materials back. Cancelling an unfinished site refunds everything.</div>'));
@@ -7865,7 +7891,19 @@
     // cap visible toasts
     while (wrap.children.length > 4) wrap.removeChild(wrap.firstChild);
   }
-  function hideHint() { const h = document.getElementById('hint'); if (h) { h.style.opacity = '0'; state.seenIntro = true; } }
+  function hideHint() {
+    const h = document.getElementById('hint');
+    if (h) {
+      if (window.matchMedia('(min-width: 1025px)').matches) {
+        h.classList.add('keys');
+        h.style.opacity = '1';
+        h.innerHTML = '<strong>WASD</strong> look · <strong>1–9</strong> build · <strong>Space</strong> pause · <strong>M</strong> mute · click the ground to place';
+      } else {
+        h.style.opacity = '0';
+      }
+    }
+    state.seenIntro = true;
+  }
 
   // ============================================================
   //  Input

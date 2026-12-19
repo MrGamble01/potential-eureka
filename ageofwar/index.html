@@ -12,7 +12,7 @@
   <link rel="preload" href="/js/focus-hold.js" as="script">
   <link rel="preload" href="/js/living-world.js" as="script">
   <link rel="preload" href="/ageofwar/rules.js" as="script">
-  <link rel="preload" href="/ageofwar/ageofwar.js?v=20261018world" as="script">
+  <link rel="preload" href="/ageofwar/ageofwar.js?v=20261219laptop" as="script">
   <link rel="preload" href="/ageofwar/boot.js" as="script">
   <title>Age of War</title>
   <meta name="description" content="Side-scrolling lane battler — spawn units, push the enemy base, age up through Eclipse. Last base standing wins.">
@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/ageofwar/aow.css?v=20261127play">
+  <link rel="stylesheet" href="/ageofwar/aow.css?v=20261219laptop">
   <link rel="stylesheet" href="/css/feel.css?v=20261017moments4">
   <link rel="stylesheet" href="/css/arcade-chrome.css">
   <link rel="stylesheet" href="/css/tokens.css?v=20261025theme">
@@ -172,9 +172,9 @@
 
       <div class="aow-actionbar">
         <div class="aow-action-group aow-action-group--orders" aria-label="Orders">
-        <button id="aow-ageup-btn" class="aow-action aow-action-age"><span class="aow-action-ico">⬆️</span><span class="aow-action-lbl">Age Up</span></button>
-        <button id="aow-special-btn" class="aow-action aow-action-special" title="Boulder (Space) — drops on the enemy line. A short cooldown, then it reads READY."><span class="aow-action-ico">💥</span><span class="aow-action-lbl">Special</span><span class="aow-action-cd" id="aow-special-cd"></span></button>
-        <button id="aow-hero-btn" class="aow-action aow-action-hero"><span class="aow-action-ico">🦸</span><span class="aow-action-lbl">Hero</span><span class="aow-action-cd" id="aow-hero-cd"></span></button>
+        <button id="aow-ageup-btn" class="aow-action aow-action-age" data-key="Q"><span class="aow-action-ico">⬆️</span><span class="aow-action-lbl">Age Up</span></button>
+        <button id="aow-special-btn" class="aow-action aow-action-special" data-key="Space" title="Boulder (Space) — drops on the enemy line. A short cooldown, then it reads READY."><span class="aow-action-ico">💥</span><span class="aow-action-lbl">Special</span><span class="aow-action-cd" id="aow-special-cd"></span></button>
+        <button id="aow-hero-btn" class="aow-action aow-action-hero" data-key="H"><span class="aow-action-ico">🦸</span><span class="aow-action-lbl">Hero</span><span class="aow-action-cd" id="aow-hero-cd"></span></button>
         <button id="aow-warcry-btn" class="aow-action aow-action-special" title="Sound the horns (W) — every friendly unit attacks 50% faster for 6 seconds. Unlocked from Age II."><span class="aow-action-ico">🎺</span><span class="aow-action-lbl">Warcry</span><span class="aow-action-cd" id="aow-warcry-cd"></span></button>
         <button id="aow-merc-btn" class="aow-action aow-action-special" title="Hire mercenaries (M) — two veterans of your best line walk on instantly, at a premium."><span class="aow-action-ico">🪖</span><span class="aow-action-lbl">Mercs</span><span class="aow-action-cd" id="aow-merc-cd"></span></button>
         <button id="aow-trench-btn" class="aow-action aow-action-special" title="Dig the Trenchworks (T) — a midfield trench for 25s; enemies wading it move at half speed. 90s rearm. From Age II."><span class="aow-action-ico">⛏️</span><span class="aow-action-lbl">Trench</span><span class="aow-action-cd" id="aow-trench-cd"></span></button>
@@ -212,7 +212,7 @@
         <div class="aow-action-group aow-action-group--meta" aria-label="Battle">
         <button id="aow-chain-btn" class="aow-action aow-action-ach" title="The Line — everything this army remembers, in the order it happened, and what the next one is waiting on."><span class="aow-action-ico">🧱</span><span class="aow-action-lbl">The Line</span></button>
         <button id="aow-ach-btn" class="aow-action aow-action-ach"><span class="aow-action-ico">🏅</span><span class="aow-action-lbl">Awards</span></button>
-        <button id="aow-pause-btn" class="aow-action"><span class="aow-action-ico">⏸️</span><span class="aow-action-lbl">Pause</span></button>
+        <button id="aow-pause-btn" class="aow-action" data-key="P"><span class="aow-action-ico">⏸️</span><span class="aow-action-lbl">Pause</span></button>
         <button id="aow-restart-btn" class="aow-action aow-action-restart"><span class="aow-action-ico">🔄</span><span class="aow-action-lbl">Restart</span></button>
         </div>
       </div>
@@ -357,7 +357,7 @@
   <script src="/js/focus-hold.js" defer></script>
   <script src="/js/living-world.js" defer></script>
   <script src="/ageofwar/rules.js" defer></script>
-  <script src="/ageofwar/ageofwar.js?v=20261018world" defer></script>
+  <script src="/ageofwar/ageofwar.js?v=20261219laptop" defer></script>
   <script src="/ageofwar/boot.js" defer></script>
 </body>
 </html>
