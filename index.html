@@ -47,12 +47,12 @@
   <link rel="stylesheet" href="css/game-cards.css?v=20261017moments4">
   <link rel="stylesheet" href="css/hub-pages.css?v=20261018sparkdark">
   <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/games.css?v=20261219threehud">
+  <link rel="stylesheet" href="css/games.css?v=20261219snakehud">
   <noscript>
     <link rel="stylesheet" href="css/effects.css?v=20261017moments4">
     <link rel="stylesheet" href="css/feel.css?v=20261017moments4">
     <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark">
-    <link rel="stylesheet" href="css/games.css?v=20261219threehud">
+    <link rel="stylesheet" href="css/games.css?v=20261219snakehud">
   </noscript>
 <link rel="stylesheet" href="css/studio-face.css?v=20261127play">
 </head>
@@ -536,13 +536,13 @@
         #view-snake .game-info { margin: 2px 0 8px; }
         #view-snake .game-controls { margin: 6px 0 0; }
         #snake-canvas {
-          width: min(1000px, 88vw, calc((100dvh - 258px) * 600 / 400)) !important;
+          width: min(1000px, 88vw, calc((100dvh - 292px) * 600 / 400)) !important;
           height: auto !important;
           max-width: min(1000px, 88vw) !important;
-          max-height: calc(100dvh - 258px) !important;
+          max-height: calc(100dvh - 292px) !important;
           aspect-ratio: 600 / 400;
         }
-        #view-snake .lap-keys { display: block; }
+        #view-snake .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -560,14 +560,14 @@
         <canvas id="snake-canvas" class="game-canvas" role="img" aria-label="Snake game board"></canvas>
         <div id="snake-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">Arrows or WASD turn. P or Esc pauses. R starts a new run. Space restarts after a crash.</p>
+      <p class="lap-keys"><span><kbd>Arrows</kbd> or <kbd>WASD</kbd> turn</span><span id="snake-next">Click the board to start</span><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>R</kbd> new run</span><span><kbd>Space</kbd> restart after a crash</span></p>
       <div class="game-controls" style="margin-top:12px">
-        <button class="primary" onclick="SnakeGame.start()">New Game</button>
-        <button onclick="SnakeGame.togglePause()" title="Pause or resume (P)">Pause</button>
-        <button id="snake-wrap-btn" onclick="SnakeGame.toggleWallWrap()">Wrap: OFF</button>
-        <button id="snake-pace-btn" onclick="SnakeGame.cyclePace()" title="Base tick speed. Daily runs always play Classic so scores stay comparable.">Pace: CLASSIC</button>
+        <button class="primary" type="button" data-key="R" onclick="SnakeGame.start()">New Game</button>
+        <button type="button" id="snake-pause" data-key="Esc" onclick="SnakeGame.togglePause()" title="Pause or resume (Esc or P)">Pause</button>
+        <button type="button" id="snake-wrap-btn" onclick="SnakeGame.toggleWallWrap()">Wrap: OFF</button>
+        <button type="button" id="snake-pace-btn" onclick="SnakeGame.cyclePace()" title="Base tick speed. Daily runs always play Classic so scores stay comparable.">Pace: CLASSIC</button>
       </div>
-      <div style="font-size:11px; color: var(--text-dim); margin-top:6px; text-align:center">
+      <div class="snake-gold-hint">
         Gold food = +50 pts &nbsp;·&nbsp; Spawns every 5 apples &nbsp;·&nbsp; Disappears in 5s
       </div>
     </div>
@@ -1082,13 +1082,13 @@
         #view-2048 .game-info { margin: 2px 0 8px; }
         #view-2048 .game-controls { margin: 6px 0 0; }
         #g2048-canvas {
-          width: min(720px, 62vw, calc(100dvh - 280px)) !important;
+          width: min(720px, 62vw, calc(100dvh - 292px)) !important;
           height: auto !important;
           max-width: min(720px, 62vw) !important;
-          max-height: calc(100dvh - 280px) !important;
+          max-height: calc(100dvh - 292px) !important;
           aspect-ratio: 1 / 1;
         }
-        #view-2048 .lap-keys { display: block; }
+        #view-2048 .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -1111,10 +1111,10 @@
         <canvas id="g2048-canvas" class="game-canvas" role="img" aria-label="2048 board"></canvas>
         <div id="g2048-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">Arrows or WASD slide. Drag the board with the mouse. Z undoes. R starts a new game.</p>
+      <p class="lap-keys"><span><kbd>Arrows</kbd> or <kbd>WASD</kbd> slide</span><span>Drag the board with the mouse</span><span><kbd>Space</kbd> starts</span><span><kbd>Z</kbd> undo</span><span><kbd>R</kbd> new game</span></p>
       <div class="game-controls" style="margin-top:12px">
-        <button class="primary" onclick="Game2048.start()">New Game</button>
-        <button id="g2048-undo-btn" onclick="Game2048.undo()" title="Take back the last move (Z). Not available on daily runs." disabled>&#8630; Undo</button>
+        <button class="primary" type="button" data-key="R" onclick="Game2048.start()">New Game</button>
+        <button type="button" id="g2048-undo-btn" data-key="Z" onclick="Game2048.undo()" title="Take back the last move (Z). Not available on daily runs." disabled>&#8630; Undo</button>
       </div>
     </div>
   </section>
@@ -1435,20 +1435,20 @@
         #view-minesweeper .game-info { margin: 2px 0 8px; }
         #view-minesweeper .game-controls { margin: 6px 0 0; }
         #mines-canvas { cursor: crosshair; }
-        #view-minesweeper .lap-keys { display: block; }
+        #view-minesweeper .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">MINEFIELD</div>
-        <div class="game-subtitle">Reveal every safe square without setting off a mine. Click to reveal, right-click or long-press to flag. The first click is always safe. Dot rings one sure square, then waits.</div>
+        <div class="game-subtitle">Reveal every safe square. Click to reveal, right-click to flag. First click is always safe.</div>
       </div>
       <div class="game-controls" style="flex-wrap:wrap">
-        <button class="mines-diff-btn" data-diff="beginner" onclick="MinesweeperGame.setDifficulty('beginner')">Beginner</button>
-        <button class="mines-diff-btn" data-diff="intermediate" onclick="MinesweeperGame.setDifficulty('intermediate')">Intermediate</button>
-        <button class="mines-diff-btn" data-diff="expert" onclick="MinesweeperGame.setDifficulty('expert')">Expert</button>
-        <button id="mines-flag-btn" onclick="MinesweeperGame.toggleFlagMode()">🚩 Flag mode: OFF</button>
+        <button class="mines-diff-btn" type="button" data-diff="beginner" data-key="1" onclick="MinesweeperGame.setDifficulty('beginner')">Beginner</button>
+        <button class="mines-diff-btn" type="button" data-diff="intermediate" data-key="2" onclick="MinesweeperGame.setDifficulty('intermediate')">Intermediate</button>
+        <button class="mines-diff-btn" type="button" data-diff="expert" data-key="3" onclick="MinesweeperGame.setDifficulty('expert')">Expert</button>
+        <button type="button" id="mines-flag-btn" onclick="MinesweeperGame.toggleFlagMode()">🚩 Flag mode: OFF</button>
         <select id="mines-dot-level" aria-label="Spotter difficulty">
           <option value="quiet">Dot · Quiet</option>
           <option value="fair" selected>Dot · Fair</option>
@@ -1457,7 +1457,7 @@
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>💣 <strong id="mines-count">0</strong></span>
-        <span><button id="mines-face" type="button" onclick="MinesweeperGame.newGame()" title="New game" aria-label="New game">🙂</button></span>
+        <span><button id="mines-face" type="button" data-key="R" onclick="MinesweeperGame.newGame()" title="New game (R)" aria-label="New game">🙂</button></span>
         <span>⏱ <strong id="mines-time">0</strong>s</span>
         <span>Best: <strong id="mines-best">—</strong></span>
         <span id="mines-status" style="color:#F7C948"></span>
@@ -1466,8 +1466,8 @@
       <div class="canvas-wrapper" style="overflow:auto;max-width:100%">
         <canvas id="mines-canvas" class="game-canvas" role="img" aria-label="Minefield board — reveal cells, flag mines"></canvas>
       </div>
-      <p class="lap-keys">Arrows or WASD move the cursor. Space reveals. F flags. Click a number to open its neighbors. R, or a click after the boom, starts a new board.</p>
-      <div style="font-size:11px; color: var(--text-dim); margin-top:6px; text-align:center">
+      <p class="lap-keys"><span id="mines-next">Click a square to start</span><span><kbd>Arrows</kbd> or <kbd>WASD</kbd> move</span><span><kbd>Space</kbd> reveal</span><span><kbd>F</kbd> flag</span><span><kbd>1</kbd>–<kbd>3</kbd> difficulty</span><span><kbd>R</kbd> new board</span></p>
+      <div class="mines-chord-hint">
         Chording: with the right number of flags around a revealed cell, click it to open the rest.
       </div>
     </div>

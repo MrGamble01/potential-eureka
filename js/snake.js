@@ -71,6 +71,10 @@ const SnakeGame = (() => {
     // Tap the game-over overlay to restart (it covers the canvas)
     const overlayEl = document.getElementById('snake-overlay');
     if (overlayEl) overlayEl.addEventListener('click', () => { if (gameOver) start(); });
+    canvas.addEventListener('click', () => {
+      if (paused) return;
+      if (!running) start();
+    });
 
     // Mobile swipe support
     let touchStartX, touchStartY;
@@ -166,7 +170,19 @@ const SnakeGame = (() => {
       paused = false;
       gameLoop = setInterval(tick, speed);
     }
+    paintPause();
     draw();
+  }
+
+  function paintPause() {
+    const btn = document.getElementById('snake-pause');
+    if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    const next = document.getElementById('snake-next');
+    if (!next) return;
+    if (gameOver) next.textContent = 'Space restarts';
+    else if (paused) next.textContent = 'Esc resumes';
+    else if (running) next.textContent = 'Steer to the food';
+    else next.textContent = 'Click the board to start';
   }
 
   function start() {
@@ -184,6 +200,7 @@ const SnakeGame = (() => {
     paused = false;
     clockOffset = 0;
     pauseStamp = 0;
+    paintPause();
     dailyRun = (typeof Daily !== 'undefined') && Daily.begin('snake');
     // Daily runs always play Classic pace: a shared-fate board isn't
     // comparable if one player crawled it on Chill.
@@ -440,6 +457,7 @@ const SnakeGame = (() => {
       lines,
       hint: 'Press SPACE or tap to restart',
     });
+    paintPause();
   }
 
   function updateInfo() {
@@ -571,13 +589,13 @@ const SnakeGame = (() => {
     if (paused) {
       ctx.fillStyle = 'rgba(13, 17, 23, 0.7)';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      ctx.fillStyle = '#E6EDF3';
-      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.fillStyle = '#f4efe4';
+      ctx.font = 'bold 28px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('PAUSED', WIDTH / 2, HEIGHT / 2);
-      ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
-      ctx.fillText('Press Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 24);
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillStyle = '#d5deea';
+      ctx.fillText('Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 28);
       ctx.textAlign = 'left';
     }
 
@@ -585,13 +603,13 @@ const SnakeGame = (() => {
     if (!running && !gameOver) {
       ctx.fillStyle = 'rgba(13, 17, 23, 0.7)';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      ctx.fillStyle = '#E6EDF3';
-      ctx.font = '20px Inter, sans-serif';
+      ctx.fillStyle = '#f4efe4';
+      ctx.font = '22px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Press any arrow key or tap to start', WIDTH / 2, HEIGHT / 2);
-      ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
-      ctx.fillText('WASD / Arrow Keys — or swipe to steer', WIDTH / 2, HEIGHT / 2 + 24);
+      ctx.fillText('Press an arrow, Space, or click to start', WIDTH / 2, HEIGHT / 2);
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillStyle = '#d5deea';
+      ctx.fillText('WASD or arrows steer. Esc pauses.', WIDTH / 2, HEIGHT / 2 + 26);
       ctx.textAlign = 'left';
     }
   }
@@ -604,6 +622,7 @@ const SnakeGame = (() => {
     // idle start screen now so returning doesn't show a frozen frame.
     running = false; gameOver = false; paused = false;
     const ov = document.getElementById('snake-overlay'); if (ov) ov.style.display = 'none';
+    paintPause();
     draw();
   }
 

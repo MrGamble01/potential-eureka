@@ -706,6 +706,17 @@ canvas.game-canvas {
 #view-2048 .game-info select {
   min-height: 44px;
   max-width: 100%;
+  appearance: none;
+  padding: 7px 30px 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-white-08);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236C63FF' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
 }
 #breakout-lens {
   margin: 4px 0 0;
@@ -1054,6 +1065,146 @@ canvas.game-canvas {
   #view-gutterlight .game-controls button[data-key]::after,
   #view-crateescape .game-controls button[data-key]::after,
   #view-tetris .game-controls button[data-key]::after {
+    display: none;
+  }
+}
+
+/* Snake, 2048, and Minefield laptop HUDs: louder scores, key stamps, next-action cues. */
+#view-snake .game-info,
+#view-2048 .game-info,
+#view-minesweeper .game-info {
+  font-size: 16px;
+}
+#view-snake .game-info span,
+#view-2048 .game-info span,
+#view-minesweeper .game-info span {
+  color: #c5d0dc;
+}
+#view-snake .game-info strong,
+#view-2048 .game-info strong,
+#view-minesweeper .game-info strong {
+  color: #f4efe4;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+#view-snake .game-info strong#snake-score,
+#view-2048 .game-info strong#g2048-score,
+#view-minesweeper .game-info strong#mines-count {
+  color: #f2c14e;
+}
+#view-snake .game-controls button,
+#view-2048 .game-controls button,
+#view-minesweeper .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+}
+#view-snake .lap-keys,
+#view-2048 .lap-keys,
+#view-minesweeper .lap-keys {
+  display: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d5deea;
+}
+#view-snake .lap-keys kbd,
+#view-2048 .lap-keys kbd,
+#view-minesweeper .lap-keys kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 6px;
+  border: 1px solid rgba(213, 222, 234, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4efe4;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#view-snake .game-controls button[data-key],
+#view-2048 .game-controls button[data-key],
+#view-minesweeper .game-controls button[data-key],
+#mines-face[data-key] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#view-snake .game-controls button[data-key]::after,
+#view-2048 .game-controls button[data-key]::after,
+#view-minesweeper .game-controls button[data-key]::after,
+#mines-face[data-key]::after {
+  content: attr(data-key);
+  padding: 1px 5px;
+  border: 1px solid rgba(213, 222, 234, 0.28);
+  border-radius: 4px;
+  color: #d5deea;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#view-2048 .game-controls button:disabled {
+  opacity: 0.42;
+  cursor: default;
+  box-shadow: none;
+}
+#mines-face {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white-08);
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+#snake-overlay h2,
+#g2048-overlay h2 {
+  color: #f2c14e;
+  text-shadow: none;
+}
+#snake-overlay p,
+#g2048-overlay p {
+  color: #d5deea;
+  font-size: 15px;
+}
+.snake-gold-hint,
+.mines-chord-hint {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c5d0dc;
+  text-align: center;
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-snake .lap-keys,
+  #view-2048 .lap-keys,
+  #view-minesweeper .lap-keys {
+    display: flex;
+  }
+  #view-snake .game-controls button,
+  #view-2048 .game-controls button,
+  #view-minesweeper .game-controls button {
+    min-height: 44px;
+  }
+  #view-snake .game-info,
+  #view-2048 .game-info,
+  #view-minesweeper .game-info {
+    gap: 22px;
+    font-size: 17px;
+  }
+}
+@media (max-width: 1099px), (max-height: 699px) {
+  #view-snake .game-controls button[data-key]::after,
+  #view-2048 .game-controls button[data-key]::after,
+  #view-minesweeper .game-controls button[data-key]::after,
+  #mines-face[data-key]::after {
     display: none;
   }
 }

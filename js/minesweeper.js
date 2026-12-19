@@ -73,10 +73,17 @@ const MinesweeperGame = (() => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 0;
     const h = typeof window !== 'undefined' ? window.innerHeight : 0;
     const d = DIFFS[diff];
-    if (!(w >= 1100 && h >= 700)) return d.cell;
-    if (diff === 'beginner') return 52;
-    if (diff === 'intermediate') return 32;
-    return 30;
+    if (w >= 1100 && h >= 700) {
+      if (diff === 'beginner') return 52;
+      if (diff === 'intermediate') return 32;
+      return 30;
+    }
+    if (w >= 768 && h >= 900) {
+      if (diff === 'beginner') return 42;
+      if (diff === 'intermediate') return 28;
+      return 22;
+    }
+    return d.cell;
   }
 
   function setupCanvas() {
@@ -329,6 +336,9 @@ const MinesweeperGame = (() => {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (e.key === 'r' || e.key === 'R') { newGame(); e.preventDefault(); return; }
+    if (e.key === '1') { setDifficulty('beginner'); e.preventDefault(); return; }
+    if (e.key === '2') { setDifficulty('intermediate'); e.preventDefault(); return; }
+    if (e.key === '3') { setDifficulty('expert'); e.preventDefault(); return; }
     if (state === 'won' || state === 'lost') return;
     if (!aim) aim = { r: 0, c: 0 };
     if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') aim = { r: Math.max(0, aim.r - 1), c: aim.c };
@@ -390,6 +400,7 @@ const MinesweeperGame = (() => {
     reveal(r, c);
     checkWin();
     refreshDot();
+    updateHud();
   }
 
   function reveal(r, c) {
@@ -620,14 +631,24 @@ const MinesweeperGame = (() => {
     if (flash > 0) { ctx.fillStyle = 'rgba(248,81,73,' + (flash / 30 * 0.22) + ')'; ctx.fillRect(0, 0, w, h); }
     ctx.restore();
 
+    if (state === 'ready') {
+      ctx.fillStyle = 'rgba(13,17,23,0.28)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#f4efe4';
+      ctx.font = '700 ' + Math.min(18, Math.max(13, w * 0.038)) + 'px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Click a square to start', w / 2, h / 2);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    }
+
     if (state === 'won' || state === 'lost') {
       ctx.fillStyle = state === 'won' ? 'rgba(63,185,80,0.12)' : 'rgba(248,81,73,0.10)';
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#E6EDF3';
+      ctx.fillStyle = '#f4efe4';
       ctx.font = 'bold ' + Math.min(34, w * 0.07) + 'px JetBrains Mono, monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(state === 'won' ? '😎 CLEARED!' : '💥 BOOM', w / 2, h / 2 - 10);
-      ctx.font = '13px Inter, sans-serif'; ctx.fillStyle = '#7D8590';
+      ctx.fillText(state === 'won' ? 'CLEARED' : 'BOOM', w / 2, h / 2 - 10);
+      ctx.font = '14px Inter, sans-serif'; ctx.fillStyle = '#d5deea';
       ctx.fillText('Press R or click the field to play again', w / 2, h / 2 + 18);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
@@ -648,6 +669,12 @@ const MinesweeperGame = (() => {
     if (face) face.textContent = lastFace;
     const b = bestTime();
     set('mines-best', b == null ? '—' : b + 's');
+    const next = document.getElementById('mines-next');
+    if (next) {
+      next.textContent = state === 'ready'
+        ? 'Click a square to start'
+        : (state === 'playing' ? 'Click to reveal' : 'Press R or click the field to play again');
+    }
   }
 
   function syncControls() {
