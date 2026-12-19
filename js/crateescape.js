@@ -21,6 +21,7 @@ const CrateEscapeGame = (() => {
   let best, bestMoves;      // best: levels solved (HOF); bestMoves: {level: moves}
   let bound = false;
   let dailyRun = false;
+  let hover = null;
   const sfx = Utils.sfx;
 
   // Same mulberry32 the daily uses; the seed is a pure function of the
@@ -259,12 +260,15 @@ const CrateEscapeGame = (() => {
     }
     updateInfo();
     const lines = [`Solved in ${moves} moves (${pushes} pushes)`,
-      `Level best: ${bestMoves[level]} moves &nbsp;·&nbsp; Ladder: ${best} solved`];
+      `Level best: ${bestMoves[level]} moves · Ladder: ${best} solved`];
     if (dailyRun && typeof Daily !== 'undefined') lines.push(Daily.result('crateescape', moves, 'min'));
-    Utils.showGameOver('crate-overlay', {
-      lines,
-      hint: level < MAX_LEVEL ? 'Press SPACE or tap for the next puzzle' : 'Ladder complete — press R to replay',
-    });
+    const ov = document.getElementById('crate-overlay');
+    if (ov) {
+      ov.style.display = 'flex';
+      const linesHtml = lines.map(l => '<p>' + l + '</p>').join('');
+      const hint = level < MAX_LEVEL ? 'Press Space or tap for the next puzzle' : 'Ladder complete — press R to replay';
+      ov.innerHTML = '<h2>SOLVED</h2>' + linesHtml + '<p style="font-size:15px;color:#d5deea">' + hint + '</p>';
+    }
   }
 
   function next() { if (level < MAX_LEVEL) loadLevel(level + 1); }
@@ -318,13 +322,44 @@ const CrateEscapeGame = (() => {
     if (route && route.length) startWalk(route);
   }
 
+  function padsHome() {
+    if (!crates || !goals) return 0;
+    const goalSet = new Set(goals.map(g => key(...g)));
+    return crates.filter(c => goalSet.has(key(...c))).length;
+  }
+
+  function syncButtons() {
+    const prev = document.getElementById('crate-prev');
+    const nextBtn = document.getElementById('crate-next');
+    const undoEl = document.getElementById('crate-undo');
+    if (prev) prev.disabled = !(level > 1);
+    if (nextBtn) nextBtn.disabled = !(level <= best && level < MAX_LEVEL);
+    if (undoEl) undoEl.disabled = !history.length || solvedNow;
+  }
+
   function updateInfo() {
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     set('crate-level', level);
     set('crate-moves-hud', moves);
+    set('crate-pads', crates && goals ? padsHome() + '/' + goals.length : '0/1');
     set('crate-solved', best);
     const bm = bestMoves[level];
     set('crate-par', bm ? bm + ' moves' : '—');
+    syncButtons();
+  }
+
+  function tileAt(clientX, clientY) {
+    if (!canvas || !gw) return null;
+    const r = canvas.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    const x = (clientX - r.left) / r.width * WIDTH;
+    const y = (clientY - r.top) / r.height * HEIGHT;
+    const { T, ox, oy } = tileGeom();
+    if (T < 1) return null;
+    const cx = Math.floor((x - ox) / T);
+    const cy = Math.floor((y - oy) / T);
+    if (cx < 0 || cy < 0 || cy >= gh || cx >= gw) return null;
+    return [cx, cy];
   }
 
   function draw() {
@@ -358,9 +393,21 @@ const CrateEscapeGame = (() => {
         }
       }
     }
+    if (hover && !solvedNow && !wall[hover[1]][hover[0]]) {
+      const px = ox + hover[0] * T, py = oy + hover[1] * T;
+      ctx.strokeStyle = 'rgba(34,211,238,0.85)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 3, py + 3, T - 6, T - 6);
+    }
     for (const c of crates) {
       const onGoal = goalSet.has(key(...c));
       const px = ox + c[0] * T, py = oy + c[1] * T;
+      const beside = player && Math.abs(c[0] - player[0]) + Math.abs(c[1] - player[1]) === 1;
+      if (beside && !solvedNow) {
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 2, py + 2, T - 4, T - 4);
+      }
       ctx.fillStyle = onGoal ? '#3FB950' : '#F0883E';
       ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = onGoal ? 14 : 8;
       ctx.fillRect(px + T * 0.14, py + T * 0.14, T * 0.72, T * 0.72);
@@ -403,6 +450,19 @@ const CrateEscapeGame = (() => {
       let sx = 0, sy = 0;
       canvas.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
       canvas.addEventListener('click', onClick);
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        const next = tileAt(e.clientX, e.clientY);
+        const same = hover && next && hover[0] === next[0] && hover[1] === next[1];
+        if (same || (!hover && !next)) return;
+        hover = next;
+        draw();
+      });
+      canvas.addEventListener('pointerleave', () => {
+        if (!hover) return;
+        hover = null;
+        draw();
+      });
       canvas.addEventListener('touchend', e => {
         const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
         if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
@@ -410,6 +470,7 @@ const CrateEscapeGame = (() => {
         else move(dy > 0 ? 'down' : 'up');
       }, { passive: true });
     }
+    hover = null;
     loadLevel(startAt);
   }
 

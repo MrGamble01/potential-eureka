@@ -47,12 +47,12 @@
   <link rel="stylesheet" href="css/game-cards.css?v=20261017moments4">
   <link rel="stylesheet" href="css/hub-pages.css?v=20261018sparkdark">
   <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/games.css?v=20261214shell">
+  <link rel="stylesheet" href="css/games.css?v=20261219quickhud">
   <noscript>
     <link rel="stylesheet" href="css/effects.css?v=20261017moments4">
     <link rel="stylesheet" href="css/feel.css?v=20261017moments4">
     <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark">
-    <link rel="stylesheet" href="css/games.css?v=20261214shell">
+    <link rel="stylesheet" href="css/games.css?v=20261219quickhud">
   </noscript>
 <link rel="stylesheet" href="css/studio-face.css?v=20261127play">
 </head>
@@ -721,10 +721,10 @@
 
   <section id="view-crateescape" class="view">
     <style>
-      #view-crateescape .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      #view-crateescape .lap-keys { display: none; }
       @media (min-width: 1100px) and (min-height: 700px) {
         body:has(#view-crateescape.view.active) .hub-footer { display: none !important; }
-        #view-crateescape.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-crateescape.view.active { padding-top: 8px; padding-bottom: 12px; }
         #view-crateescape .game-container { max-width: 980px; }
         #view-crateescape .game-header { margin-bottom: 4px; }
         #view-crateescape .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
@@ -733,14 +733,14 @@
         #view-crateescape .game-info { margin: 2px 0 6px; }
         #view-crateescape .game-controls { margin: 6px 0 0; }
         #crate-canvas {
-          width: min(860px, 72vw, calc((100dvh - 280px) * 480 / 420)) !important;
+          width: min(860px, 72vw, calc((100dvh - 292px) * 480 / 420)) !important;
           height: auto !important;
           max-width: min(860px, 72vw) !important;
-          max-height: calc(100dvh - 280px) !important;
+          max-height: calc(100dvh - 292px) !important;
           aspect-ratio: 480 / 420;
           cursor: pointer;
         }
-        #view-crateescape .lap-keys { display: block; }
+        #view-crateescape .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -752,6 +752,7 @@
       <div class="game-info" role="status" aria-live="polite">
         <span>Level: <strong id="crate-level">1</strong></span>
         <span>Moves: <strong id="crate-moves-hud">0</strong></span>
+        <span>Pads: <strong id="crate-pads">0/1</strong></span>
         <span>Level best: <strong id="crate-par">&mdash;</strong></span>
         <span>Solved: <strong id="crate-solved">0</strong></span>
       </div>
@@ -760,12 +761,12 @@
         <div id="crate-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
       <div class="game-controls" style="margin-top:12px">
-        <button onclick="CrateEscapeGame.prevLevel()" title="Previous level">&#9664; Level</button>
-        <button onclick="CrateEscapeGame.nextLevel()" title="Next solved level">Level &#9654;</button>
-        <button onclick="CrateEscapeGame.undoBtn()" title="Undo (Z)">&#8630; Undo</button>
-        <button onclick="CrateEscapeGame.restart()" title="Restart level (R)">&#10226; Restart</button>
+        <button type="button" id="crate-prev" onclick="CrateEscapeGame.prevLevel()" title="Previous level">&#9664; Level</button>
+        <button type="button" id="crate-next" onclick="CrateEscapeGame.nextLevel()" title="Next solved level">Level &#9654;</button>
+        <button type="button" id="crate-undo" data-key="Z" onclick="CrateEscapeGame.undoBtn()" title="Undo (Z)">&#8630; Undo</button>
+        <button type="button" id="crate-restart" data-key="R" onclick="CrateEscapeGame.restart()" title="Restart level (R)">&#10226; Restart</button>
       </div>
-      <p class="lap-keys">Arrows or WASD step. Click open floor to walk there. Click a crate beside you to push it. Z undoes. R restarts.</p>
+      <p class="lap-keys"><span><kbd>Arrows</kbd> or <kbd>WASD</kbd> step</span><span>Click floor to walk</span><span>Click a crate beside you to push</span><span><kbd>Z</kbd> undo</span><span><kbd>R</kbd> restart</span></p>
     </div>
   </section>
 
@@ -987,10 +988,10 @@
   <!-- ===================== TETRIS ===================== -->
   <section id="view-tetris" class="view">
     <style>
-      #view-tetris .lap-keys { display: none; margin: 4px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; text-align: center; }
+      #view-tetris .lap-keys { display: none; }
       @media (min-width: 1100px) and (min-height: 700px) {
         body:has(#view-tetris.view.active) .hub-footer { display: none !important; }
-        #view-tetris.view.active { padding-top: 6px; padding-bottom: 0; }
+        #view-tetris.view.active { padding-top: 6px; padding-bottom: 14px; }
         #view-tetris .game-container { max-width: 1100px; }
         #view-tetris .game-header { margin-bottom: 4px; }
         #view-tetris .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
@@ -999,13 +1000,13 @@
         #view-tetris .game-controls { margin: 6px 0 0; }
         #view-tetris .tetris-layout { align-items: center; flex-wrap: nowrap; }
         #tetris-canvas {
-          width: min(440px, 36vw, calc((100dvh - 190px) * 300 / 600)) !important;
+          width: min(420px, 34vw, calc((100dvh - 228px) * 300 / 600)) !important;
           height: auto !important;
-          max-width: min(440px, 36vw) !important;
-          max-height: calc(100dvh - 190px) !important;
+          max-width: min(420px, 34vw) !important;
+          max-height: calc(100dvh - 228px) !important;
           aspect-ratio: 300 / 600;
         }
-        #view-tetris .lap-keys { display: block; }
+        #view-tetris .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -1017,7 +1018,7 @@
       <div class="tetris-layout">
         <div class="tetris-side">
           <div class="tetris-panel">
-            <div class="tetris-panel-label">HOLD</div>
+            <div class="tetris-panel-label">HOLD · C</div>
             <canvas id="tetris-hold-canvas" width="120" height="90"></canvas>
           </div>
           <div class="tetris-panel">
@@ -1059,10 +1060,10 @@
         <button data-tkey="ArrowRight" data-repeat aria-label="Move right">&#9654;</button>
       </div>
       <div class="game-controls" style="margin-top:12px">
-        <button class="primary" onclick="TetrisGame.start()">New Game</button>
-        <button onclick="TetrisGame.togglePause()">Pause</button>
+        <button class="primary" type="button" data-key="R" onclick="TetrisGame.start()">New Game</button>
+        <button type="button" id="tetris-pause" data-key="Esc" onclick="TetrisGame.togglePause()">Pause</button>
       </div>
-      <p class="lap-keys">A and D or the arrows move. W, Up, or X rotates. S or Down soft-drops. Space hard-drops. C holds. Esc pauses. R starts over.</p>
+      <p class="lap-keys"><span><kbd>A</kbd><kbd>D</kbd> or arrows move</span><span><kbd>W</kbd> <kbd>Up</kbd> <kbd>X</kbd> rotate</span><span><kbd>S</kbd> soft drop</span><span><kbd>Space</kbd> hard drop</span><span><kbd>C</kbd> hold</span><span><kbd>Esc</kbd> pause</span></p>
     </div>
   </section>
 
@@ -1660,10 +1661,10 @@
 
   <section id="view-gutterlight" class="view">
     <style>
-      #view-gutterlight .lap-keys { display: none; margin: 6px 0 0; font-size: 15px; line-height: 1.35; color: #d5deea; }
+      #view-gutterlight .lap-keys { display: none; }
       @media (min-width: 1100px) and (min-height: 700px) {
         body:has(#view-gutterlight.view.active) .hub-footer { display: none !important; }
-        #view-gutterlight.view.active { padding-top: 8px; padding-bottom: 8px; }
+        #view-gutterlight.view.active { padding-top: 8px; padding-bottom: 12px; }
         #view-gutterlight .game-container { max-width: 1180px; }
         #view-gutterlight .game-header { margin-bottom: 4px; }
         #view-gutterlight .game-back-btn { margin-bottom: 4px; padding: 3px 10px; }
@@ -1672,14 +1673,14 @@
         #view-gutterlight .game-info { margin: 2px 0 6px; }
         #view-gutterlight .game-controls { margin: 6px 0 0; }
         #gutter-canvas {
-          width: min(1100px, 90vw, calc((100dvh - 260px) * 640 / 360)) !important;
+          width: min(1100px, 90vw, calc((100dvh - 276px) * 640 / 360)) !important;
           height: auto !important;
           max-width: min(1100px, 90vw) !important;
-          max-height: calc(100dvh - 260px) !important;
+          max-height: calc(100dvh - 276px) !important;
           aspect-ratio: 640 / 360;
           cursor: crosshair;
         }
-        #view-gutterlight .lap-keys { display: block; }
+        #view-gutterlight .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -1691,6 +1692,7 @@
       <div class="game-info" role="status" aria-live="polite">
         <span>Hole: <strong id="gutter-hole">1</strong></span>
         <span>Strokes: <strong id="gutter-strokes">0</strong></span>
+        <span>Power: <strong id="gutter-power">55%</strong></span>
         <span>Round: <strong id="gutter-total">0</strong></span>
         <span>Best: <strong id="gutter-best">—</strong></span>
       </div>
@@ -1700,10 +1702,10 @@
       </div>
       <div class="game-controls" style="margin-top:12px">
         <button class="primary" type="button" onclick="GutterlightGame.start()">New Round</button>
-        <button type="button" id="gutter-pause" onclick="GutterlightGame.togglePause()">Pause</button>
-        <button type="button" onclick="GutterlightGame.restart()">Restart hole</button>
+        <button type="button" id="gutter-pause" data-key="Esc" onclick="GutterlightGame.togglePause()">Pause</button>
+        <button type="button" data-key="R" onclick="GutterlightGame.restart()">Restart hole</button>
       </div>
-      <p class="lap-keys">Drag from the ball to putt. A and D or the arrows aim. W and S set power. Space putts. Esc pauses. R restarts the hole.</p>
+      <p class="lap-keys"><span>Drag from the ball to putt</span><span><kbd>A</kbd><kbd>D</kbd> aim</span><span><kbd>W</kbd><kbd>S</kbd> power</span><span><kbd>Space</kbd> putt</span><span><kbd>Esc</kbd> pause</span><span><kbd>R</kbd> restart hole</span></p>
     </div>
   </section>
 

@@ -876,3 +876,106 @@ canvas.game-canvas {
   #tetris-hold-canvas { width: 42px; height: 32px; }
   #tetris-next-canvas { width: 36px; height: 64px; }
 }
+
+/* Laptop play for Gutterlight, Crate Escape, and Tetris: one HUD ink,
+   key stamps on the actions, and a key line that stays off the edge. */
+#view-gutterlight .game-info span,
+#view-crateescape .game-info span {
+  color: #c5d0dc;
+}
+#view-gutterlight .game-info strong,
+#view-crateescape .game-info strong {
+  color: #f4efe4;
+}
+#view-gutterlight .game-info strong,
+#view-crateescape .game-info strong#crate-moves-hud,
+#view-crateescape .game-info strong#crate-pads {
+  color: #f2c14e;
+}
+#view-gutterlight .lap-keys,
+#view-crateescape .lap-keys,
+#view-tetris .lap-keys {
+  display: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d5deea;
+}
+#view-gutterlight .lap-keys kbd,
+#view-crateescape .lap-keys kbd,
+#view-tetris .lap-keys kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 6px;
+  border: 1px solid rgba(213, 222, 234, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4efe4;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#view-gutterlight .game-controls button[data-key],
+#view-crateescape .game-controls button[data-key],
+#view-tetris .game-controls button[data-key] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#view-gutterlight .game-controls button[data-key]::after,
+#view-crateescape .game-controls button[data-key]::after,
+#view-tetris .game-controls button[data-key]::after {
+  content: attr(data-key);
+  padding: 1px 5px;
+  border: 1px solid rgba(213, 222, 234, 0.28);
+  border-radius: 4px;
+  color: #d5deea;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#view-crateescape .game-controls button:disabled {
+  opacity: 0.42;
+  cursor: default;
+  box-shadow: none;
+}
+#crate-overlay h2,
+#gutter-overlay h2 {
+  color: #f2c14e;
+  text-shadow: none;
+}
+#tetris-overlay h2 { letter-spacing: 1px; }
+#tetris-overlay p { color: #d5deea; font-size: 15px; }
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-gutterlight .lap-keys,
+  #view-crateescape .lap-keys,
+  #view-tetris .lap-keys {
+    display: flex;
+  }
+  #view-tetris.view.active { padding-bottom: 14px; }
+  #view-tetris .tetris-panel-label {
+    font-size: 13px;
+    color: #e6edf3;
+  }
+  #view-tetris .tetris-panel-value {
+    font-size: 28px;
+    color: #f4efe4;
+  }
+  #view-gutterlight .game-info,
+  #view-crateescape .game-info {
+    gap: 18px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 1099px), (max-height: 699px) {
+  #view-gutterlight .game-controls button[data-key]::after,
+  #view-crateescape .game-controls button[data-key]::after,
+  #view-tetris .game-controls button[data-key]::after {
+    display: none;
+  }
+}
