@@ -127,6 +127,7 @@ const GutterlightGame = (() => {
     else if (e.key === 'ArrowUp' || key === 'w') { power = Math.min(1, power + 0.06); e.preventDefault(); }
     else if (e.key === 'ArrowDown' || key === 's') { power = Math.max(0.15, power - 0.06); e.preventDefault(); }
     else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); putt(angle, power); }
+    updateInfo();
     draw();
   }
 
@@ -163,6 +164,7 @@ const GutterlightGame = (() => {
     if (len < 8) return;
     angle = Math.atan2(dy, dx);
     power = Math.max(0.15, Math.min(1, len / 160));
+    updateInfo();
     draw();
   }
 
@@ -279,8 +281,10 @@ const GutterlightGame = (() => {
     Utils.sfx(mercy ? 'over' : 'clear');
     if (hole >= HOLES.length - 1) finish();
     else {
+      const sunk = strokes;
       hole += 1;
       layBall();
+      say(mercy ? 'Hole maxed. Next hole — drag or Space.' : 'Sunk in ' + sunk + '. Next hole — drag or Space.');
       updateInfo();
     }
   }
@@ -292,10 +296,12 @@ const GutterlightGame = (() => {
     Utils.sfx('reveal');
     const lines = ['Round in ' + total + ' strokes', best ? 'Best round: ' + best : ''];
     if (dailyRun && typeof Daily !== 'undefined') lines.push(Daily.result('gutterlight', total, 'min'));
-    Utils.showGameOver('gutter-overlay', {
-      lines,
-      hint: 'Press R or Space for a new round',
-    });
+    const ov = document.getElementById('gutter-overlay');
+    if (ov) {
+      ov.style.display = 'flex';
+      const linesHtml = lines.filter(Boolean).map(l => '<p>' + l + '</p>').join('');
+      ov.innerHTML = '<h2>ROUND</h2>' + linesHtml + '<p style="font-size:15px;color:#d5deea">Press R, Space, or New Round</p>';
+    }
     updateInfo();
   }
 
@@ -303,6 +309,7 @@ const GutterlightGame = (() => {
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     set('gutter-hole', over ? String(HOLES.length) : String(hole + 1));
     set('gutter-strokes', String(strokes));
+    set('gutter-power', Math.round(power * 100) + '%');
     set('gutter-total', String(total));
     set('gutter-best', best ? String(best) : '—');
   }
@@ -335,18 +342,38 @@ const GutterlightGame = (() => {
     ctx.lineWidth = 3;
     ctx.stroke();
     if (!moving && !over) {
+      const reach = 36 + power * 132;
       ctx.save();
       ctx.translate(ball.x, ball.y);
       ctx.rotate(angle);
-      ctx.strokeStyle = 'rgba(242,193,78,' + (0.75 + Math.sin(pulse) * 0.2) + ')';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = 'rgba(242,193,78,' + (0.82 + Math.sin(pulse) * 0.16) + ')';
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(14, 0);
-      ctx.lineTo(28 + power * 120, 0);
+      ctx.moveTo(16, 0);
+      ctx.lineTo(reach, 0);
       ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(reach + 12, 0);
+      ctx.lineTo(reach - 2, -7);
+      ctx.lineTo(reach - 2, 7);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
+      ctx.fillStyle = 'rgba(7,8,13,0.55)';
+      roundRect(24, H - 34, 148, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = '#f2c14e';
+      roundRect(26, H - 32, 144 * power, 12, 6);
+      ctx.fill();
+      if (!paused && strokes === 0) {
+        ctx.fillStyle = '#f4efe4';
+        ctx.font = '600 14px Outfit, Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Drag from the ball, or press Space', W / 2, H - 48);
+        ctx.textAlign = 'left';
+      }
     }
     for (let i = 0; i < trail.length; i++) {
       const t = trail[i];
@@ -368,9 +395,17 @@ const GutterlightGame = (() => {
     ctx.fillText('Hole ' + (hole + 1) + ' / ' + HOLES.length, 24, 36);
     ctx.shadowBlur = 0;
     if (callout) {
+      ctx.font = '700 16px Outfit, Inter, sans-serif';
+      const tw = ctx.measureText(callout.text).width;
+      const pw = Math.min(W - 48, tw + 28);
+      const px = (W - pw) / 2;
+      ctx.fillStyle = 'rgba(7,8,13,0.78)';
+      roundRect(px, 48, pw, 28, 8);
+      ctx.fill();
       ctx.fillStyle = '#f4efe4';
-      ctx.font = '600 18px Outfit, Inter, sans-serif';
-      ctx.fillText(callout.text, 24, 62);
+      ctx.textAlign = 'center';
+      ctx.fillText(callout.text, W / 2, 68);
+      ctx.textAlign = 'left';
     }
     if (paused) {
       ctx.fillStyle = 'rgba(7,8,13,0.55)';
@@ -379,8 +414,8 @@ const GutterlightGame = (() => {
       ctx.font = '600 28px Outfit, Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Paused', W / 2, H / 2 - 8);
-      ctx.font = '15px Outfit, Inter, sans-serif';
-      ctx.fillStyle = '#9aa4b2';
+      ctx.font = '600 16px Outfit, Inter, sans-serif';
+      ctx.fillStyle = '#d5deea';
       ctx.fillText('Esc or P to resume', W / 2, H / 2 + 22);
       ctx.textAlign = 'left';
     }

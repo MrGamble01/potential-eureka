@@ -397,6 +397,7 @@ const TetrisGame = (() => {
     if (!running || gameOver) return;
     paused = !paused;
     const ov = document.getElementById('tetris-overlay');
+    const pauseBtn = document.getElementById('tetris-pause');
     if (paused) {
       clearInterval(gameLoop);
       // Lock delay and the line-clear flash are clocks the drop interval
@@ -406,13 +407,15 @@ const TetrisGame = (() => {
       clearTimeout(clearTimer);
       if (ov) {
         ov.style.display = 'flex';
-        ov.innerHTML = `<h2>PAUSED</h2><p style="font-size:12px; color: var(--text-dim)">Press Esc or P to resume</p>`;
+        ov.innerHTML = `<h2>PAUSED</h2><p style="font-size:15px; color: #d5deea">Press Esc or P to resume</p>`;
       }
+      if (pauseBtn) pauseBtn.textContent = 'Resume';
     } else {
       gameLoop = setInterval(autoDown, dropMs());
       if (clearingRows) clearTimer = setTimeout(collapseRows, 90);
       else if (grounded()) scheduleLock();
       if (ov) ov.style.display = 'none';
+      if (pauseBtn) pauseBtn.textContent = 'Pause';
     }
   }
 
@@ -423,6 +426,8 @@ const TetrisGame = (() => {
     combo = 0; lastWasTetris = false; bonusFlash = null;
     held = null; canHold = true;
     gameOver = false; running = true; paused = false;
+    const pauseBtn = document.getElementById('tetris-pause');
+    if (pauseBtn) pauseBtn.textContent = 'Pause';
     cancelLock(); lockResets = 0;
     clearTimeout(clearTimer);
     clearingRows = null;
@@ -568,11 +573,11 @@ const TetrisGame = (() => {
           if (!current.shape[r][c]) continue;
           const py = gy + r;
           if (py < 0) continue;
-          ctx.globalAlpha = 0.2;
+          ctx.globalAlpha = 0.38;
           ctx.fillStyle = current.color;
           ctx.fillRect((current.x + c) * CELL + 1, py * CELL + 1, CELL - 2, CELL - 2);
           ctx.strokeStyle = current.color;
-          ctx.lineWidth = 1;
+          ctx.lineWidth = 1.5;
           ctx.strokeRect((current.x + c) * CELL + 1, py * CELL + 1, CELL - 2, CELL - 2);
           ctx.globalAlpha = 1;
         }
@@ -612,9 +617,9 @@ const TetrisGame = (() => {
         }
         return y;
       };
-      let y = write('Press R or Space to start', HEIGHT / 2 - 8, 'bold 16px Inter, monospace', '#E6EDF3', 20);
-      y = write('A D or arrows move. W, Up, or X rotates. S soft-drops.', y + 4, '11px Inter, monospace', '#7D8590', 16);
-      write('Space hard-drops. C holds. Esc pauses.', y, '11px Inter, monospace', '#7D8590', 16);
+      let y = write('Press R or Space to start', HEIGHT / 2 - 8, 'bold 18px Inter, sans-serif', '#F4EFE4', 22);
+      y = write('A D or arrows move. W, Up, or X rotates.', y + 6, '13px Inter, sans-serif', '#D5DEEA', 18);
+      write('Space hard-drops. C holds. Esc pauses.', y, '13px Inter, sans-serif', '#D5DEEA', 18);
       ctx.textAlign = 'left';
     }
   }
@@ -681,6 +686,8 @@ const TetrisGame = (() => {
     // Shell re-inits a view only once and won't redraw on return — paint the
     // idle start screen now so returning doesn't show a frozen frame.
     running = false; gameOver = false; paused = false;
+    const pauseBtn = document.getElementById('tetris-pause');
+    if (pauseBtn) pauseBtn.textContent = 'Pause';
     const ov = document.getElementById('tetris-overlay'); if (ov) ov.style.display = 'none';
     draw();
   }
