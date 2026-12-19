@@ -15,6 +15,8 @@ type TableState = {
   saveNote: string | null;
   campaigns: CampaignSummary[];
   slot: SaveSlot | null;
+  focusTurn?: boolean;
+  restoreFocus?: string | null;
 };
 
 export function mountTable(root: HTMLElement, engine: GameEngine, health: HealthInfo): void {
@@ -43,6 +45,19 @@ export function mountTable(root: HTMLElement, engine: GameEngine, health: Health
   };
 
   paint();
+
+  document.addEventListener("keydown", (event) => {
+    if (!state.active || state.busy || state.diceTurn !== null) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const tag = event.target instanceof HTMLElement ? event.target.tagName : "";
+    if (tag === "TEXTAREA" || tag === "INPUT") return;
+    if (!/^[1-9]$/.test(event.key)) return;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-choice]")];
+    const button = buttons[Number(event.key) - 1];
+    if (!button || button.disabled) return;
+    event.preventDefault();
+    button.click();
+  });
 }
 
 function shell(health: HealthInfo, error: string | null): string {
@@ -58,7 +73,7 @@ function shell(health: HealthInfo, error: string | null): string {
           <span>Images ${escapeHtml(health.imageProvider)}</span>
           <span>This browser</span>
         </p>
-        <a class="ash-back" href="/">Arcade</a>
+        <a class="ash-back" href="/">Games</a>
       </div>
     </header>
     ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ""}
@@ -196,10 +211,11 @@ function play(state: TableState): string {
         </div>
         <form class="composer" id="ash-act">
           <div class="suggestions" id="ash-choices" role="group" aria-label="Choices">
+            <p class="choice-lead">Choose the next step</p>
             ${campaign.suggestions
               .map(
-                (suggestion) =>
-                  `<button type="button" class="choice" data-choice="${escapeHtml(suggestion.label)}" ${state.busy || showDice ? "disabled" : ""}>${escapeHtml(suggestion.label)}</button>`,
+                (suggestion, index) =>
+                  `<button type="button" class="choice" data-choice="${escapeHtml(suggestion.label)}" ${state.busy || showDice ? "disabled" : ""}><span class="choice-key" aria-hidden="true">${index + 1}</span>${escapeHtml(suggestion.label)}</button>`,
               )
               .join("")}
           </div>
@@ -209,7 +225,7 @@ function play(state: TableState): string {
             <button type="submit" class="primary choice" ${state.busy || showDice ? "disabled" : ""}>Speak</button>
             <button type="button" class="choice" id="ash-save" ${state.busy || showDice ? "disabled" : ""}>Save</button>
             <button type="button" class="ghost choice" id="ash-leave">Leave the table</button>
-            <p class="fine">Enter sends. Shift+Enter breaks a line. The road keeps what you choose.</p>
+            <p class="fine">1–5 choose · Enter sends · Shift+Enter breaks a line</p>
           </div>
         </form>
       </section>
@@ -326,6 +342,7 @@ function bind(
       state.resumed = false;
       state.diceTurn = null;
       state.saveNote = null;
+      state.focusTurn = true;
       refresh();
     });
   });
@@ -339,6 +356,7 @@ function bind(
         state.resumed = true;
         state.diceTurn = null;
         state.saveNote = null;
+        state.focusTurn = true;
       });
     });
   });
@@ -394,8 +412,47 @@ function bind(
   });
 
   const transcript = root.querySelector("#ash-transcript");
-  if (transcript) transcript.scrollTop = transcript.scrollHeight;
-  if (state.active) window.scrollTo(0, 0);
+  const narrow = window.matchMedia("(max-width: 980px)").matches;
+  if (transcript && !narrow) transcript.scrollTop = transcript.scrollHeight;
+  if (state.active && !narrow) window.scrollTo(0, 0);
+  if (state.active) {
+    const scene = root.querySelector(".scene");
+    const latest = transcript?.querySelector(".turn:last-child");
+    const composer = root.querySelector(".composer");
+    const scroller = narrow ? root.querySelector(".play") : root.querySelector(".stage");
+    if (composer && scroller) {
+      scroller.style.scrollPaddingBottom = Math.ceil(composer.getBoundingClientRect().height) + "px";
+    }
+    if (narrow && state.diceTurn !== null && scene) {
+      scene.scrollIntoView({ block: "start" });
+    } else if (latest && scroller && composer) {
+      const narration = latest.querySelector(".narration");
+      const tooTall = transcript && narration && latest.getBoundingClientRect().height > transcript.clientHeight + 8;
+      if (narration && (tooTall || narrow)) {
+        if (narrow) narration.scrollIntoView({ block: "start", inline: "nearest" });
+        else {
+          const delta = narration.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
+          transcript.scrollTop += delta;
+        }
+      } else {
+        const view = scroller.getBoundingClientRect();
+        const comp0 = composer.getBoundingClientRect();
+        if (comp0.bottom > view.bottom + 1) scroller.scrollTop += comp0.bottom - view.bottom;
+        const gap = composer.getBoundingClientRect().top - 8;
+        const bottom = latest.getBoundingClientRect().bottom;
+        if (bottom > gap) scroller.scrollTop += bottom - gap;
+      }
+    }
+  }
+  if (!state.busy && state.focusTurn) {
+    const target = root.querySelector("#ash-transcript .turn:last-child .narration")
+      || root.querySelector("#ash-transcript .waiting");
+    if (target) {
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }
+    state.focusTurn = false;
+  }
 
   const dice = root.querySelector("[data-dice]");
   if (dice && state.diceTurn !== null) {
