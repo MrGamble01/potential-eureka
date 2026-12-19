@@ -47,12 +47,12 @@
   <link rel="stylesheet" href="css/game-cards.css?v=20261017moments4">
   <link rel="stylesheet" href="css/hub-pages.css?v=20261018sparkdark">
   <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/games.css?v=20261219wordhud">
+  <link rel="stylesheet" href="css/games.css?v=20261219stackhud">
   <noscript>
     <link rel="stylesheet" href="css/effects.css?v=20261017moments4">
     <link rel="stylesheet" href="css/feel.css?v=20261017moments4">
     <link rel="stylesheet" href="css/hud.css?v=20261018sparkdark">
-    <link rel="stylesheet" href="css/games.css?v=20261219wordhud">
+    <link rel="stylesheet" href="css/games.css?v=20261219stackhud">
   </noscript>
 <link rel="stylesheet" href="css/studio-face.css?v=20261127play">
 </head>
@@ -686,21 +686,21 @@
         #view-stacker .game-info { margin: 2px 0 8px; }
         #view-stacker .game-controls { margin: 6px 0 0; }
         #stacker-canvas {
-          width: min(520px, 42vw, calc((100dvh - 230px) * 420 / 560)) !important;
+          width: min(500px, 40vw, calc((100dvh - 300px) * 420 / 560)) !important;
           height: auto !important;
-          max-width: min(520px, 42vw) !important;
-          max-height: calc(100dvh - 230px) !important;
+          max-width: min(500px, 40vw) !important;
+          max-height: calc(100dvh - 300px) !important;
           aspect-ratio: 420 / 560;
           cursor: pointer;
         }
-        #view-stacker .lap-keys { display: block; }
+        #view-stacker .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">STACKER</div>
-        <div class="game-subtitle">Stack as high as you can &mdash; miss the tower completely and the run ends &middot; Drop the slider on the tower &middot; overhangs get sliced &middot; perfects snap flush &middot; Space, &darr; or click drops</div>
+        <div class="game-subtitle">Stack as high as you can &mdash; a miss ends the run. Space, &darr; or click drops.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Height: <strong id="stacker-height">0</strong></span>
@@ -711,10 +711,10 @@
         <canvas id="stacker-canvas" class="game-canvas" role="img" aria-label="Stacker tower"></canvas>
         <div id="stacker-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">Space, Down, or a click drops the block. Esc pauses. R restarts.</p>
+      <p class="lap-keys"><span id="stacker-next">Click the tower to start</span><span><kbd>Space</kbd> or <kbd>↓</kbd> drop</span><span>Click the tower to drop</span><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>R</kbd> restart</span></p>
       <div class="game-controls" style="margin-top:12px">
-        <button type="button" id="stacker-pause" onclick="StackerGame.togglePause()">Pause</button>
-        <button type="button" onclick="StackerGame.restart()">Restart</button>
+        <button type="button" id="stacker-pause" data-key="Esc" onclick="StackerGame.togglePause()" title="Pause or resume (Esc or P)">Pause</button>
+        <button type="button" data-key="R" onclick="StackerGame.restart()" title="Restart (R)">Restart</button>
       </div>
     </div>
   </section>
@@ -784,21 +784,21 @@
         #view-vectordefense .game-info { margin: 2px 0 8px; }
         #view-vectordefense .game-controls { margin: 6px 0 0; }
         #vd-canvas {
-          width: min(1000px, 88vw, calc((100dvh - 270px) * 640 / 480)) !important;
+          width: min(980px, 86vw, calc((100dvh - 328px) * 640 / 480)) !important;
           height: auto !important;
-          max-width: min(1000px, 88vw) !important;
-          max-height: calc(100dvh - 270px) !important;
+          max-width: min(980px, 86vw) !important;
+          max-height: calc(100dvh - 328px) !important;
           aspect-ratio: 640 / 480;
           cursor: crosshair;
         }
-        #view-vectordefense .lap-keys { display: block; }
+        #view-vectordefense .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
       <div class="game-header">
         <button class="game-back-btn" data-view="arcade">&larr; Games</button>
         <div class="game-title">VECTOR DEFENSE</div>
-        <div class="game-subtitle">Hold ten waves. Quill marks the leader and never spends your cash. Click pads to build, keys 1/2 pick the turret, SPACE launches, P pauses.</div>
+        <div class="game-subtitle">Hold ten waves with one of your ten lives. Click pads, keys 1/2 pick the turret, SPACE launches.</div>
       </div>
       <div class="game-info" role="status" aria-live="polite">
         <span>Cash: <strong id="vd-cash">$120</strong></span>
@@ -811,11 +811,12 @@
         <canvas id="vd-canvas" class="game-canvas" role="img" aria-label="Vector Defense battlefield"></canvas>
         <div id="vd-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">Hover a pad and click to build. 1 is Pulse, 2 is Rail. Space launches the wave. Esc pauses. R restarts.</p>
+      <p class="lap-keys"><span id="vd-next">Click the field to start</span><span>Hover a pad and click to build</span><span><kbd>1</kbd> Pulse</span><span><kbd>2</kbd> Rail</span><span><kbd>Space</kbd> launch</span><span><kbd>Esc</kbd> or <kbd>P</kbd> pause</span><span><kbd>R</kbd> restart</span></p>
       <div class="game-controls" style="margin-top:12px">
-        <button id="vd-pulse-btn" class="active">⚡ Pulse $50</button>
-        <button id="vd-rail-btn">▭ Rail $120</button>
-        <button id="vd-pause-btn" type="button">Pause</button>
+        <button id="vd-pulse-btn" class="active" type="button" data-key="1" title="Pulse turret (1)">⚡ Pulse $50</button>
+        <button id="vd-rail-btn" type="button" data-key="2" title="Rail turret (2)">▭ Rail $120</button>
+        <button id="vd-pause-btn" type="button" data-key="Esc" title="Pause or resume (Esc or P)">Pause</button>
+        <button type="button" data-key="R" onclick="VectorDefenseGame.restart()" title="Restart (R)">Restart</button>
         <select id="vd-spotter" aria-label="Spotter difficulty">
           <option value="quiet">Quill · Quiet</option>
           <option value="fair" selected>Quill · Fair</option>
@@ -888,14 +889,14 @@
         #view-memorymatrix .game-info { margin: 2px 0 6px; }
         #view-memorymatrix #mm-lark { margin: 0 0 6px; }
         #mm-canvas {
-          width: min(720px, 62vw, calc(100dvh - 250px)) !important;
+          width: min(640px, 56vw, calc(100dvh - 318px)) !important;
           height: auto !important;
-          max-width: min(720px, 62vw, calc(100dvh - 250px)) !important;
-          max-height: calc(100dvh - 250px) !important;
+          max-width: min(640px, 56vw, calc(100dvh - 318px)) !important;
+          max-height: calc(100dvh - 318px) !important;
           aspect-ratio: 1 / 1;
           cursor: pointer;
         }
-        #view-memorymatrix .lap-keys { display: block; }
+        #view-memorymatrix .lap-keys { display: flex; }
       }
     </style>
     <div class="game-container">
@@ -920,7 +921,10 @@
         <canvas id="mm-canvas" class="game-canvas" role="img" aria-label="Memory Matrix pad grid"></canvas>
         <div id="mm-overlay" class="game-overlay" role="alert" aria-live="assertive" style="display:none"></div>
       </div>
-      <p class="lap-keys">Keys 1 through 9 press the pads in reading order. Hover and click a pad. R starts a new pattern.</p>
+      <p class="lap-keys"><span id="mm-next">Click the grid to start</span><span><kbd>1</kbd>–<kbd>9</kbd> press pads</span><span>Hover and click a pad</span><span><kbd>R</kbd> new pattern</span></p>
+      <div class="game-controls" style="margin-top:12px">
+        <button class="primary" type="button" data-key="R" onclick="MemoryMatrixGame.start()" title="New pattern (R)">New Game</button>
+      </div>
     </div>
   </section>
 

@@ -61,7 +61,9 @@ const MemoryMatrixGame = (() => {
     phase = 'idle';
     seq = [];
     round = 0;
+    lives = 3;
     updateInfo();
+    paintNext();
     draw();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-memorymatrix', handleKey));
@@ -130,6 +132,7 @@ const MemoryMatrixGame = (() => {
     const overlay = document.getElementById('mm-overlay');
     if (overlay) overlay.style.display = 'none';
     nextRound();
+    paintNext();
   }
 
   function nextRound() {
@@ -209,7 +212,8 @@ const MemoryMatrixGame = (() => {
       later(() => { litPad = -1; draw(); }, t + on);
       t += on + gap;
     });
-    later(() => { phase = 'input'; paintLark(); draw(); }, t + 60);
+    later(() => { phase = 'input'; paintLark(); paintNext(); draw(); }, t + 60);
+    paintNext();
     draw();
   }
 
@@ -224,10 +228,12 @@ const MemoryMatrixGame = (() => {
       SFX.note(PADS[pad].freq, 0.18);
       if (grade.result === 'round') {
         phase = 'showing';           // lock input during the inter-round beat
+        paintNext();
         later(() => nextRound(), 650);
       } else {
         inputIdx = grade.step;
         paintLark();
+        paintNext();
       }
     } else if (grade.result === 'miss') {
       // Miss with hearts to spare: burn one, replay the SAME pattern.
@@ -237,6 +243,7 @@ const MemoryMatrixGame = (() => {
       Effects.shakeCanvas(canvas, 6, 220);
       inputIdx = 0;
       updateInfo();
+      paintNext();
       draw(pad);
       later(() => playback(), 900);
     } else {
@@ -274,8 +281,9 @@ const MemoryMatrixGame = (() => {
     Utils.showGameOver('mm-overlay', {
       lines: [`Rounds: ${completed} &nbsp;·&nbsp; Best: ${best}`,
               `The pattern was ${seq.length} steps`],
-      hint: 'Press SPACE or tap to try again',
+      hint: 'Click, Space, or tap to try again',
     });
+    paintNext();
   }
 
   function updateInfo() {
@@ -288,6 +296,16 @@ const MemoryMatrixGame = (() => {
     const livesEl = document.getElementById('mm-lives');
     if (livesEl) livesEl.textContent = '♥'.repeat(Math.max(0, lives ?? 3)) || '—';
     paintLark();
+    paintNext();
+  }
+
+  function paintNext() {
+    const next = document.getElementById('mm-next');
+    if (!next) return;
+    if (phase === 'over') next.textContent = 'Click or R to try again';
+    else if (phase === 'showing') next.textContent = 'Watch the pattern';
+    else if (phase === 'input') next.textContent = 'Repeat the pattern';
+    else next.textContent = 'Click the grid to start';
   }
 
   function draw(wrongPad) {
@@ -360,9 +378,9 @@ const MemoryMatrixGame = (() => {
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '20px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Press any key or tap to start', WIDTH / 2, HEIGHT / 2);
+      ctx.fillText('Click, Space, or tap to start', WIDTH / 2, HEIGHT / 2);
       ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
+      ctx.fillStyle = '#d5deea';
       ctx.fillText('Watch the pattern, repeat it — keys 1-9 or tap the pads', WIDTH / 2, HEIGHT / 2 + 24);
       ctx.textAlign = 'left';
     }
@@ -376,6 +394,9 @@ const MemoryMatrixGame = (() => {
     round = 0;
     litPad = -1;
     const ov = document.getElementById('mm-overlay'); if (ov) ov.style.display = 'none';
+    lives = 3;
+    updateInfo();
+    paintNext();
     draw();
   }
 

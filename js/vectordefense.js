@@ -152,6 +152,7 @@ const VectorDefenseGame = (() => {
     }
     reset(false);
     updateInfo();
+    paintNext();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-vectordefense', e => {
       const tag = e.target && e.target.tagName;
@@ -233,6 +234,7 @@ const VectorDefenseGame = (() => {
     sfx(paused ? 'lock' : 'start');
     const btn = document.getElementById('vd-pause-btn');
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    paintNext();
     draw();
   }
 
@@ -241,6 +243,7 @@ const VectorDefenseGame = (() => {
     const pb = document.getElementById('vd-pulse-btn'), rb = document.getElementById('vd-rail-btn');
     if (pb) pb.classList.toggle('active', k === 'pulse');
     if (rb) rb.classList.toggle('active', k === 'rail');
+    paintNext();
   }
 
   function reset(run) {
@@ -264,6 +267,7 @@ const VectorDefenseGame = (() => {
     if (pauseBtn) pauseBtn.textContent = 'Pause';
     selectKind('pulse');
     selectTower(null);
+    paintNext();
   }
 
   function start() {
@@ -272,6 +276,7 @@ const VectorDefenseGame = (() => {
     const ov = document.getElementById('vd-overlay');
     if (ov) ov.style.display = 'none';
     updateInfo();
+    paintNext();
     loop.start();
   }
 
@@ -290,12 +295,13 @@ const VectorDefenseGame = (() => {
     const existing = towers.find(t => t.pad === pad);
     if (existing) { selectTower(existing); return; }   // owned pad → manage it
     const def = TURRETS[selectedKind];
-    if (cash < def.cost) { blip(180); return; }
+    if (cash < def.cost) { blip(180); paintNext(); return; }
     cash -= def.cost;
     towers.push({ pad, kind: selectedKind, cd: 0, tier: 1, spent: def.cost });
     selectTower(null);
     sfx('lock');
     updateInfo();
+    paintNext();
   }
 
   function selectTower(t) {
@@ -303,11 +309,12 @@ const VectorDefenseGame = (() => {
     const upg = document.getElementById('vd-upg-btn');
     const sell = document.getElementById('vd-sell-btn');
     if (!upg || !sell) return;
-    if (!t) { upg.hidden = true; sell.hidden = true; return; }
+    if (!t) { upg.hidden = true; sell.hidden = true; paintNext(); return; }
     upg.hidden = false; sell.hidden = false;
     upg.textContent = t.tier >= MAX_TIER ? '★ Max tier' : `⬆ Upgrade $${upgradeCost(t)}`;
     upg.disabled = t.tier >= MAX_TIER || cash < upgradeCost(t);
     sell.textContent = `♻ Sell +$${sellValue(t)}`;
+    paintNext();
   }
   function upgradeSelected() {
     const t = selectedTower;
@@ -320,6 +327,7 @@ const VectorDefenseGame = (() => {
     sfx('bonus');
     selectTower(t);
     updateInfo();
+    paintNext();
   }
   function sellSelected() {
     const t = selectedTower;
@@ -329,6 +337,7 @@ const VectorDefenseGame = (() => {
     selectTower(null);
     sfx('lock');
     updateInfo();
+    paintNext();
   }
 
   function launchWave() {
@@ -342,6 +351,7 @@ const VectorDefenseGame = (() => {
     spotCd = 0.6;
     sfx('start');
     updateInfo();
+    paintNext();
   }
 
   function enemyStats(w) {
@@ -479,8 +489,9 @@ const VectorDefenseGame = (() => {
     Utils.showGameOver('vd-overlay', {
       lines: [win ? '<strong style="color:#3FB950">GRID DEFENDED</strong>' : 'The raiders got through.',
               `Waves cleared: ${Math.max(0, cleared)} / ${WAVES} &nbsp;·&nbsp; Best: ${best}`],
-      hint: 'Press SPACE or tap to play again',
+      hint: 'Click, Space, or tap to play again',
     });
+    paintNext();
   }
 
   function updateInfo() {
@@ -491,6 +502,26 @@ const VectorDefenseGame = (() => {
     set('vd-best', best);
     const note = document.getElementById('vd-note');
     if (note) note.textContent = spotterCall(wave, betweenWaves || !running, !!mark);
+    const pulseBtn = document.getElementById('vd-pulse-btn');
+    const railBtn = document.getElementById('vd-rail-btn');
+    if (pulseBtn) pulseBtn.title = cash < TURRETS.pulse.cost ? `Need $${TURRETS.pulse.cost - cash} more for Pulse` : 'Pulse turret (1)';
+    if (railBtn) railBtn.title = cash < TURRETS.rail.cost ? `Need $${TURRETS.rail.cost - cash} more for Rail` : 'Rail turret (2)';
+    paintNext();
+  }
+
+  function paintNext() {
+    const next = document.getElementById('vd-next');
+    if (!next) return;
+    if (over) next.textContent = 'Click or Space to play again';
+    else if (paused) next.textContent = 'Esc resumes';
+    else if (!running) next.textContent = 'Click the field to start';
+    else if (selectedTower) next.textContent = 'Upgrade or sell this turret';
+    else if (betweenWaves) {
+      const def = TURRETS[selectedKind];
+      next.textContent = cash < def.cost
+        ? `Need $${def.cost - cash} more, then Space to launch`
+        : 'Click a pad to build, then Space to launch';
+    } else next.textContent = 'Hold the path';
   }
 
   function draw() {
@@ -643,9 +674,9 @@ const VectorDefenseGame = (() => {
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '20px Inter, sans-serif';
-      ctx.fillText('Press SPACE or tap to defend the grid', WIDTH / 2, HEIGHT / 2 - 12);
+      ctx.fillText('Click, Space, or tap to defend the grid', WIDTH / 2, HEIGHT / 2 - 12);
       ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
+      ctx.fillStyle = '#d5deea';
       ctx.fillText('Click pads to build · 1 = ⚡ Pulse ($50) · 2 = ▭ Rail ($120) · 10 waves', WIDTH / 2, HEIGHT / 2 + 14);
     }
     if (paused && running && !over) {
@@ -655,7 +686,7 @@ const VectorDefenseGame = (() => {
       ctx.font = '800 20px Inter, sans-serif';
       ctx.fillText('PAUSED', WIDTH / 2, HEIGHT / 2 - 8);
       ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
+      ctx.fillStyle = '#d5deea';
       ctx.fillText('Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 14);
     }
     ctx.textAlign = 'left';
@@ -669,11 +700,14 @@ const VectorDefenseGame = (() => {
     // reset() rolls cash/lives/wave back to their pre-run values — repaint the
     // HUD too, or the info bar keeps quoting the run you just walked away from.
     updateInfo();
+    paintNext();
     draw();
   }
 
+  function restart() { start(); }
+
   return {
-    init, start, destroy, togglePause,
+    init, start, destroy, togglePause, restart,
     rules: {
       tierDmg, tierRange, upgradeCost, sellValue, enemyStats,       pointAt, boardPoint,
       pathLen, waves: WAVES, turrets: TURRETS,

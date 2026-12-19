@@ -38,6 +38,7 @@ const StackerGame = (() => {
     best = Utils.highScore.load('stacker-best');
     reset(false);
     updateInfo();
+    paintNext();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-stacker', e => {
       if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
@@ -105,6 +106,7 @@ const StackerGame = (() => {
     const ov = document.getElementById('stacker-overlay');
     if (ov) ov.style.display = 'none';
     updateInfo();
+    paintNext();
     loop.start();
   }
 
@@ -166,8 +168,9 @@ const StackerGame = (() => {
     draw();
     Utils.showGameOver('stacker-overlay', {
       lines: [`Height: ${floors} floor${floors === 1 ? '' : 's'} &nbsp;·&nbsp; Best: ${best}`],
-      hint: 'Press SPACE or tap to build again',
+      hint: 'Click, Space, or tap to build again',
     });
+    paintNext();
   }
 
   function tick(dt) {
@@ -253,7 +256,10 @@ const StackerGame = (() => {
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '600 28px Outfit, Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2);
+      ctx.fillText('Paused', WIDTH / 2, HEIGHT / 2 - 8);
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillStyle = '#d5deea';
+      ctx.fillText('Esc or P to resume', WIDTH / 2, HEIGHT / 2 + 20);
       ctx.textAlign = 'left';
     }
 
@@ -263,9 +269,9 @@ const StackerGame = (() => {
       ctx.fillStyle = '#E6EDF3';
       ctx.font = '20px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Press SPACE or tap to stack', WIDTH / 2, HEIGHT / 2 - 12);
+      ctx.fillText('Click, Space, or tap to stack', WIDTH / 2, HEIGHT / 2 - 12);
       ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = '#7D8590';
+      ctx.fillStyle = '#d5deea';
       ctx.fillText('Drop the slider on the tower — overhangs get sliced off', WIDTH / 2, HEIGHT / 2 + 14);
       ctx.textAlign = 'left';
     }
@@ -276,6 +282,16 @@ const StackerGame = (() => {
     set('stacker-height', floors);
     set('stacker-best', best);
     set('stacker-width', current ? Math.round(stack[stack.length - 1].w) : BASE_W);
+    paintNext();
+  }
+
+  function paintNext() {
+    const next = document.getElementById('stacker-next');
+    if (!next) return;
+    if (over) next.textContent = 'Click or Space to build again';
+    else if (paused) next.textContent = 'Esc resumes';
+    else if (running) next.textContent = 'Drop the slider on the tower';
+    else next.textContent = 'Click the tower to start';
   }
 
   function syncPause() {
@@ -287,6 +303,7 @@ const StackerGame = (() => {
     if (!running || over) return;
     paused = !paused;
     syncPause();
+    paintNext();
     draw();
   }
 
@@ -301,6 +318,7 @@ const StackerGame = (() => {
     // reset() rolls the run back to the idle tower — repaint the HUD too, or
     // the info bar keeps quoting the run you just walked away from.
     updateInfo();
+    paintNext();
     draw();
   }
 

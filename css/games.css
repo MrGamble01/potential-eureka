@@ -1488,3 +1488,134 @@ canvas.game-canvas {
     display: none;
   }
 }
+
+/* Stacker, Vector Defense, and Memory Matrix laptop HUDs. */
+#view-stacker .game-info,
+#view-vectordefense .game-info,
+#view-memorymatrix .game-info {
+  font-size: 16px;
+}
+#view-stacker .game-info span,
+#view-vectordefense .game-info span,
+#view-memorymatrix .game-info span {
+  color: #c5d0dc;
+}
+#view-stacker .game-info strong,
+#view-vectordefense .game-info strong,
+#view-memorymatrix .game-info strong {
+  color: #f4efe4;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+#view-stacker .game-info strong#stacker-best,
+#view-vectordefense .game-info strong#vd-cash,
+#view-memorymatrix .game-info strong#mm-best {
+  color: #f2c14e;
+}
+#view-stacker .game-controls button,
+#view-vectordefense .game-controls button,
+#view-memorymatrix .game-controls button {
+  font-size: 15px;
+  font-weight: 700;
+}
+#view-vectordefense .game-controls select,
+#view-memorymatrix .game-info select {
+  min-height: 44px;
+  max-width: 100%;
+  appearance: none;
+  padding: 7px 30px 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: #161b22;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236C63FF' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  color: #f4efe4;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+#view-stacker .lap-keys,
+#view-vectordefense .lap-keys,
+#view-memorymatrix .lap-keys {
+  display: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d5deea;
+}
+#view-stacker .lap-keys kbd,
+#view-vectordefense .lap-keys kbd,
+#view-memorymatrix .lap-keys kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 6px;
+  border: 1px solid rgba(213, 222, 234, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4efe4;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#view-stacker .game-controls button[data-key],
+#view-vectordefense .game-controls button[data-key],
+#view-memorymatrix .game-controls button[data-key] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#view-stacker .game-controls button[data-key]::after,
+#view-vectordefense .game-controls button[data-key]::after,
+#view-memorymatrix .game-controls button[data-key]::after {
+  content: attr(data-key);
+  padding: 1px 5px;
+  border: 1px solid rgba(213, 222, 234, 0.28);
+  border-radius: 4px;
+  color: #d5deea;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#stacker-overlay h2,
+#vd-overlay h2,
+#mm-overlay h2 {
+  color: #f2c14e;
+  text-shadow: none;
+}
+#stacker-overlay p,
+#vd-overlay p,
+#mm-overlay p {
+  color: #d5deea;
+  font-size: 15px;
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-stacker .lap-keys,
+  #view-vectordefense .lap-keys,
+  #view-memorymatrix .lap-keys {
+    display: flex;
+  }
+  #view-stacker .game-controls button,
+  #view-vectordefense .game-controls button,
+  #view-memorymatrix .game-controls button {
+    min-height: 44px;
+  }
+  #view-stacker .game-info,
+  #view-vectordefense .game-info,
+  #view-memorymatrix .game-info {
+    gap: 22px;
+    font-size: 17px;
+  }
+}
+@media (max-width: 1099px), (max-height: 699px) {
+  #view-stacker .game-controls button[data-key]::after,
+  #view-vectordefense .game-controls button[data-key]::after,
+  #view-memorymatrix .game-controls button[data-key]::after {
+    display: none;
+  }
+}
