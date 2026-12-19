@@ -66,8 +66,6 @@
       desc: 'Ship a feature.', test: function (d) { return stat(d, 'tycoon.ship') >= 1; } },
     { id: 'tycoon-ipo', game: 'tycoon', icon: '🔔', name: 'Bell Rung', xp: 80,
       desc: 'Take the company public.', test: function (d) { return stat(d, 'tycoon.ipo') >= 1; } },
-    { id: 'tycoon-takeover', game: 'tycoon', icon: '⚔️', name: 'Takeover Beaten', xp: 65,
-      desc: 'Turn back a hostile takeover.', test: function (d) { return stat(d, 'tycoon.boss') >= 1; } },
 
     { id: 'beagle-open', game: 'beagle', icon: '🌅', name: 'Good Morning', xp: 20,
       desc: 'Open the kennel.', test: function (d) { return stat(d, 'beagle.visit') >= 1; } },
@@ -134,7 +132,7 @@
       desc: 'Reach level 3.', test: function (d) { return levelFor(d.xp) >= 3; } },
     { id: 'cross-boss', game: 'cross', icon: '🏆', name: 'First Boss Down', xp: 50,
       desc: 'Beat a flagship climax.', test: function (d) {
-        return stat(d, 'hearthvale.boss') >= 1 || stat(d, 'tycoon.boss') >= 1 || stat(d, 'beagle.boss') >= 1;
+        return stat(d, 'hearthvale.boss') >= 1 || stat(d, 'beagle.boss') >= 1 || stat(d, 'tycoon.boss') >= 1;
       } },
   ];
 

@@ -1,9 +1,9 @@
 /* ============================================
    CLIMAX — a telegraph fight for two flagships.
 
-   Hearthvale stands the Hollow Wolf. Startup
-   Tycoon (and Beagle Sim, the same office in a
-   yard skin) answers a hostile takeover.
+   Hearthvale stands the Hollow Wolf. Beagle Sim
+   answers a yard raid. Startup Tycoon no longer
+   runs a takeover fight.
 
    The mechanic is the tell. A lane lights, the
    open window is when a press counts, and the
@@ -53,32 +53,6 @@
         { id: 'stalk', name: 'Stalk', above: 60, windup: 1.45, open: 1.55, damage: 16, feint: 0 },
         { id: 'charge', name: 'Charge', above: 30, windup: 1.15, open: 1.25, damage: 18, feint: 0.42 },
         { id: 'frenzy', name: 'Frenzy', above: 0, windup: 1.0, open: 1.15, damage: 20, feint: 0.5 },
-      ],
-    },
-    tycoon: {
-      id: 'tycoon',
-      game: 'tycoon',
-      scene: 'office',
-      kicker: 'Hostile takeover',
-      title: 'The Bid',
-      boss: 'Rival board',
-      companion: { name: 'Quinn', role: 'General counsel', icon: '⚖️' },
-      blurb: 'Counter the move they commit to. A feint flips. You have four hearts.',
-      accent: '#79c0ff',
-      maxHp: 96,
-      hearts: 4,
-      intro: 1.35,
-      recover: 0.48,
-      near: 0.2,
-      lanes: [
-        { id: 'press', label: 'Statement', glyph: '📣', keys: ['a', 'arrowleft', '1'] },
-        { id: 'poach', label: 'Retain', glyph: '🤝', keys: ['s', 'arrowdown', '2'] },
-        { id: 'suit', label: 'Counsel', glyph: '📜', keys: ['d', 'arrowright', '3'] },
-      ],
-      phases: [
-        { id: 'rumor', name: 'Rumor', above: 60, windup: 1.45, open: 1.55, damage: 16, feint: 0 },
-        { id: 'bid', name: 'The bid', above: 30, windup: 1.15, open: 1.25, damage: 18, feint: 0.42 },
-        { id: 'squeeze', name: 'Squeeze', above: 0, windup: 1.0, open: 1.15, damage: 20, feint: 0.5 },
       ],
     },
     beagle: {
@@ -161,59 +135,6 @@
       lose: [
         'Wren: Fall back to the hearth. We can stand again.',
         'Wren: Not this pass. The lane is still there.',
-      ],
-    },
-    tycoon: {
-      start: [
-        'Quinn: They filed. Counter the move they commit to.',
-        'Quinn: Takeover on the wire. Read the tell.',
-        'Quinn: I have the clock. You have the answer.',
-      ],
-      'phase:bid': [
-        'Quinn: Rumors are done. This is the bid.',
-        'Quinn: Second phase. Shorter clock.',
-      ],
-      'phase:squeeze': [
-        'Quinn: Squeeze. They will fake a headline first.',
-        'Quinn: Last phase. Wait out the decoy.',
-      ],
-      phase: ['Quinn: New phase. Read it again.'],
-      feint: [
-        'Quinn: Decoy filing. That is not the real move.',
-        'Quinn: Feint. Don\'t spend the answer yet.',
-      ],
-      hit: [
-        'Quinn: Answer landed. Their stake slips.',
-        'Quinn: Clean counter. The bid thins.',
-        'Quinn: That one stuck.',
-      ],
-      nearmiss: [
-        'Quinn: Barely filed in time.',
-        'Quinn: Late stamp, but it counts.',
-      ],
-      combo: [
-        'Quinn: Three straight. The board is rattled.',
-        'Quinn: Keep the rhythm. They are slipping.',
-      ],
-      miss: [
-        'Quinn: Wrong counter. They take a point.',
-        'Quinn: That answer did not match the move.',
-      ],
-      late: [
-        'Quinn: Clock ran out. They take the point.',
-        'Quinn: Too late. The window shut.',
-      ],
-      early: [
-        'Quinn: Not yet. Let the tell finish.',
-        'Quinn: Hold the answer until they commit.',
-      ],
-      win: [
-        'Quinn: The bid breaks. The company stays ours.',
-        'Quinn: They withdraw. Hang the charter.',
-      ],
-      lose: [
-        'Quinn: They have the room. We can answer again.',
-        'Quinn: Not this round. The bid is still open.',
       ],
     },
     beagle: {

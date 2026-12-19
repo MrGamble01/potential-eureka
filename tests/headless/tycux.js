@@ -46,7 +46,10 @@ const ok = (condition, name) => {
     const premium = page.locator('#upgrades .upg-btn', { hasText: 'Premium Tier' });
     await premium.click();
     await premium.click();
-    await page.locator('#upgrades .upg-btn', { hasText: 'Adderall' }).click();
+    const ideation = page.locator('#upgrades .upg-btn', { hasText: 'Faster Ideation' });
+    await ideation.click();
+    await ideation.click();
+    await ideation.click();
     await page.waitForFunction(() => /CEO desk/.test(document.getElementById('na-title').textContent), { timeout: 4000 });
     const cashLeft = await page.locator('#cash-val').textContent();
     ok(Number(cashLeft) < 75, 'founder is short of the first engineer ($' + cashLeft + ')');
