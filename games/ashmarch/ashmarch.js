@@ -3840,6 +3840,21 @@ function mountTable(root2, engine2, health) {
     bind(root2, state, engine2, refresh, paint);
   };
   paint();
+  if (!root2.dataset.ashKeys) {
+    root2.dataset.ashKeys = "1";
+    document.addEventListener("keydown", (event) => {
+      if (!state.active || state.busy || state.diceTurn !== null) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = event.target && event.target.tagName;
+      if (tag === "TEXTAREA" || tag === "INPUT") return;
+      if (!/^[1-9]$/.test(event.key)) return;
+      const buttons = [...root2.querySelectorAll("[data-choice]")];
+      const button = buttons[Number(event.key) - 1];
+      if (!button || button.disabled) return;
+      event.preventDefault();
+      button.click();
+    });
+  }
 }
 function shell(health, error) {
   return `
@@ -3849,7 +3864,7 @@ function shell(health, error) {
         <p class="brand-kicker">Ashmarch and Lumenferry</p>
       </div>
       <div class="topbar-side">
-        <a class="ash-back" href="/">Arcade</a>
+        <a class="ash-back" href="/">Games</a>
       </div>
     </header>
     ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ""}
@@ -3967,8 +3982,9 @@ function play(state) {
         </div>
         <form class="composer" id="ash-act">
           <div class="suggestions" id="ash-choices" role="group" aria-label="Choices">
+            <p class="choice-lead">Choose the next step</p>
             ${campaign.suggestions.map(
-    (suggestion) => `<button type="button" class="choice" data-choice="${escapeHtml(suggestion.label)}" ${state.busy || showDice ? "disabled" : ""}>${escapeHtml(suggestion.label)}</button>`
+    (suggestion, index) => `<button type="button" class="choice" data-choice="${escapeHtml(suggestion.label)}" ${state.busy || showDice ? "disabled" : ""}><span class="choice-key" aria-hidden="true">${index + 1}</span>${escapeHtml(suggestion.label)}</button>`
   ).join("")}
           </div>
           <label class="sr-only" for="action">What do you do?</label>
@@ -3977,7 +3993,7 @@ function play(state) {
             <button type="submit" class="primary choice" ${state.busy || showDice ? "disabled" : ""}>Speak</button>
             <button type="button" class="choice" id="ash-save" ${state.busy || showDice ? "disabled" : ""}>Save</button>
             <button type="button" class="ghost choice" id="ash-leave">Leave the table</button>
-            <p class="fine">Enter sends. Shift+Enter breaks a line. The road keeps what you choose.</p>
+            <p class="fine">1–5 choose · Enter sends · Shift+Enter breaks a line</p>
           </div>
         </form>
       </section>
@@ -4162,11 +4178,14 @@ function bind(root2, state, engine2, refresh, paint) {
     } else if (latest && scroller && composer) {
       const narration = latest.querySelector('.narration');
       const tooTall = transcript && narration && latest.getBoundingClientRect().height > transcript.clientHeight + 8;
-      if (tooTall) {
-        // A short laptop used to pin the end of the passage, so the
-        // story sat above a 26px slit. Start the lane at this passage.
-        const delta = narration.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
-        transcript.scrollTop += delta;
+      if (narration && (tooTall || narrow)) {
+        // A new turn starts at its first sentence. Phone and tablet
+        // used to pin the companion lines above the choices.
+        if (narrow) narration.scrollIntoView({ block: "start", inline: "nearest" });
+        else {
+          const delta = narration.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
+          transcript.scrollTop += delta;
+        }
       } else {
         const view = scroller.getBoundingClientRect();
         const comp0 = composer.getBoundingClientRect();

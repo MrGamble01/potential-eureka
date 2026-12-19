@@ -440,6 +440,7 @@ html.hud-b[data-game="voxel"] #quests .q-title{color:#7ec8ff;font-size:11px}
 html.hud-b[data-game="voxel"] #quests .q-text{font-size:15px;font-weight:650;color:#f4f8fc;line-height:1.35}
 #qNext{font-size:11px;color:#9fd4ff;margin-top:6px;line-height:1.35}
 #qNext:empty{display:none}
+#qKeys{display:none;font-size:11px;color:#c5e4ff;margin-top:6px;line-height:1.35}
 html.hud-b[data-game="voxel"] #qDare,
 html.hud-b[data-game="voxel"] #qKiln,
 html.hud-b[data-game="voxel"] #qGull{
@@ -465,6 +466,29 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
 @media (min-width:1025px){
   #topbar{max-width:min(48vw,560px)}
   #back{max-width:min(46vw,560px)}
+  /* The sound card hangs under the tools. Give it a plate so the
+     garden goal can sit under it instead of covering the sliders. */
+  #vox-audio{
+    pointer-events:auto;
+    background:rgba(8,14,22,.92);
+    border:1px solid rgba(126,200,255,.28);
+    border-radius:14px;
+    padding:8px 10px 7px;
+    color:#d7ecff;
+    box-shadow:0 10px 24px rgba(0,0,0,.38);
+  }
+  #qKeys{display:block}
+  html.hud-b[data-game="voxel"] #hotbar .slot:hover{
+    border-color:rgba(126,200,255,.72);
+    transform:translateY(-3px)}
+  html.hud-b[data-game="voxel"] #hotbar .slot:active{transform:translateY(0)}
+  html.hud-b[data-game="voxel"] #back button:hover,
+  html.hud-b[data-game="voxel"] #back a:hover{
+    border-color:rgba(126,200,255,.55);color:#f4f8fc}
+  html.hud-b[data-game="voxel"] #mateDock button[data-order]:hover,
+  html.hud-b[data-game="voxel"] #mateName:hover{
+    border-color:rgba(126,200,255,.7)}
+  html.hud-b[data-game="voxel"] #quests .q-text{font-size:16px}
   /* Keep the achievement off the island, in the empty sky under the tools. */
   html.hud-b[data-game="voxel"] .career-toast{
     top:auto !important;bottom:18px !important;
@@ -479,9 +503,20 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
 @media (min-width:641px) and (max-width:1024px){
   #back{top:var(--vox-back-top, 64px)}
   #goodsHud{top:var(--vox-goods-top, 112px)}
+  #vox-audio{
+    pointer-events:auto;
+    background:rgba(8,14,22,.92);
+    border:1px solid rgba(126,200,255,.28);
+    border-radius:14px;
+    padding:8px 10px 7px;
+    color:#d7ecff;
+    box-shadow:0 10px 24px rgba(0,0,0,.38);
+  }
   #toasts{top:var(--vox-toast-top, 240px);left:auto;right:10px;transform:none;align-items:flex-end;max-width:min(240px,42vw)}
   html.hud-b[data-game="voxel"] .career-toast{
     left:auto !important;right:10px !important;transform:none !important;
+    top:auto !important;
+    bottom:calc(156px + env(safe-area-inset-bottom)) !important;
     width:min(260px,44vw) !important}
   #mateBubble{left:12px;bottom:132px;max-width:160px}
 }
@@ -494,12 +529,14 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
   #mateBubble{left:auto;right:8px;bottom:calc(268px + env(safe-area-inset-bottom));
     max-width:min(180px,48vw);padding:6px 10px;font-size:13px}
   #toasts{top:var(--vox-toast-top, 220px);left:auto;right:8px;transform:none;
-    align-items:flex-end;max-width:min(220px,56vw)}
+    align-items:flex-end;max-width:min(188px, calc(100vw - 196px))}
+  .toast{max-width:min(188px, calc(100vw - 196px))}
   /* Sit above the hoe bar and clear of the first-morning card. */
   html.hud-b[data-game="voxel"] .career-toast{
-    left:auto !important;right:8px !important;transform:none !important;
-    width:min(188px,46vw) !important;top:auto !important;
-    bottom:calc(168px + env(safe-area-inset-bottom)) !important}
+    left:8px !important;right:auto !important;transform:none !important;
+    width:min(176px,46vw) !important;
+    top:calc(var(--vox-coach-top, 220px) + 114px) !important;
+    bottom:auto !important}
   html.hud-b[data-game="voxel"] #hotbar{padding:3px 5px}
 }
 @media (max-height:480px){
@@ -556,6 +593,9 @@ body:has(#pauseOv.open) #vox-tray{display:none!important}
 #saveFlag{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);
   z-index:18;pointer-events:none;background:rgba(8,14,22,.92);color:#d7ecff;
   border:1px solid rgba(126,200,255,.45);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+@media (max-width:640px){
+  #saveFlag{bottom:calc(228px + env(safe-area-inset-bottom))}
+}
 #saveFlag[hidden]{display:none!important}
 body.photo #pauseOv,body.photo #coach,body.photo #saveFlag{display:none!important}
 </style>
@@ -602,6 +642,7 @@ body.photo #pauseOv,body.photo #coach,body.photo #saveFlag{display:none!importan
   <div class="q-text" id="qText"></div>
   <div class="q-prog" id="qProg"></div>
   <div id="qNext"></div>
+  <div id="qKeys">Keys 1–5 pick a tool · drag to look · Q and E turn</div>
   <div id="qKiln"></div>
   <div id="qDare"></div>
   <div id="qGull"></div>
@@ -6540,8 +6581,10 @@ function initHud(){
     const ro=new ResizeObserver(()=>{placePhoneBack();});
     const topbar=document.getElementById('topbar');
     const back=document.getElementById('back');
+    const audio=document.getElementById('vox-audio');
     if(topbar)ro.observe(topbar);
     if(back)ro.observe(back);
+    if(audio)ro.observe(audio);
   }
   placePhoneBack();
   document.querySelectorAll('#buildBar [data-mode]').forEach(b=>{
@@ -6782,7 +6825,10 @@ function placeQuestCard(){
   const back=document.getElementById('back');
   if(!q||!back)return;
   if(innerWidth>1024&&innerHeight>480){
-    const next=Math.round(back.getBoundingClientRect().bottom+8)+'px';
+    const audio=document.getElementById('vox-audio');
+    const audioBox=audio?audio.getBoundingClientRect():null;
+    const floor=Math.max(back.getBoundingClientRect().bottom, audioBox&&audioBox.height?audioBox.bottom:0);
+    const next=Math.round(floor+8)+'px';
     if(document.documentElement.style.getPropertyValue('--vox-quests-top')!==next)
       document.documentElement.style.setProperty('--vox-quests-top', next);
   } else if(document.documentElement.style.getPropertyValue('--vox-quests-top')){
