@@ -289,6 +289,7 @@ const BreakoutGame = (() => {
         released = true;
       }
       if (released) sfx('start');
+      paintNext();
       return;
     }
     launched = true;
@@ -297,6 +298,7 @@ const BreakoutGame = (() => {
     b.vx = Math.cos(angle) * b.speed;
     b.vy = Math.sin(angle) * b.speed;
     sfx('start');
+    paintNext();
   }
 
   function update(dt) {
@@ -504,6 +506,18 @@ const BreakoutGame = (() => {
     set('breakout-high', high);
     set('breakout-level', level);
     set('breakout-lives', '♥'.repeat(Math.max(0, lives)) || '—');
+    paintNext();
+  }
+
+  function paintNext() {
+    const next = document.getElementById('breakout-next');
+    if (!next) return;
+    if (gameOver) next.textContent = 'Click or Space for a new run';
+    else if (paused) next.textContent = 'Esc resumes';
+    else if (running && balls && balls.some(b => b.stuck != null)) next.textContent = 'Click or Space to release';
+    else if (running && !launched) next.textContent = 'Click or Space to launch';
+    else if (running) next.textContent = 'Clear the bricks';
+    else next.textContent = 'Click the board to start';
   }
 
   function draw() {
@@ -543,6 +557,7 @@ const BreakoutGame = (() => {
       ctx.fillText('Lens', br.x + BRICK_W / 2, br.y - 3);
     }
     paintLens();
+    paintNext();
 
     // particles
     for (const s of particles) {
@@ -639,7 +654,7 @@ const BreakoutGame = (() => {
       ctx.font = '13px Inter, sans-serif';
       ctx.fillStyle = '#7D8590';
       ctx.fillText('Move the paddle · catch power-ups · clear the bricks', WIDTH / 2, HEIGHT / 2 + 14);
-      ctx.fillText('Click or tap to start', WIDTH / 2, HEIGHT / 2 + 36);
+      ctx.fillText('Click, Space, or tap to start', WIDTH / 2, HEIGHT / 2 + 36);
     }
     ctx.textAlign = 'left';
   }
@@ -657,6 +672,7 @@ const BreakoutGame = (() => {
   function syncPause() {
     const btn = document.getElementById('breakout-pause');
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    paintNext();
   }
 
   function togglePause() {
