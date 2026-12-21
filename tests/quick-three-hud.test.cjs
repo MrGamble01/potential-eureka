@@ -32,10 +32,27 @@ test('crate escape names the pads and marks a solved board', () => {
 });
 
 test('tetris laptop keeps the key line off the edge and stamps hold', () => {
-  assert.match(html, /HOLD · C/);
+  assert.match(html, /HOLD<span class="hold-key"> · C<\/span>/);
   assert.match(html, /id="tetris-pause"[^>]*data-key="Esc"/);
   assert.match(html, /100dvh - 228px/);
-  assert.match(tetris, /pauseBtn\.textContent = 'Resume'/);
+  assert.match(tetris, /pauseBtn\.textContent = paused \? 'Resume' : 'Pause'/);
   assert.match(tetris, /#D5DEEA/);
   assert.match(games, /#view-tetris\.view\.active \{ padding-bottom: 14px; \}/);
+});
+
+test('the three quick games pare leftover duplicate hints', () => {
+  assert.match(html, /id="gutter-best-stat" hidden/);
+  assert.match(html, /id="crate-par-stat" hidden/);
+  assert.match(html, /Drag from the ball to putt/);
+  assert.match(html, /Swipe, arrows, or WASD to move/);
+  assert.match(html, /Tap, swipe, or arrows to play/);
+  assert.match(html, /<kbd>Z<\/kbd> turns back/);
+  assert.doesNotMatch(html, /<span><kbd>Esc<\/kbd> pause<\/span><span><kbd>R<\/kbd> restart hole<\/span>/);
+  assert.match(gutter, /laptopHud\(\)/);
+  assert.match(gutter, /Drag from the ball to putt/);
+  assert.match(crate, /crate-par-stat/);
+  assert.match(tetris, /Tap to start/);
+  assert.match(tetris, /pauseBtn\.disabled = !running \|\| gameOver/);
+  assert.match(games, /#view-tetris \.hold-key \{ display: none; \}/);
+  assert.match(games, /max-height: min\(560px, calc\(100dvh - 340px\)\)/);
 });
