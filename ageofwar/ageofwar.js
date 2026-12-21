@@ -6880,6 +6880,32 @@ const AgeOfWarGame = (() => {
     ctx.fillStyle = color;
     ctx.fillRect(x + 2, y + 2, (w - 4) * pct, h - 4);
     const label = Math.max(0, Math.floor(hp)) + ' / ' + max;
+    const view = phoneView();
+    // A tall phone stretches the lane vertically. Drawing the HP
+    // numbers in that space made "1500 / 1500" look like stacked
+    // fragments. Paint them in CSS pixels so the digits stay square.
+    if (view && canvas) {
+      ctx.save();
+      const cssW = canvas.clientWidth || WIDTH;
+      const cssH = canvas.clientHeight || HEIGHT;
+      const px = (canvas.width || cssW) / cssW;
+      ctx.setTransform(px, 0, 0, px, 0, 0);
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      const half = ctx.measureText(label).width / 2;
+      const cx = ((x + w / 2) / WIDTH) * cssW;
+      const lx = Math.max(half + 4, Math.min(cssW - half - 4, cx));
+      const ly = Math.max(12, ((y - 4) - view.top) / view.height * cssH);
+      ctx.strokeText(label, lx, ly);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(label, lx, ly);
+      ctx.restore();
+      ctx.textBaseline = 'alphabetic';
+      return;
+    }
     ctx.font = '700 28px JetBrains Mono, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
@@ -10523,6 +10549,8 @@ const AgeOfWarGame = (() => {
     if (!root) return;
     root.innerHTML = '';
     const status = document.getElementById('aow-train-status');
+    const row = document.getElementById('aow-train-row');
+    if (row) row.classList.toggle('is-empty', trainingQueue.length === 0);
     if (status) status.textContent = trainingQueue.length >= TRAINING_MAX
       ? `Queue full (${TRAINING_MAX}/${TRAINING_MAX}) — wait, or tap a queued unit to cancel + refund.`
       : `${trainingQueue.length}/${TRAINING_MAX} queued — tap a queued unit to cancel + refund.`;

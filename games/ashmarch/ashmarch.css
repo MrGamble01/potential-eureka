@@ -541,6 +541,10 @@ input:focus, textarea:focus, button:focus-visible {
   .party-strip .portrait { width: 48px; height: 48px; }
   .composer-row { flex-wrap: nowrap; }
   .composer-row .fine { white-space: nowrap; }
+  /* The rail already names the party. The strip was repeating it and
+     pushing the fifth opening choice under Speak on a 1280 laptop. */
+  .play .party-strip { display: none; }
+  .play .ticker { padding: 6px 10px; font-size: 0.9rem; }
   /* A 440px plate left the opening passage a thin slit on a tall
      desktop. Keep the scene, the party, and the first sentences. */
   .scene img { height: min(28vh, 260px); min-height: 148px; }
@@ -565,10 +569,18 @@ input:focus, textarea:focus, button:focus-visible {
 /* 1280×800: keep a readable passage and still show the first choices.
    Extra options scroll inside the stack instead of covering Speak. */
 @media (min-width: 981px) and (max-height: 820px) {
-  .scene img { height: 96px; min-height: 88px; }
+  .scene img { height: 88px; min-height: 80px; }
   .party-strip { margin-top: 6px; min-height: 48px; }
-  .transcript { min-height: 128px; flex: 1 1 auto; }
-  .composer { max-height: min(392px, calc(100dvh - 392px)); }
+  .transcript { min-height: 112px; flex: 1 1 auto; }
+  .composer { max-height: min(448px, calc(100dvh - 336px)); }
+}
+/* iPad keeps a short plate above the passage. Phone still opens on
+   the first sentence so the choices stay under the reading. */
+@media (min-width: 741px) and (max-width: 980px) and (min-height: 800px) {
+  .scene img { height: 112px; min-height: 96px; }
+  .party-strip { min-height: 52px; }
+  .party-strip li { min-height: 48px; }
+  .party-strip .portrait { width: 40px; height: 40px; }
 }
 
 /* Companion lines and the memory chip stay readable. Every choice stays hittable. */

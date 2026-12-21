@@ -421,10 +421,10 @@
 .aow-coach {
   position: absolute;
   z-index: 4;
-  top: 10px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(520px, calc(100% - 20px));
+  width: min(460px, calc(100% - 20px));
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -778,6 +778,30 @@
 .aow-train-slot:not(.aow-train-empty):active { transform: scale(0.96); }
 .aow-train-slot.aow-train-empty {
   cursor: default;
+}
+/* An empty queue spent a full row of dashes above the recruits.
+   Keep the slots in the document so a queued unit can land in them,
+   and so a phone tap target stays 44px tall. */
+.aow-train-row.is-empty {
+  margin-top: 2px;
+  padding: 2px 0;
+  border-color: transparent;
+  background: transparent;
+}
+.aow-train-row.is-empty .aow-train-row-label,
+.aow-train-row.is-empty + .aow-train-status,
+.aow-train-row.is-empty ~ #aow-train-status {
+  display: none;
+}
+.aow-train-row.is-empty .aow-train-slot.aow-train-empty {
+  border-color: transparent;
+  background: transparent;
+}
+.aow-train-row.is-empty .aow-train-dot {
+  opacity: 0;
+}
+@media (min-width: 1025px) {
+  .aow-train-row.is-empty .aow-train-slots { display: none; }
 }
 .aow-train-slot.aow-train-empty .aow-train-dot {
   font-size: 18px; line-height: 1; color: var(--text-muted); opacity: 0.6;
@@ -2068,6 +2092,25 @@
    training slot was 42px. Give the cancel tap a full target. */
 @media (min-width: 721px) and (max-width: 1024px) and (min-height: 800px) {
   .aow-train-slot { height: 44px; }
+}
+
+/* iPad mini portrait (768×1024) kept a four-row HUD and a second
+   HP strip that the canvas already draws. Two rows, one field. */
+@media (min-width: 721px) and (max-width: 900px) and (min-height: 801px) {
+  .aow-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 6px 10px;
+  }
+  .aow-brand { order: 1; }
+  .aow-resource { order: 2; min-width: 0; }
+  .aow-wave { order: 3; margin-left: auto; }
+  .aow-settings-btn { order: 4; }
+  .aow-era-pill { order: 5; flex: 1 1 100%; min-width: 0; }
+  .aow-combo { order: 6; }
+  .aow-battle-strip { display: none; }
 }
 
 /* iPad mini portrait is 744px wide, so it takes the desktop column

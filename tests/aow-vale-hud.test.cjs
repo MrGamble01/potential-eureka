@@ -37,3 +37,19 @@ test('hearthvale laptop keeps a key line and numbered build cards', () => {
   assert.match(vale, /#goals \{\s*position: fixed; left: 12px; top: 68px;/);
   assert.match(vale, /#goals \{ top: auto; bottom: 156px;/);
 });
+
+test('age of war tucks an empty queue and hearthvale parks opening sparks', () => {
+  assert.match(aowCss, /\.aow-train-row\.is-empty/);
+  assert.match(aowCss, /\.aow-train-row\.is-empty \.aow-train-dot/);
+  assert.match(aowJs, /classList\.toggle\('is-empty'/);
+  assert.match(aowCss, /iPad mini portrait \(768×1024\) kept a four-row HUD/);
+  assert.match(vale, /#spark-toast/);
+  assert.match(vale, /right: 56px/);
+  assert.match(vale, /white-space: nowrap/);
+});
+
+test('age of war paints phone keep HP in CSS pixels so the digits stay square', () => {
+  assert.match(aowJs, /Paint them in CSS pixels so the digits stay square/);
+  assert.match(aowJs, /ctx\.setTransform\(px, 0, 0, px, 0, 0\)/);
+  assert.match(aowJs, /700 11px JetBrains Mono/);
+});

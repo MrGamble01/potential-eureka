@@ -339,7 +339,8 @@
 }
 #vox-tray > *{ pointer-events:auto;flex:0 0 auto; }
 @media (max-width:640px){
-  #vox-tray{bottom:calc(124px + env(safe-area-inset-bottom));max-height:calc(100vh - 220px)}
+  #vox-tray{bottom:calc(124px + env(safe-area-inset-bottom));max-height:calc(100vh - 220px);
+    left:auto;right:8px;transform:none;align-items:flex-end;max-width:calc(100vw - 118px)}
 }
 /* The shore chip and the policy chip were 32px. A phone taps them.
    The tray is pinned above the hotbar, so the extra height grows up. */
@@ -473,11 +474,21 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
     background:rgba(8,14,22,.92);
     border:1px solid rgba(126,200,255,.28);
     border-radius:14px;
-    padding:8px 10px 7px;
+    padding:6px 8px 6px;
     color:#d7ecff;
     box-shadow:0 10px 24px rgba(0,0,0,.38);
   }
+  #vox-audio .ep-box{min-width:148px;gap:4px}
+  #vox-audio .ep-row input[type=range]{width:88px}
+  #vox-audio .ep-reset{padding:3px 7px;font-size:11px}
   #qKeys{display:block}
+  /* Notices sit in the sky under the coin chips, off the island. */
+  #toasts{
+    top:var(--vox-toast-top, 64px);left:112px;right:auto;transform:none;
+    align-items:flex-start;max-width:min(280px,32vw)}
+  .toast{max-width:min(280px,32vw);text-align:left}
+  /* Policy and shore stay a single row above the hoe bar. */
+  #vox-tray{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;bottom:88px}
   html.hud-b[data-game="voxel"] #hotbar .slot:hover{
     border-color:rgba(126,200,255,.72);
     transform:translateY(-3px)}
@@ -497,8 +508,10 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
 }
 @media (min-width:641px) and (max-width:1024px) and (min-height:801px){
   #quests{
-    top:var(--vox-quests-tablet, 168px);bottom:auto;right:auto;left:10px;
+    top:var(--vox-quests-tablet, 168px);bottom:auto;left:auto;right:10px;
     width:min(250px,42vw)}
+  /* Policy and shore stay a single row above the hoe bar. */
+  #vox-tray{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;bottom:88px}
 }
 @media (min-width:641px) and (max-width:1024px){
   #back{top:var(--vox-back-top, 64px)}
@@ -508,16 +521,19 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
     background:rgba(8,14,22,.92);
     border:1px solid rgba(126,200,255,.28);
     border-radius:14px;
-    padding:8px 10px 7px;
+    padding:6px 8px 6px;
     color:#d7ecff;
     box-shadow:0 10px 24px rgba(0,0,0,.38);
   }
-  #toasts{top:var(--vox-toast-top, 240px);left:auto;right:10px;transform:none;align-items:flex-end;max-width:min(240px,42vw)}
+  #vox-audio .ep-box{min-width:148px;gap:4px}
+  #vox-audio .ep-row input[type=range]{width:88px}
+  #vox-audio .ep-reset{padding:3px 7px;font-size:11px}
+  #toasts{top:var(--vox-toast-top, 240px);left:10px;right:auto;transform:none;align-items:flex-start;max-width:min(240px,42vw)}
   html.hud-b[data-game="voxel"] .career-toast{
-    left:auto !important;right:10px !important;transform:none !important;
+    left:10px !important;right:auto !important;transform:none !important;
     top:auto !important;
     bottom:calc(156px + env(safe-area-inset-bottom)) !important;
-    width:min(260px,44vw) !important}
+    width:min(240px,40vw) !important}
   #mateBubble{left:12px;bottom:132px;max-width:160px}
 }
 @media (max-width:640px){
@@ -538,6 +554,13 @@ html.hud-b[data-game="voxel"] #hotbar .slot.sel{
     top:calc(var(--vox-coach-top, 220px) + 114px) !important;
     bottom:auto !important}
   html.hud-b[data-game="voxel"] #hotbar{padding:3px 5px}
+  /* Labels on Look / Livestock / Town / Almanac / Menu wrapped the
+     tool rail into a third row and pushed the island down. Icons
+     keep the names on aria-label. */
+  html.hud-b[data-game="voxel"] #back .lbl{display:none}
+  html.hud-b[data-game="voxel"] #back button:has(.lbl){
+    flex-direction:row;min-width:44px;min-height:44px;padding:6px 8px}
+  #back .tool-group{padding:2px;gap:4px}
 }
 @media (max-height:480px){
   #quests{display:none!important}
@@ -6838,7 +6861,9 @@ function placeQuestCard(){
     const goods=document.getElementById('goodsHud');
     const shown=goods&&getComputedStyle(goods).display!=='none';
     const gb=shown?goods.getBoundingClientRect():null;
-    const floor=Math.max(back.getBoundingClientRect().bottom, gb&&gb.height?gb.bottom:0);
+    const audio=document.getElementById('vox-audio');
+    const audioBox=audio?audio.getBoundingClientRect():null;
+    const floor=Math.max(back.getBoundingClientRect().bottom, gb&&gb.height?gb.bottom:0, audioBox&&audioBox.height?audioBox.bottom:0);
     const next=Math.round(floor+12)+'px';
     if(document.documentElement.style.getPropertyValue('--vox-quests-tablet')!==next)
       document.documentElement.style.setProperty('--vox-quests-tablet', next);
@@ -6879,7 +6904,8 @@ function placePhoneBack(){
   const anchor=(!phone&&audioBox&&audioBox.height)?Math.max(rail, audioBox.bottom):rail;
   const career=Math.max(96, Math.round(innerHeight-anchor-86))+'px';
   if(root.getPropertyValue('--vox-career-bottom')!==career)root.setProperty('--vox-career-bottom', career);
-  const toast=Math.ceil(anchor+(phone?8:92))+'px';
+  const laptop=innerWidth>1024;
+  const toast=Math.ceil(phone?anchor+8:laptop?Math.max(64, (topbar||back).getBoundingClientRect().bottom+8):anchor+92)+'px';
   if(root.getPropertyValue('--vox-toast-top')!==toast)root.setProperty('--vox-toast-top', toast);
   const coach=Math.ceil(anchor+8)+'px';
   if(root.getPropertyValue('--vox-coach-top')!==coach)root.setProperty('--vox-coach-top', coach);
@@ -7679,7 +7705,6 @@ function mateIntro(){
   if(!isleMate||state.mateMet)return;
   state.mateMet=true;
   mateSay("Name's "+isleMate.name+". Follow, gather, build here, or wait.", 'hello', true);
-  toast('🧭 '+isleMate.name+' came up with the isle — the side buttons give orders.');
 }
 function mateSetOrder(order, silent){
   const m=isleMate; if(!m)return;
