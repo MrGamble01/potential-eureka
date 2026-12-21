@@ -19,6 +19,15 @@ test('Startup Tycoon drops takeover leftovers and keeps the core desk', () => {
   assert.match(play, /id="morale-meter"/);
   assert.match(play, /id="open-leaderboard-btn"/);
   assert.match(play, /soc2\.js/);
+  assert.match(play, /id="rival-pace"/);
+  assert.match(play, /id="settings-panel"[\s\S]*id="rival-pace"/);
+  assert.match(play, /function quietOpeningNotices\(\)/);
+  assert.match(play, /soc-medals-locked/);
+  assert.match(play, /btn\.hidden = locked && u\.cat === 'scale' && u\.id !== 'cs'/);
+  assert.match(play, /Click to walk · WASD · V walks · \? keys/);
+  assert.match(play, /\.hire-btn\[hidden\]/);
+  assert.match(play, /html\.hud #tyc-keys \{[\s\S]*right: 360px;/);
+  assert.doesNotMatch(play, /clash-btn|Hostile takeover|id="clash-chip"/);
   assert.doesNotMatch(climax, /Hostile takeover|kicker: 'Hostile takeover'|Quinn:/);
   assert.match(climax, /kicker: 'Yard raid'/);
   assert.doesNotMatch(progression, /tycoon-takeover|Takeover Beaten/);
