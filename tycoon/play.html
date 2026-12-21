@@ -378,6 +378,11 @@
     .hire-btn:hover:not(:disabled) { background: rgba(108,99,255,0.22); border-color: rgba(108,99,255,0.5); transform: translateX(1px); }
     .hire-btn:active:not(:disabled) { transform: scale(0.94); box-shadow: 0 0 18px rgba(108,99,255,0.55); }
     .hire-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .hire-btn[hidden],
+    .upg-btn[hidden],
+    .amenity-btn[hidden],
+    .subsection[hidden],
+    #amenities-panel[hidden] { display: none !important; }
     /* Pulsing "click me next" hint applied to the first-time engineer
        hire button right after the welcome modal dismisses. */
     .hire-btn.pulse-hint:not(:disabled) {
@@ -1034,13 +1039,9 @@
     #rival-pace-line {
       margin: 0 0 8px; color: #d6f7ff; font-size: 13px; line-height: 1.4; font-weight: 650;
     }
-    @media (max-width: 900px) {
-      #rival-pace { margin-top: 48px; }
-    }
-    @media (max-height: 520px) {
-      #rival-pace { margin-top: 52px; }
-      #rival-pace-line { display: none; }
-    }
+    #settings-panel #rival-pace { margin-top: 8px; }
+    html.soc-medals-locked #soc2-medals,
+    html.soc-medals-locked #soc2-medal-sep { display: none !important; }
     /* The season goal starts as a chip so it does not cover the office.
        A tap opens the bar. */
     #goal-hud.goal-compact {
@@ -1696,6 +1697,18 @@
         pointer-events: none;
         white-space: nowrap;
       }
+      /* Laptop: the hint sits between Floors and Sprint, and the sky
+         chip sits above the season bar so neither covers the other. */
+      html.hud #tyc-keys {
+        left: 396px;
+        right: 360px;
+        transform: none;
+        width: auto;
+        text-align: center;
+        font-size: 13px;
+        padding: 6px 12px;
+      }
+      html.hud #tyc-sky { bottom: 188px; }
     }
     /* First-person reticle — a soft dot, fades in only in 1st-person */
     #tp-crosshair {
@@ -1767,8 +1780,8 @@
         z-index: 130;
       }
       #metrics-hud .m-row { gap: 10px; padding: 1px 0; }
-      #metrics-hud .m-lbl { font-size: 9px; letter-spacing: 0.6px; }
-      #metrics-hud .m-val { font-size: 11px; }
+      #metrics-hud .m-lbl { font-size: 10px; letter-spacing: 0.6px; }
+      #metrics-hud .m-val { font-size: 13px; }
 
       #activity-feed { display: none; }
 
@@ -1844,8 +1857,9 @@
       }
       /* Hide low-priority metric rows; they're available in the win
          modal + on the All-Hands Screen + per-desk whiteboards. The
-         essentials (Revenue, Rate, Team, Per ship) stay visible. */
+         essentials (Revenue, Rate, Team, Payroll, Morale) stay visible. */
       #metrics-hud .m-row[data-priority="low"] { display: none; }
+      #m-pership-row { display: none; }
       #cash-hud { font-size: 15px; padding: 6px 9px; }
       #status-bar { max-width: calc(100vw - 260px); font-size: 10px; }
       /* Investor banner moves below the goal HUD on small phones so
@@ -2210,7 +2224,7 @@
 <button id="tp-toggle" type="button" title="Walk the office in 3rd person (V)"><span class="tp-ico">🎥</span><span id="tp-label">3RD PERSON</span></button>
 <button id="tyc-moments" type="button" title="Photo mode (P)" aria-label="Photo mode">📷</button>
 <div id="tp-hint">Walk: WASD / arrows · Look: drag · Zoom in for 1st-person · Exit: V</div>
-<p id="tyc-keys">Click the floor to walk. WASD or the arrows move. V walks the office. ? lists every key.</p>
+<p id="tyc-keys">Click to walk · WASD · V walks · ? keys</p>
 <div id="tp-crosshair"></div>
 <div id="drawer-backdrop"></div>
 <div id="status-bar">
@@ -2467,8 +2481,6 @@
   </div>
 </div>
 <div id="left-panel">
-  <button type="button" id="rival-pace" onclick="cycleRivalPace(event)" aria-label="Rival pace">Pace: Normal</button>
-  <p id="rival-pace-line">The rival is keeping a middle pace.</p>
   <button id="next-action-card" class="panel" type="button" style="display:none">
     <div class="na-label">⭐ Next best step</div>
     <div class="na-title" id="na-title">—</div>
@@ -2553,6 +2565,8 @@
         <option value="off">Feed only</option>
       </select>
     </label>
+    <button type="button" id="rival-pace" onclick="cycleRivalPace(event)" aria-label="Rival pace">Pace: Normal</button>
+    <p id="rival-pace-line">The rival is keeping a middle pace.</p>
     <button class="hire-btn" id="open-help-btn" style="margin-top:8px;background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.18)">❓ How to Play</button>
     <button class="hire-btn" id="open-dash-btn" style="margin-top:4px;background:rgba(63,185,80,0.12);border-color:rgba(63,185,80,0.3);color:#3FB950">📊 Dashboard</button>
     <button class="hire-btn" id="open-ach-btn" style="margin-top:4px;background:rgba(252,211,77,0.12);border-color:rgba(252,211,77,0.3);color:#fcd34d">🏅 Achievements</button>
@@ -6886,17 +6900,20 @@ function setJeffButton() {
   if (!btn) return;
   if (!jeff) {
     btn.style.display = '';
+    btn.hidden = false;
     const short = state.cash < JEFF_COST ? `Need $${fmtCash(JEFF_COST - state.cash)} more` : null;
     btn.disabled = !!short;
     btn.innerHTML = '🧥 Recruit Jeff Jackets<span class="cost">' + (short || '$' + fmtCash(JEFF_COST)) + '</span>';
     btn.title = short ? `${short} to pay Jeff Jackets’ signing bonus.` : 'A legendary closer, by all accounts. Steep signing bonus — but a closer like this pays for himself, right?';
   } else if (jeff.stage === 'bdr') {
     btn.style.display = '';
+    btn.hidden = false;
     btn.disabled = false;
     btn.innerHTML = '⬆️ Promote Jeff to AM';
     btn.title = 'Reward your star closer with a management role. What could possibly go wrong?';
   } else {
     btn.style.display = 'none';
+    btn.hidden = true;
   }
 }
 
@@ -10737,16 +10754,19 @@ function renderAmenities() {
     const btn = amenitiesList.children[i];
     btn.title = '';
     if (am.isOwned) {
+      btn.hidden = false;
       btn.className = 'amenity-btn owned';
       btn.innerHTML = `${am.icon} ${am.name}<span class="tag">${hasAmenityStock(am) ? `${am.stock}/${am.maxStock}` : 'Owned'}</span>`;
       btn.disabled = true;
       btn.onclick = null;
     } else if (!am.unlockReq()) {
+      btn.hidden = true;
       btn.className = 'amenity-btn locked';
       btn.innerHTML = `${am.icon} ${am.name}<span class="tag">${am.unlockText()}</span>`;
       btn.disabled = true;
       btn.onclick = null;
     } else {
+      btn.hidden = false;
       const canAfford = state.cash >= am.buyCost;
       const tag = canAfford ? `$${am.buyCost}` : `Need $${fmtCash(am.buyCost - state.cash)} more`;
       btn.className = 'amenity-btn';
@@ -10755,6 +10775,10 @@ function renderAmenities() {
       btn.title = canAfford ? '' : tag;
       btn.onclick = canAfford ? () => buyAmenity(am.id) : null;
     }
+  }
+  const amenitiesPanel = document.getElementById('amenities-panel');
+  if (amenitiesPanel) {
+    amenitiesPanel.hidden = ![...amenitiesList.children].some((btn) => !btn.hidden);
   }
 }
 
@@ -11132,8 +11156,7 @@ function syncFirstMinute() {
   const team = document.getElementById('office-panel');
   if (!panel || !team) return;
   const next = document.getElementById('next-action-card');
-  const paceLine = document.getElementById('rival-pace-line');
-  const anchor = next && next.parentElement === panel ? next : paceLine;
+  const anchor = next && next.parentElement === panel ? next : null;
   if (anchor && anchor.parentElement === panel && anchor.nextElementSibling !== team) {
     anchor.insertAdjacentElement('afterend', team);
   }
@@ -11145,7 +11168,42 @@ function syncFirstMinute() {
   }
   panel.classList.toggle('soc-locked', !socOpen);
   panel.classList.toggle('debt-locked', !(totalFeaturesShipped > 0));
+  document.documentElement.classList.toggle('soc-medals-locked', !socOpen);
+  const staffed = ideaWorkers.length >= 1;
+  const ext = document.getElementById('hire-ext-eng-btn');
+  const ea = document.getElementById('hire-ea-btn');
+  const jeffBtn = document.getElementById('recruit-jeff-btn');
+  const managers = ea && ea.closest('.subsection');
+  const sales = document.getElementById('hire-sales-section');
+  if (ext) ext.hidden = !staffed;
+  if (ea) ea.hidden = !staffed;
+  const showJeff = !!jeff || state.cash >= 2500;
+  if (jeffBtn) {
+    if (jeff && jeff.stage !== 'bdr') jeffBtn.hidden = true;
+    else jeffBtn.hidden = !showJeff;
+  }
+  if (managers) managers.hidden = !staffed && !showJeff;
+  if (sales && !staffed) sales.style.display = 'none';
   quietTitles();
+}
+
+function quietOpeningNotices() {
+  let sawFirstDesk = false;
+  const sweep = () => {
+    document.querySelectorAll('.career-toast').forEach((el) => {
+      if (!/First Desk/.test(el.textContent || '')) return;
+      sawFirstDesk = true;
+      noteAchievement('First Desk — Open the office.');
+      el.remove();
+    });
+    if (!sawFirstDesk) return;
+    const spark = document.getElementById('spark-toast');
+    if (spark) spark.remove();
+  };
+  const obs = new MutationObserver(sweep);
+  obs.observe(document.body, { childList: true, subtree: true });
+  sweep();
+  setTimeout(() => obs.disconnect(), 5000);
 }
 
 // Toggle .can-afford on every purchasable button after a render pass.
@@ -12388,6 +12446,7 @@ function renderUpgrades() {
     const short = maxed || locked ? null : (state.cash < cost ? `Need $${fmtCash(cost - state.cash)} more` : null);
     btn.disabled = maxed || locked || state.cash < cost;
     btn.classList.toggle('locked-chain', locked);
+    btn.hidden = locked && u.cat === 'scale' && u.id !== 'cs';
     const effect = locked && u.lockText ? u.lockText() : (u.describe ? u.describe(lv) : '');
     const costOrLock = maxed ? '' : `<span class="cost">${locked ? 'Locked' : (short || '$' + fmtCash(cost))}</span>`;
     btn.innerHTML = `<span class="lvl${maxed ? ' maxed' : ''}">${maxed ? 'MAX' : 'Lv ' + lv + '/' + u.max}</span>${u.label}${costOrLock}`
@@ -16140,6 +16199,7 @@ addEventListener('pagehide', () => saveGame());
   // allTimeCash to 400, so a cash-threshold check here could never
   // pass (which is exactly the bug that kept this modal from showing).
   const isFresh = _isFreshStart && ideaWorkers.length === 0 && trophiesWon === 0;
+  quietOpeningNotices();
   if (seen || !isFresh) { careerEmit('visit'); return; }
   const modal = document.getElementById('welcome-modal');
   const btn   = document.getElementById('welcome-start-btn');

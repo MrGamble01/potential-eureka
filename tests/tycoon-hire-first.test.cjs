@@ -13,5 +13,7 @@ test('a fresh office leads with the hire and locks the later panels', () => {
   assert.match(play, /html\.hud #left-panel\.soc-locked #soc2-panel::after/);
   assert.match(play, /Unlocks at 3 people/);
   assert.match(play, /html\.hud #left-panel\.debt-locked #debt-panel \{ display: none; \}/);
+  assert.match(play, /ext\.hidden = !staffed/);
+  assert.match(play, /document\.documentElement\.classList\.toggle\('soc-medals-locked', !socOpen\)/);
   assert.match(play, /startup-tycoon-v7/);
 });

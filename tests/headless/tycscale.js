@@ -41,7 +41,8 @@ function check(value, label) { assert.ok(value, label); console.log('PASS ' + la
     const locked = await open({ cash: 50000 });
     check(await upg(locked, 'cs').isDisabled(), 'customer success stays locked before 25 ships');
     check((await upg(locked, 'cs').innerText()).includes('Opens at 25'), 'lock copy names the ship gate');
-    check((await upg(locked, 'impl').innerText()).includes('Customer Success'), 'implementation waits on customer success');
+    check(await upg(locked, 'impl').evaluate(el => el.hidden), 'implementation stays off the desk until customer success');
+    check((await upg(locked, 'impl').evaluate(el => el.textContent)).includes('Customer Success'), 'implementation waits on customer success');
     check(await upg(locked, 'cs').evaluate(el => el.classList.contains('locked-chain')), 'locked scale row is marked');
     await locked.close();
 
