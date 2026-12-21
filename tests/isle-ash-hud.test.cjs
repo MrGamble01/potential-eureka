@@ -25,3 +25,17 @@ test('ashmarch keeps the party strip from collapsing and starts a turn at the pa
   assert.match(isle, /#saveFlag\{bottom:calc\(228px/);
   assert.match(ashJs, /class="choice-key"/);
 });
+
+test('voxel isle keeps opening notices off the island and ashmarch drops the duplicate party strip', () => {
+  assert.match(isle, /left:112px;right:auto;transform:none/);
+  assert.match(isle, /#vox-tray\{flex-direction:row/);
+  assert.doesNotMatch(isle, /came up with the isle/);
+  assert.match(ash, /\.play \.party-strip \{ display: none; \}/);
+  assert.match(ashJs, /tabletPlate/);
+});
+
+test('voxel isle keeps the iPad garden goal off the island and the phone rail to two rows', () => {
+  assert.match(isle, /left:auto;right:10px;\s*width:min\(250px,42vw\)/);
+  assert.match(isle, /#back \.lbl\{display:none\}/);
+  assert.match(isle, /audioBox&&audioBox\.height\?audioBox\.bottom:0/);
+});

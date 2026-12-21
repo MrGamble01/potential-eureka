@@ -4163,6 +4163,7 @@ function bind(root2, state, engine2, refresh, paint) {
   });
   const transcript = root2.querySelector("#ash-transcript");
   const narrow = window.matchMedia("(max-width: 980px)").matches;
+  const tabletPlate = window.matchMedia("(min-width: 741px) and (max-width: 980px) and (min-height: 800px)").matches;
   if (transcript && !narrow) transcript.scrollTop = transcript.scrollHeight;
   if (state.active && !narrow) window.scrollTo(0, 0);
   if (state.active) {
@@ -4175,6 +4176,8 @@ function bind(root2, state, engine2, refresh, paint) {
     }
     if (narrow && state.diceTurn !== null && scene) {
       scene.scrollIntoView({ block: "start" });
+    } else if (tabletPlate && scene && state.diceTurn === null) {
+      scene.scrollIntoView({ block: "start", inline: "nearest" });
     } else if (latest && scroller && composer) {
       const narration = latest.querySelector('.narration');
       const tooTall = transcript && narration && latest.getBoundingClientRect().height > transcript.clientHeight + 8;
