@@ -345,6 +345,8 @@ const CrateEscapeGame = (() => {
     set('crate-solved', best);
     const bm = bestMoves[level];
     set('crate-par', bm ? bm + ' moves' : '—');
+    const parStat = document.getElementById('crate-par-stat');
+    if (parStat) parStat.hidden = !bm;
     syncButtons();
   }
 

@@ -312,6 +312,16 @@ const GutterlightGame = (() => {
     set('gutter-power', Math.round(power * 100) + '%');
     set('gutter-total', String(total));
     set('gutter-best', best ? String(best) : '—');
+    const bestStat = document.getElementById('gutter-best-stat');
+    if (bestStat) bestStat.hidden = !best;
+  }
+
+  function coarsePointer() {
+    return window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  }
+
+  function laptopHud() {
+    return window.matchMedia && window.matchMedia('(min-width: 1100px) and (min-height: 700px)').matches;
   }
 
   function draw() {
@@ -367,11 +377,11 @@ const GutterlightGame = (() => {
       ctx.fillStyle = '#f2c14e';
       roundRect(26, H - 32, 144 * power, 12, 6);
       ctx.fill();
-      if (!paused && strokes === 0) {
+      if (!paused && strokes === 0 && !laptopHud()) {
         ctx.fillStyle = '#f4efe4';
         ctx.font = '600 14px Outfit, Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Drag from the ball, or press Space', W / 2, H - 48);
+        ctx.fillText(coarsePointer() ? 'Drag from the ball to putt' : 'Drag from the ball, or press Space', W / 2, H - 48);
         ctx.textAlign = 'left';
       }
     }
@@ -416,7 +426,7 @@ const GutterlightGame = (() => {
       ctx.fillText('Paused', W / 2, H / 2 - 8);
       ctx.font = '600 16px Outfit, Inter, sans-serif';
       ctx.fillStyle = '#d5deea';
-      ctx.fillText('Esc or P to resume', W / 2, H / 2 + 22);
+      ctx.fillText(coarsePointer() ? 'Tap Resume' : 'Esc or P to resume', W / 2, H / 2 + 22);
       ctx.textAlign = 'left';
     }
   }

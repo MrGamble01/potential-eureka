@@ -961,6 +961,11 @@ canvas.game-canvas {
   font-size: 15px;
   font-weight: 700;
 }
+#view-tetris .game-controls button:disabled {
+  opacity: 0.42;
+  cursor: default;
+  box-shadow: none;
+}
 #view-tetris .tetris-touch button[data-tkey="c"] {
   font-size: 13px;
 }
@@ -1078,6 +1083,79 @@ canvas.game-canvas {
   #view-crateescape .game-controls button[data-key]::after,
   #view-tetris .game-controls button[data-key]::after {
     display: none;
+  }
+}
+
+/* Deeper quiet pass: leftover duplicate hints, wrapped phone HUDs,
+   and the Tetris iPad cabinet that used to scroll under the pad. */
+@media (max-width: 1099px), (max-height: 699px) {
+  body:has(#view-gutterlight.view.active) .hub-footer,
+  body:has(#view-crateescape.view.active) .hub-footer,
+  body:has(#view-tetris.view.active) .hub-footer {
+    display: none !important;
+  }
+}
+#view-gutterlight .game-info,
+#view-crateescape .game-info {
+  flex-wrap: nowrap;
+  gap: 10px 16px;
+}
+#view-gutterlight .game-info span[hidden],
+#view-crateescape .game-info span[hidden] {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  #view-tetris .hold-key { display: none; }
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-tetris .game-controls button {
+    min-height: 44px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1099px) and (min-height: 700px) {
+  #view-tetris .game-subtitle {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+  #tetris-canvas {
+    width: auto !important;
+    height: auto !important;
+    max-height: min(560px, calc(100dvh - 340px)) !important;
+    max-width: min(300px, 42vw) !important;
+    aspect-ratio: 300 / 600;
+  }
+}
+@media (max-width: 700px) and (min-height: 640px) {
+  #view-crateescape .game-container,
+  #view-gutterlight .game-container,
+  #view-tetris .game-container {
+    height: calc(100dvh - 118px);
+    max-height: calc(100dvh - 118px);
+  }
+  #view-gutterlight .game-subtitle,
+  #view-crateescape .game-subtitle,
+  #view-tetris .game-subtitle {
+    font-size: 14px;
+    -webkit-line-clamp: 2;
+  }
+  #view-gutterlight .game-info,
+  #view-crateescape .game-info {
+    gap: 6px 10px;
+    font-size: 13px;
+    margin: 4px 0;
+  }
+  #view-crateescape .game-controls {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #view-crateescape .game-controls button {
+    padding: 7px 8px;
+    font-size: 13px;
+    min-width: 44px;
+  }
+  #view-tetris .tetris-panel-label {
+    white-space: nowrap;
   }
 }
 
