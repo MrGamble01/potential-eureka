@@ -77,7 +77,7 @@
       '#tycoon-lb-modal li.you .lb-rank{color:#fcd34d}',
       '#tycoon-lb-modal .lb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '#tycoon-lb-modal .lb-val{font-weight:800;color:#3FB950}',
-      '#tycoon-lb-modal .lb-empty{color:#7D8590;font-size:13px;padding:8px 2px}',
+      '#tycoon-lb-modal .lb-empty{display:block;color:#7D8590;font-size:13px;padding:8px 2px;line-height:1.4}',
       '#tycoon-lb-modal .lb-close{width:100%;margin-top:12px}',
       '@media (max-width:640px){#tycoon-lb-modal{padding:10px}#tycoon-lb-modal .lb-actions{flex-direction:column}',
       '#tycoon-lb-modal h2{font-size:22px}}'
@@ -90,7 +90,7 @@
     modal.setAttribute('aria-label', 'Office leaderboard');
     modal.innerHTML = [
       '<div class="lb-panel">',
-      '<div class="lb-kicker">End of run</div>',
+      '<div class="lb-kicker">This run</div>',
       '<h2>Office leaderboard</h2>',
       '<div class="lb-sub">The company valuation on the chip. Your best run stays. Top 20, and your row if you are further down.</div>',
       '<div class="lb-now"><span>This run</span><strong id="tycoon-lb-val">$0</strong></div>',
@@ -202,6 +202,16 @@
     bind('open-leaderboard-btn');
     bind('win-leaderboard-btn');
     bind('ipo-leaderboard-btn');
+    bind('valuation-chip');
+    var chip = document.getElementById('valuation-chip');
+    if (chip && !chip.__lbKeys) {
+      chip.__lbKeys = true;
+      chip.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        open();
+      });
+    }
 
     async function refresh(keepStatus) {
       showValue();

@@ -9,9 +9,17 @@ const index = readFileSync(join(root, 'index.html'), 'utf8');
 const views = readFileSync(join(root, 'js/view-assets.js'), 'utf8');
 
 test('the service worker stamp moved past the December 6 shell', () => {
-  assert.match(sw, /const SW_VERSION = 'eureka-20261224-fivehud'/);
+  assert.match(sw, /const SW_VERSION = 'eureka-20261224-tycoonhud6'/);
+  assert.doesNotMatch(sw, /eureka-20261224-tycoonhud5/);
+  assert.doesNotMatch(sw, /eureka-20261224-tycoonpass/);
+  assert.doesNotMatch(sw, /eureka-20261224-tycoonfix/);
+  assert.doesNotMatch(sw, /eureka-20261224-tycoonplay/);
+  assert.doesNotMatch(sw, /eureka-20261224-fivehud/);
   assert.doesNotMatch(sw, /eureka-20261224-playedhud/);
-  assert.doesNotMatch(sw, /eureka-20261224-tycoonhud/);
+  assert.doesNotMatch(sw, /eureka-20261224-tycoonhud'/);
+  assert.doesNotMatch(sw, /eureka-20261224-tycoonhud2/);
+  assert.doesNotMatch(sw, /eureka-20261224-tycoonhud3/);
+  assert.doesNotMatch(sw, /eureka-20261224-tycoonhud4/);
   assert.doesNotMatch(sw, /eureka-20261223-tycoonhud/);
   assert.doesNotMatch(sw, /eureka-20261221-quickquiet/);
   assert.doesNotMatch(sw, /eureka-20261221-fourquiet/);

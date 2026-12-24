@@ -157,8 +157,14 @@
 
   function paint(ev) {
     if (!rootEl) return;
-    if (!ev) { rootEl.innerHTML = ''; rootEl.style.display = 'none'; return; }
+    if (!ev) {
+      rootEl.innerHTML = '';
+      rootEl.style.display = 'none';
+      rootEl.classList.remove('open');
+      return;
+    }
     rootEl.style.display = 'block';
+    rootEl.classList.add('open');
     var buttons = '';
     for (var i = 0; i < ev.choices.length; i++) {
       var c = ev.choices[i];
@@ -229,6 +235,7 @@
       rootEl = document.createElement('div');
       rootEl.id = 'desk-event';
       rootEl.setAttribute('role', 'dialog');
+      rootEl.setAttribute('aria-modal', 'true');
       rootEl.setAttribute('aria-label', 'Office event');
       rootEl.style.cssText = 'display:none;position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:280;width:min(420px,calc(100vw - 24px))';
       document.body.appendChild(rootEl);

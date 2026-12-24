@@ -166,6 +166,18 @@
       border-right: 1px solid rgba(255,255,255,0.14);
       border-bottom: 1px solid rgba(255,255,255,0.14);
     }
+    /* A tip centered on a left-edge control used to hang off a phone.
+       Keep the whole bubble on screen, and drop it under the control
+       when there is no room above. */
+    #ui-tooltip.tip-below {
+      transform: translate(-50%, 10px);
+    }
+    #ui-tooltip.tip-below::after {
+      bottom: auto; top: -5px;
+      border-right: 0; border-bottom: 0;
+      border-left: 1px solid rgba(255,255,255,0.14);
+      border-top: 1px solid rgba(255,255,255,0.14);
+    }
 
     /* ── Confetti overlay (fires on season wins) ─────── */
     #confetti-layer {
@@ -320,6 +332,50 @@
     }
     #next-action-card .na-sub {
       font-size: 12px; color: #d0d7de; line-height: 1.35;
+      white-space: pre-line;
+    }
+    #next-action-card.na-down .na-sub { color: #ffb4a8; }
+    /* An open dialog owns the screen. The Games pill sits above every
+       office modal, so Help and the leaderboard used to keep a live
+       exit sitting on the dimmed overlay. */
+    body:has([role="dialog"].open) .ea-back--float {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    /* A desk event sits under the fire dialog in z-order, but the
+       choice card still painted through Let them go. One decision
+       at a time. The event itself is a dialog, so it stays up. */
+    body:has([role="dialog"].open:not(#desk-event)) #desk-event {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    /* Notices kept sliding over Let them go and the office event. */
+    body:has([role="dialog"].open) #toast-container {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    /* The investor banner sits under the fire and Help overlays in
+       z-order, but the gold card still read through Let them go. */
+    body:has([role="dialog"].open) #investor-banner {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    /* Desk labels, the debt outage, and hover tips sit above the
+       dimmed overlay. Let them go and the leaderboard own the screen. */
+    body:has([role="dialog"].open) #labels,
+    body:has([role="dialog"].open) #debt-outage,
+    body:has([role="dialog"].open) #ui-tooltip {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #desk-event button { min-height: 44px; }
+    /* Let them go, Help, and the leaderboard own the screen. The next
+       step stayed readable on the dimmed laptop desk and sat on the
+       phone overlay. One decision at a time. */
+    body:has([role="dialog"].open) #next-action-card,
+    body:has(#tycoon-lb-modal.open) #next-action-card {
+      visibility: hidden;
+      pointer-events: none;
     }
     /* On phones the sidebar is hidden behind a drawer toggle, so the
        Next Action card — the most important "what now" affordance —
@@ -632,7 +688,7 @@
     #toast-container {
       position: fixed; bottom: 90px; right: 18px;
       display: flex; flex-direction: column; gap: 8px;
-      pointer-events: none; z-index: 50; max-width: 280px;
+      pointer-events: none; z-index: 310; max-width: 280px;
     }
     .toast {
       background: rgba(13,17,23,0.96); color: #E6EDF3;
@@ -697,10 +753,13 @@
 
     /* ── Rush hour tint ───────────────────────────────── */
     #status-bar.rush {
-      background: rgba(245,158,11,0.18)!important; color: #f59e0b!important;
-      border-color: rgba(245,158,11,0.3)!important;
+      /* The pale wash disappeared on the bright office floor. Keep a
+         dark chip so Session, valuation, and RUSH stay readable. */
+      background: rgba(42,28,8,0.94)!important; color: #fde68a!important;
+      border-color: rgba(245,158,11,0.55)!important;
     }
-    #status-bar.rush .sep { color: rgba(245,158,11,0.35)!important; }
+    #status-bar.rush .sep { color: rgba(253,230,138,0.5)!important; }
+    #status-bar.rush #valuation-chip { color: #67e8f9!important; }
 
     /* ── Funding rounds ───────────────────────────────── */
     .fund-btn {
@@ -921,6 +980,10 @@
     .goal-header #goal-pct { color: #fcd34d; font-size: 11px; }
     .goal-header .goal-meta {
       display: inline-flex; align-items: center; gap: 8px;
+      flex-wrap: nowrap; min-width: 0;
+    }
+    .goal-header .goal-meta > span {
+      white-space: nowrap;
     }
     /* The bar ignores pointers so the office stays clickable.
        These three lobby chips are real controls; they have to
@@ -1090,6 +1153,15 @@
     @keyframes goalPulse {
       50% { transform: translateX(-50%) scale(1.03); border-color: rgba(252,211,77,0.9); }
     }
+    /* Phone and iPad pin the season chip to the left edge. The laptop
+       pulse recenters with translateX(-50%), which shoved the chip
+       off the screen on the first ship. */
+    @media (max-width: 900px) {
+      @keyframes goalPulseChip {
+        50% { transform: scale(1.03); border-color: rgba(252,211,77,0.9); }
+      }
+      #goal-hud.goal-pulse { animation-name: goalPulseChip; }
+    }
     /* Tablet landscape keeps the always-on column, so Floors, the
        feed, and the camera have to sit beside it instead of under it. */
     @media (min-width: 901px) and (max-width: 1099px) {
@@ -1223,7 +1295,8 @@
       -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
     }
     .dash-hero .h-sub { font-size:10px; color:#7D8590; margin-top:3px; }
-    #valuation-chip { color:#67e8f9; font-weight:800; font-variant-numeric:tabular-nums; display:inline-block; }
+    #valuation-chip { color:#67e8f9; font-weight:800; font-variant-numeric:tabular-nums; display:inline-block; pointer-events:auto; cursor:pointer; }
+    #valuation-chip:focus-visible { outline: 2px solid #67e8f9; outline-offset: 3px; border-radius: 4px; }
     @keyframes valPulse { 0%,100%{ transform:none; text-shadow:none; } 40%{ transform:scale(1.28); text-shadow:0 0 14px rgba(103,232,249,0.85); } }
     #valuation-chip.pulse { animation: valPulse 0.6s ease; }
     @media (prefers-reduced-motion: reduce) { #valuation-chip.pulse { animation: none; } }
@@ -1525,6 +1598,29 @@
          on mobile; banner now starts at 122px. */
       #investor-banner { top: 122px; padding: 6px 10px; font-size: 12px; gap: 8px; }
       #investor-banner .ib-icon { font-size: 18px; }
+    }
+    /* Phone metrics run down the right edge. The investor banner at
+       152px sat on Revenue and Rate. */
+    @media (max-width: 480px) {
+      #investor-banner { top: 196px; max-width: calc(100vw - 24px); }
+    }
+    /* The office event card started at 84px and sat on Revenue and
+       Rate. Park it under the phone metrics, and under the iPad chips. */
+    @media (max-width: 900px) {
+      #desk-event { top: 128px !important; }
+    }
+    @media (max-width: 480px) {
+      #desk-event { top: 196px !important; }
+    }
+    /* The hire drawer is not a dialog, so an office event used to
+       land on Hire and Fire while the list was open. */
+    @media (max-width: 900px) {
+      body:has(#desk-event.open) #left-panel,
+      body:has(#desk-event.open) #drawer-backdrop,
+      body:has(#desk-event.open) #sidebar-toggle {
+        visibility: hidden;
+        pointer-events: none;
+      }
     }
 
     /* ── Activity feed ────────────────────────────────── */
@@ -1902,7 +1998,7 @@
       #status-bar { max-width: calc(100vw - 260px); font-size: 10px; }
       /* Investor banner moves below the goal HUD on small phones so
          the two don't stack on top of each other. */
-      #investor-banner { top: 152px; }
+      #investor-banner { top: 196px; }
     }
 
     /* Stop the hire drawer above the next-step card.
@@ -2050,6 +2146,14 @@
         transform: none !important;
       }
     }
+    /* Laptop purchase column is 300px. A banner at 292px covered the
+       next-step card until the notice tray parked it. */
+    @media (min-width: 1100px) {
+      body:not(:has([role="dialog"].open)) .career-toast {
+        left: 328px !important;
+        width: min(320px, calc(100vw - 680px)) !important;
+      }
+    }
   </style>
   <link rel="stylesheet" href="/css/arcade-chrome.css">
   <style>
@@ -2106,13 +2210,52 @@
     /* Laptop purchase column: one radius, one title size, costs that
        read at the same scale as the stat card. Phones keep the drawer. */
     @media (min-width: 1100px) {
-      html.hud #left-panel { width: 300px; gap: 12px; top: 14px; bottom: 14px; padding-top: 52px; box-sizing: border-box; }
+      /* Start the desk under Games. The old 52px pad cleared the pill
+         until the column scrolled, then cards slid under it and the
+         next step left the screen. */
+      /* Desk work bars live in #labels at z-index 5. The laptop column
+         had no stack order, so those bars painted through Next step
+         and the team cards once engineers were at their desks. */
+      html.hud #left-panel { width: 300px; gap: 12px; top: 58px; bottom: 14px; padding-top: 8px; box-sizing: border-box; z-index: 22; }
+      /* The next step stays put. The rest of the desk scrolls under
+         it, so a roster card cannot slide through the recommendation. */
+      html.hud #left-panel { overflow: hidden; }
+      html.hud #left-scroll {
+        display: flex; flex-direction: column; gap: inherit;
+        flex: 1 1 auto; min-height: 0;
+        overflow-y: auto; overflow-x: hidden;
+        scrollbar-width: thin; scrollbar-color: rgba(108,99,255,0.4) transparent;
+        /* Panel blur escaped the scroll clip, so Team morale slid
+           through the pinned next step after the desk moved. */
+        position: relative; z-index: 1;
+        transform: translateZ(0);
+        clip-path: inset(0);
+        margin-top: 0;
+        padding-top: 8px;
+      }
+      /* Keep a scrolled control from parking half under the pinned
+         next step. settleDeskScroll finishes the hide after the desk moves. */
+      html.hud #left-scroll.is-scrolled {
+        scroll-padding-top: 8px;
+      }
+      html.hud #next-action-card {
+        flex: 0 0 auto;
+        position: relative; z-index: 2;
+        background: #12161f;
+        box-shadow: 0 8px 0 0 #0b0d12;
+      }
       /* Floors sits beside the column, not on the payroll line. */
       html.hud #elevator-btn { left: 328px; bottom: 18px; z-index: 23; }
       /* The camera clears the milestone chips in the bottom-right stack. */
       html.hud #tyc-moments { bottom: calc(240px + env(safe-area-inset-bottom, 0px)); }
       html.hud #left-panel .panel,
       html.hud #upgrades { border-radius: 16px; padding: 14px 16px; }
+      /* Blur on a scrolled card painted outside the desk clip. */
+      html.hud #left-scroll .panel,
+      html.hud #left-scroll #upgrades {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
       html.hud .stat-line { font-size: 13px; }
       html.hud .hire-btn { border-radius: 10px; min-height: 44px; font-size: 14px; }
       html.hud .upg-btn {
@@ -2128,17 +2271,26 @@
         html.hud #left-panel { gap: 8px; }
       }
       @media (max-height: 850px) {
-        /* Premium Tier's last line sat on the panel edge at 1280x800. */
-        html.hud #left-panel { gap: 6px; bottom: 4px; padding-top: 46px; }
+        /* Premium Tier's last line sat on the panel edge at 1280x800.
+           Enterprise Tier's card still kissed the bottom of that desk. */
+        html.hud #left-panel { gap: 5px; bottom: 8px; padding-top: 8px; }
+        html.hud #left-scroll { padding-bottom: 10px; }
         html.hud #left-panel .panel,
-        html.hud #upgrades { padding: 10px 14px; }
-        html.hud .upg-btn { padding: 8px 12px; }
+        html.hud #upgrades { padding: 8px 14px; }
+        html.hud .upg-btn { padding: 6px 12px; }
         html.hud .upg-btn .cost { margin-top: 2px; }
         html.hud .upg-btn .upg-effect { margin-top: 1px; }
         html.hud #settings-panel .setting-row { padding: 4px 2px; }
         html.hud #settings-panel .hire-btn { margin-top: 2px !important; }
         html.hud #settings-panel #rival-pace,
         html.hud #settings-panel #open-help-btn { margin-top: 6px; }
+      }
+      /* 1366x768 is a short laptop too. Enterprise Tier's last line
+         sat on the panel edge after the 800px desk already fitted. */
+      @media (max-height: 780px) {
+        html.hud #left-panel { bottom: 4px; }
+        html.hud #upgrades { padding: 6px 12px; }
+        html.hud .upg-btn { padding: 6px 12px; }
       }
       html.hud .team-card { border-radius: 12px; padding: 12px 12px 12px 14px; }
       html.hud .team-card .who { font-size: 15px; }
@@ -2155,7 +2307,7 @@
         transform: translateX(-50%);
         width: min(360px, calc(100vw - 680px));
         max-width: min(360px, calc(100vw - 680px));
-        z-index: 40;
+        z-index: 310;
       }
       html.hud #toast-container .career-toast,
       html.hud #toast-container .spark-toast,
@@ -2256,8 +2408,21 @@
       body:not(:has([role="dialog"].open)):not(:has(#left-panel.open)) .career-toast {
         bottom: calc(276px + env(safe-area-inset-bottom, 0px)) !important;
       }
+      /* The banner is content-box, so padding sat outside the
+         100vw-24 width and the gold edge ran off a 390px phone. */
+      .career-toast {
+        box-sizing: border-box !important;
+        width: min(420px, calc(100vw - 24px)) !important;
+        max-width: calc(100vw - 24px) !important;
+      }
       #toast-container {
         bottom: calc(372px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      /* The open hire drawer is the decision. Notices that stayed up
+         painted across Pay it down and the Seed button. */
+      body:has(#left-panel.open) #toast-container {
+        visibility: hidden;
+        pointer-events: none;
       }
     }
     /* iPad portrait parks the next-step card on the bottom edge, where
@@ -2282,6 +2447,28 @@
     /* Tablet landscape: the later feed rule used to pin Live Feed at
        232px, which painted through the stat card. Notices also sat on
        the season bar. Stack them under that bar, left of the card. */
+    /* The debt outage sat on the season bar on a laptop and on the
+       next-step card on a phone. Park it above both. */
+    @media (min-width: 1100px) and (min-height: 700px) {
+      #debt-outage {
+        bottom: 188px !important;
+        z-index: 41 !important;
+      }
+    }
+    @media (max-width: 480px) {
+      #debt-outage {
+        bottom: calc(168px + env(safe-area-inset-bottom, 0px)) !important;
+        left: 12px !important;
+        right: 12px !important;
+        transform: none !important;
+        max-width: none !important;
+      }
+    }
+    @media (min-width: 481px) and (max-width: 900px) {
+      #debt-outage {
+        bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+    }
     @media (min-width: 901px) and (max-width: 1099px) {
       #activity-feed { top: 254px; }
       html.hud #toast-container { bottom: 248px !important; right: 72px; }
@@ -2317,7 +2504,7 @@
   <span id="session-chip">Session 00m 00s</span>
   <span id="season-badge">S1</span>
   <span class="sep" id="val-sep">|</span>
-  <span id="valuation-chip" tabindex="0" title="Company valuation — a momentum-weighted estimate from your cash, recurring revenue, live earn rate, and users. Watch it climb.">💎 $0</span>
+  <span id="valuation-chip" tabindex="0" role="button" title="Company valuation — click for the office leaderboard. A momentum-weighted estimate from your cash, recurring revenue, live earn rate, and users.">💎 $0</span>
   <span class="sep" id="trophy-sep" style="display:none">|</span>
   <span id="trophy-badge" style="display:none;color:#fcd34d;font-weight:800">🏆 0</span>
   <span class="sep" id="rush-sep" style="display:none">|</span>
@@ -2449,7 +2636,7 @@
     <div class="ach-progress" style="text-align:center">The first minute</div>
     <div style="font-size:15px;line-height:1.55;color:#cdd5df;margin:10px 4px 14px">
       <div style="margin:8px 0">You start with enough cash for one hire. The season bar tracks <strong style="color:#fcd34d">$25k</strong> in revenue.</div>
-      <div style="margin:8px 0"><strong style="color:#fcd34d">1.</strong> <strong>Hire an engineer</strong> for $75. The blue Hire card does it. They sit at a desk and ship features for cash.</div>
+      <div style="margin:8px 0"><strong style="color:#fcd34d">1.</strong> <strong>Hire an engineer</strong> for $75. The Hire Engineer button does it. They sit at a desk and ship features for cash.</div>
       <div style="margin:8px 0"><strong style="color:#fcd34d">2.</strong> The first feature pays, cash pops, and the bar moves. That is the whole loop.</div>
       <div style="margin:8px 0"><strong style="color:#fcd34d">3.</strong> Fill the bar, then IPO for the next season.</div>
     </div>
@@ -3380,17 +3567,30 @@ const TipUI = (() => {
       node.style.top = top + 'px';
       return;
     }
-    // Center above the element, clamped to viewport.
-    const x = Math.max(8, Math.min(window.innerWidth - 8, rect.left + rect.width / 2));
+    // Center above the element. The bubble is translated by half its
+    // width, so clamping the center to 8px still hung "Can't hire"
+    // off a 390px phone. Clamp the box, and flip below if needed.
+    node.classList.remove('tip-below');
+    const tipW = node.offsetWidth || 160;
+    const tipH = node.offsetHeight || 36;
+    const half = Math.min(tipW, window.innerWidth - 16) / 2;
+    const x = Math.max(8 + half, Math.min(window.innerWidth - 8 - half, rect.left + rect.width / 2));
+    const above = rect.top - tipH - 10 >= 8;
+    node.classList.toggle('tip-below', !above);
     node.style.left = x + 'px';
-    node.style.top  = rect.top + 'px';
+    node.style.top = (above ? rect.top : rect.bottom) + 'px';
   }
 
   function textFor(target) {
     return target.getAttribute('data-tip') || target.getAttribute('title') || '';
   }
 
+  function dialogOpen() {
+    return !!document.querySelector('[role="dialog"].open');
+  }
+
   function show(target) {
+    if (dialogOpen()) return;
     const text = textFor(target);
     if (!text) return;
     clearTimeout(hideTimer);
@@ -3402,6 +3602,7 @@ const TipUI = (() => {
       target.removeAttribute('title');
     }
     showTimer = setTimeout(() => {
+      if (dialogOpen()) return;
       const node = ensureEl();
       node.textContent = text;
       node.classList.add('visible');
@@ -3446,6 +3647,12 @@ const TipUI = (() => {
   window.addEventListener('scroll', hide, true);
   window.addEventListener('resize', hide);
   window.addEventListener('blur', hide);
+  // A click re-renders the desk, so mouseout never fires and the tip
+  // used to sit on the season bar after Sprint or a hire.
+  document.addEventListener('pointerdown', hide, true);
+  document.addEventListener('click', () => {
+    if (activeTarget && !activeTarget.isConnected) hide();
+  }, true);
 
   return { hide };
 })();
@@ -7468,7 +7675,7 @@ const hireLeadershipSectionEl = document.getElementById('hire-leadership-section
 // availability + cost, or null if affordable (so the caller shows the
 // normal price). Keeps every hire button using the same phrasing.
 function hireLockReason(hasSeat, cost) {
-  if (!hasSeat) return 'Add desks first';
+  if (!hasSeat) return 'Expand office first';
   if (state.cash < cost) return `Need $${fmtCash(cost - state.cash)} more`;
   return null;
 }
@@ -7626,7 +7833,9 @@ function openFireModal(w) {
   const pay = staffPay(w);
   const q = typeof TycoonStaff !== 'undefined' ? TycoonStaff.quote(pay, featurePrice, w.externalMult || 1) : null;
   const severanceDue = q ? q.severance : pay * 2;
-  const ship = q ? q.shippingPerMin : 0;
+  const revealed = typeof TycoonStaff !== 'undefined' && TycoonStaff.qualityRevealed(w.shipped || 0);
+  const qMult = revealed && TycoonStaff.qualityMult ? TycoonStaff.qualityMult(w.quality) : 1;
+  const ship = Math.round((q ? q.shippingPerMin : 0) * qMult);
   const drop = q ? q.moraleDrop : 8;
   const back = q ? q.moraleRecover : 5;
   const who = document.getElementById('fire-who');
@@ -7646,6 +7855,11 @@ function openFireModal(w) {
   }
   const modal = document.getElementById('fire-modal');
   if (modal) modal.classList.add('open');
+  // The drawer covers the office on a phone. Close it so Let them go
+  // is the only decision on screen.
+  if (window.matchMedia('(max-width: 900px)').matches && typeof setSidebar === 'function') {
+    setSidebar(false);
+  }
 }
 function confirmFire() {
   const w = fireTarget;
@@ -7675,6 +7889,9 @@ function confirmFire() {
   renderTeamRoster.letGo = true;
   refreshHud();
   saveGame();
+  // The drawer stays open through the confirm. Close it after the
+  // let-go so the payroll toast is not sitting under the team list.
+  if (window.matchMedia('(max-width: 900px)').matches) setSidebar(false);
 }
 document.getElementById('team-roster').addEventListener('click', e => {
   const btn = e.target.closest('[data-fire]');
@@ -7763,7 +7980,7 @@ function renderHirePanel() {
     const maxed = vps.length > 0 && vps[0].tier >= VP_TIERS.length - 1;
     const needsSeat = vps.length === 0;
     const availableSeat = !needsSeat || plots.some(p => p.active && !p.occupied && deskAcceptsRole(p, 'vp'));
-    const vpLock = maxed ? 'Max tier reached' : (!availableSeat ? 'Add desks first' : (state.cash < vcost ? `Need $${fmtCash(vcost - state.cash)} more` : null));
+    const vpLock = maxed ? 'Max tier reached' : (!availableSeat ? 'Expand office first' : (state.cash < vcost ? `Need $${fmtCash(vcost - state.cash)} more` : null));
     hireVpBtnEl.disabled = vpLock !== null;
     hireVpBtnEl.innerHTML = `${vpButtonLabel()}<span class="cost">${maxed ? '' : (vpLock || `$${fmtCash(vcost)}`)}</span>`;
     hireVpBtnEl.title = vpLock ? `Can't promote: ${vpLock}` : `Promote + multiply every shipped feature — $${fmtCash(vcost)}`;
@@ -10532,7 +10749,16 @@ function renderFunding() {
   const ok = r.req();
   fundingBtnEl.innerHTML = `${r.label}<span class="tag">+$${r.amount.toLocaleString()}</span>`;
   fundingBtnEl.disabled = !ok;
-  fundingStatusEl.textContent = ok ? '✅ Ready to raise!' : `🔒 ${r.reqText}`;
+  if (!ok) {
+    fundingStatusEl.style.color = '#f0c36a';
+    fundingStatusEl.textContent = `🔒 ${r.reqText}`;
+  } else if (upcomingDownRound()) {
+    fundingStatusEl.style.color = '#ffb4a8';
+    fundingStatusEl.textContent = 'Down round · morale −12';
+  } else {
+    fundingStatusEl.style.color = '#3FB950';
+    fundingStatusEl.textContent = '✅ Ready to raise!';
+  }
 }
 fundingBtnEl.addEventListener('click', raiseFunding);
 
@@ -10921,6 +11147,7 @@ function raiseFunding() {
     const raised = TycoonEquity.onRaise({ index: fundingRoundIdx, amount: amt, preMoney: preMoney });
     if (raised && raised.morale && typeof changeMorale === 'function') {
       changeMorale(raised.morale, 'Down round — priced under the last post-money');
+      showToast('Down round. Morale −12.', 'rush', 'critical');
     }
   }
   showToast(`🎉 ${r.label} closed! +$${amt.toLocaleString()}${founderHas('angel') ? ' (👼 +25%)' : ''}`, 'milestone');
@@ -10930,6 +11157,10 @@ function raiseFunding() {
   launchConfetti({ pieces: 50, duration: 2400,
     palette: ['#a89ff5', '#fcd34d', '#3FB950', '#fff'] });
   renderFunding();
+  // Revealing the desk scrolled Funding into view. Put the next step
+  // and the team back at the top so the raise does not hide them.
+  const desk = document.getElementById('left-scroll') || document.getElementById('left-panel');
+  if (desk) desk.scrollTop = 0;
 }
 
 // ── Cash state ──
@@ -11192,7 +11423,7 @@ function showSpendPop(amount) {
 const MILESTONES = [
   { at:    50,  msg:'🌱 First Steps — $50!' },
   { at:   250,  msg:'💼 Bootstrapped — $250!' },
-  { at:  1000,  msg:'🚀 Series A — $1k!' },
+  { at:  1000,  msg:'💵 Four figures — $1k!' },
   { at:  5000,  msg:'🦄 Unicorn Mode — $5k!' },
   { at: 25000,  msg:'🏆 IPO Ready — $25k!' },
   { at:100000,  msg:'🎉 EXIT! — $100k!' },
@@ -11250,10 +11481,15 @@ function parkOfficeNotices() {
       if (el.parentElement !== host) host.appendChild(el);
     });
   }
+  if (!parkOfficeNotices._watching && document.body) {
+    parkOfficeNotices._watching = true;
+    new MutationObserver(() => parkOfficeNotices()).observe(document.body, { childList: true });
+  }
   const body = document.getElementById('tray-body');
   const feed = document.getElementById('activity-feed');
   if (body && feed && feed.parentElement !== body) body.appendChild(feed);
 }
+parkOfficeNotices();
 
 function quietTitles() {
   document.querySelectorAll('.panel-title, .feed-title, .na-label').forEach((el) => {
@@ -11264,13 +11500,69 @@ function quietTitles() {
   });
 }
 
+function deskHost() {
+  return document.getElementById('left-scroll') || document.getElementById('left-panel');
+}
+function settleDeskScroll() {
+  const scroll = document.getElementById('left-scroll');
+  if (!scroll || scroll.scrollTop <= 2) return;
+  for (let i = 0; i < 6; i++) {
+    const edge = scroll.getBoundingClientRect().top + 1;
+    let moved = false;
+    const nodes = scroll.querySelectorAll('button, .team-card, .panel-title, .stat-line, .morale-track');
+    for (const el of nodes) {
+      const r = el.getBoundingClientRect();
+      if (r.height < 8 || r.width < 8) continue;
+      if (r.top < edge - 1 && r.bottom > edge + 3) {
+        const before = scroll.scrollTop;
+        scroll.scrollTop += Math.ceil(r.bottom - edge + 2);
+        moved = scroll.scrollTop !== before;
+        break;
+      }
+    }
+    if (!moved) return;
+  }
+}
+function syncDeskScroll() {
+  const panel = document.getElementById('left-panel');
+  if (!panel) return;
+  const laptop = window.matchMedia('(min-width: 1100px)').matches;
+  let scroll = document.getElementById('left-scroll');
+  if (!laptop) {
+    if (!scroll) return;
+    while (scroll.firstChild) panel.appendChild(scroll.firstChild);
+    scroll.remove();
+    return;
+  }
+  if (!scroll) {
+    scroll = document.createElement('div');
+    scroll.id = 'left-scroll';
+    panel.appendChild(scroll);
+    scroll.addEventListener('scroll', () => {
+      scroll.classList.toggle('is-scrolled', scroll.scrollTop > 2);
+    }, { passive: true });
+    scroll.addEventListener('scrollend', settleDeskScroll, { passive: true });
+  }
+  const next = document.getElementById('next-action-card');
+  [...panel.children].forEach((child) => {
+    if (child === scroll || child === next) return;
+    scroll.appendChild(child);
+  });
+  if (next && next.parentElement === panel && panel.firstElementChild !== next) {
+    panel.insertBefore(next, panel.firstChild);
+  }
+}
 function syncFirstMinute() {
   const panel = document.getElementById('left-panel');
   const team = document.getElementById('office-panel');
   if (!panel || !team) return;
+  syncDeskScroll();
+  const host = deskHost();
   const next = document.getElementById('next-action-card');
   const anchor = next && next.parentElement === panel ? next : null;
-  if (anchor && anchor.parentElement === panel && anchor.nextElementSibling !== team) {
+  if (host && host.id === 'left-scroll') {
+    if (host.firstElementChild !== team) host.insertBefore(team, host.firstElementChild);
+  } else if (anchor && anchor.parentElement === panel && anchor.nextElementSibling !== team) {
     anchor.insertAdjacentElement('afterend', team);
   } else if (!anchor && panel.firstElementChild !== team) {
     // Phone parks Next Step on the body, so the hire list has to
@@ -11393,9 +11685,9 @@ function tickCashHud(dt) {
 // NOW from the current state, and surfaces it as a clickable card at
 // the top of the sidebar. Click = perform the action (delegates to
 // the existing hire / buy / upgrade handlers). Priority order is the
-// natural growth curve: first engineer → funding → pricing upgrade →
-// Engineering Pod → hire #2 → BDR → Account Mgmt → AE promote → VP →
-// rooms → later upgrades → IPO.
+// natural growth curve: first engineer → first ship → pricing upgrade →
+// Engineering Pod → hire #2 → funding when cash is short → BDR →
+// Account Mgmt → AE promote → VP → rooms → later upgrades → IPO.
 const nextActionCardEl = document.getElementById('next-action-card');
 const naTitleEl        = document.getElementById('na-title');
 const naSubEl          = document.getElementById('na-sub');
@@ -11405,6 +11697,66 @@ nextActionCardEl.addEventListener('click', () => { if (_naAction) _naAction(); }
 function _clickBtn(id) {
   const el = document.getElementById(id);
   if (el && !el.disabled) el.click();
+}
+function revealFundingDesk() {
+  const panel = document.getElementById('funding-panel');
+  if (!panel) return;
+  if (panel.classList.contains('collapsed')) {
+    panel.classList.remove('collapsed');
+    const cur = loadCollapsedPanels();
+    cur.delete('funding-panel');
+    saveCollapsedPanels(cur);
+  }
+  if (window.matchMedia('(max-width: 900px)').matches && typeof setSidebar === 'function') {
+    setSidebar(true);
+  }
+  panel.scrollIntoView({ block: 'nearest' });
+  settleDeskScroll();
+  const btn = document.getElementById('funding-btn');
+  const scroll = document.getElementById('left-scroll');
+  if (btn && scroll) {
+    const br = btn.getBoundingClientRect();
+    const sr = scroll.getBoundingClientRect();
+    if (br.top < sr.top + 2 || br.bottom > sr.bottom - 2) {
+      btn.scrollIntoView({ block: 'nearest' });
+    }
+  }
+}
+function upcomingDownRound() {
+  if (!window.TycoonEquity || typeof TycoonEquity.hydrate !== 'function') return false;
+  if (typeof fundingRoundIdx !== 'number' || fundingRoundIdx < 1) return false;
+  const saved = TycoonEquity.hydrate(localStorage, fundingRoundIdx);
+  const pre = typeof companyValuation === 'function' ? companyValuation() : 0;
+  return !!(saved && saved.lastPost > 0 && pre < saved.lastPost);
+}
+function firstShipSub() {
+  const pay = typeof featurePrice === 'number' ? featurePrice : 8;
+  let best = 0;
+  for (const w of ideaWorkers) {
+    const p = Number(w && w.workProgress) || 0;
+    if (p > best) best = p;
+  }
+  const pct = Math.max(0, Math.min(99, Math.round(best * 100)));
+  if (pct <= 0) return `Your engineer is writing it. It pays $${pay} and starts the bar.`;
+  return `Writing it — ${pct}%. It pays $${pay} and starts the bar.`;
+}
+function fundingNextCopy(round) {
+  const keep = window.TycoonEquity && typeof TycoonEquity.ownershipAfter === 'function'
+    ? TycoonEquity.pct(TycoonEquity.ownershipAfter(fundingRoundIdx + 1))
+    : '';
+  const base = `+$${round.amount.toLocaleString()} cash` + (keep ? ` · you keep ${keep}` : '');
+  if (!upcomingDownRound()) return base;
+  return base + '\nDown round · morale −12';
+}
+function fundingRoundName(round) {
+  return String(round && round.label || '').replace(/^[^\p{L}\p{N}]+/u, '').trim() || (round && round.label) || 'round';
+}
+function fundingNextStep(round) {
+  return {
+    title: `💰 Raise ${fundingRoundName(round)}`,
+    sub:   fundingNextCopy(round),
+    action: () => { revealFundingDesk(); _clickBtn('funding-btn'); },
+  };
 }
 function _pricingLv()   { return upgLevels['pricing']    || 0; }
 function _growthLv()    { return upgLevels['growth']     || 0; }
@@ -11420,14 +11772,25 @@ function resolveNextAction() {
   // 1. No engineers yet → hire first engineer (covered by starting cash)
   if (ideaWorkers.length === 0) {
     const c = ideaWorkerHireCost();
+    const started = totalFeaturesShipped > 0 || fundingRoundIdx > 0;
     if (_canAfford(c)) return {
-      title: `💻 Hire your first engineer`,
-      sub:   `$${fmtCash(c)} — starts shipping features automatically`,
+      title: started ? `💻 Hire an engineer` : `💻 Hire your first engineer`,
+      sub:   started
+        ? `$${fmtCash(c)} — shipping pauses until someone is at a desk`
+        : `$${fmtCash(c)} — starts shipping features automatically`,
       action: () => _clickBtn('hire-btn'),
     };
+    // After a fire, cash is often short. A waiting round beats sending
+    // the founder back to the chair with no one on payroll.
+    if (started && fundingRoundIdx < FUNDING_ROUNDS.length) {
+      const r = FUNDING_ROUNDS[fundingRoundIdx];
+      if (r.req()) return fundingNextStep(r);
+    }
     return {
-      title: `💼 Walk to your CEO desk and ship`,
-      sub:   `A feature pays $${featurePrice}. The first engineer is $${fmtCash(c)}.`,
+      title: started ? `💼 Walk to your CEO desk and earn the hire` : `💼 Walk to your CEO desk and ship`,
+      sub:   started
+        ? `A feature pays $${featurePrice}. An engineer is $${fmtCash(c)}.`
+        : `A feature pays $${featurePrice}. The first engineer is $${fmtCash(c)}.`,
       action: () => {
         target = { x: CEO_CHAIR_POS.x, z: CEO_CHAIR_POS.z };
         showToast('Walking to the CEO desk. Ship a feature from the chair.', '', 'standard');
@@ -11437,23 +11800,37 @@ function resolveNextAction() {
   // The first feature has to land before "raise money" is the next step.
   // Otherwise the hire feels like it did nothing.
   if (ideaWorkers.length > 0 && totalFeaturesShipped === 0) {
-    const pay = typeof featurePrice === 'number' ? featurePrice : 8;
     return {
       title: 'Watch the first feature ship',
-      sub: `Your engineer is writing it. It pays $${pay} and starts the bar.`,
+      sub: firstShipSub(),
       action: () => showToast('They drop it on your desk. Cash pops when it lands.', '', 'standard'),
     };
   }
-  // 2. Free funding round available (pre-seed is always free-gated to true)
-  if (fundingRoundIdx < FUNDING_ROUNDS.length) {
-    const r = FUNDING_ROUNDS[fundingRoundIdx];
-    if (r.req()) return {
-      title: `💰 Raise ${r.label}`,
-      sub:   `+$${r.amount.toLocaleString()} — free cash, no cost`,
-      action: () => _clickBtn('funding-btn'),
+  // A bugged desk ships at half speed. Buying Faster Ideation while
+  // the red label is up spends cash on a team that is stuck.
+  const bugged = ideaWorkers.filter((w) => w.bugged && !(w.fixingT > 0));
+  if (bugged.length) {
+    const who = bugged.length === 1 ? (bugged[0].name || 'A desk') : `${bugged.length} desks`;
+    return {
+      title: bugged.length === 1 ? 'Fix the bugged desk' : `Fix ${bugged.length} bugged desks`,
+      sub: `${who} ${bugged.length === 1 ? 'ships' : 'ship'} at half speed. Click here or the red desk.`,
+      action: () => startHudHotfix(),
     };
   }
-  // 3. Premium Tier upgrade — the single biggest early-game deal-value lever.
+  // The click already started the 8-second fix. Leaving "Fix the
+  // bugged desk" up made the card look like the tap did nothing.
+  const fixing = ideaWorkers.filter((w) => w.bugged && w.fixingT > 0);
+  if (fixing.length) {
+    const left = Math.max(1, Math.ceil(Math.max(...fixing.map((w) => w.fixingT))));
+    const who = fixing.length === 1 ? (fixing[0].name || 'A desk') : `${fixing.length} desks`;
+    return {
+      title: fixing.length === 1 ? 'Hotfix in progress' : `Hotfixing ${fixing.length} desks`,
+      sub: `${left}s — ${who} ${fixing.length === 1 ? 'ships' : 'ship'} again when it lands.`,
+      action: () => showToast(`🔧 Hotfix in progress (${left}s)…`, '', 'standard'),
+    };
+  }
+  // 2. Premium Tier upgrade — the single biggest early-game deal-value lever.
+  // Funding waits until the cash cannot buy this or another desk.
   const pricingUpg = UPGRADES.find(u => u.id === 'pricing');
   if (pricingUpg && _pricingLv() < pricingUpg.max) {
     const c = upgCost(pricingUpg);
@@ -11482,6 +11859,13 @@ function resolveNextAction() {
       sub:   `$${fmtCash(c)} — more engineers = more features shipped`,
       action: () => _clickBtn('hire-btn'),
     };
+  }
+  // Raise only after the desk can spend the cash it already has.
+  // Pre-seed used to jump the queue, then Seed landed on the same
+  // minute because all-time cash crossed $500.
+  if (fundingRoundIdx < FUNDING_ROUNDS.length) {
+    const r = FUNDING_ROUNDS[fundingRoundIdx];
+    if (r.req()) return fundingNextStep(r);
   }
   // 6. Sales Corner + a BDR = a second revenue path.
   const salesCorner = ROOM_DEFS.find(r => r.id === 'right');
@@ -11600,6 +11984,7 @@ function renderNextAction() {
   nextActionCardEl.style.display = 'flex';
   naTitleEl.textContent = rec.title;
   naSubEl.textContent   = rec.sub;
+  nextActionCardEl.classList.toggle('na-down', upcomingDownRound() && /^💰 Raise /.test(rec.title || ''));
   _naAction = rec.action;
   nextActionCardEl.style.cursor = rec.action ? 'pointer' : 'default';
   nextActionCardEl.style.opacity = rec.action ? '1' : '0.7';
@@ -11962,9 +12347,10 @@ function maybeShipBug(w) {
   if (w.bugged || Math.random() >= BUG_CHANCE) return;
   w.bugged = true;
   w.fixingT = 0;
-  showToast(`🐛 ${w.name || 'An engineer'} shipped a bug — click their desk to hotfix it`, 'event', 'critical');
+  showToast(`🐛 ${w.name || 'An engineer'} shipped a bug — click Next step or the red desk`, 'event', 'critical');
   addFeedEntry('🐛 Bug in production — a desk needs a hotfix');
   SFX.error && SFX.error();
+  renderNextAction();
 }
 function updateBugs(dt) {
   for (const w of ideaWorkers) {
@@ -11975,6 +12361,7 @@ function updateBugs(dt) {
         w.bugged = false;
         showToast('✅ Hotfix deployed', 'good', 'standard');
         addFeedEntry('✅ Hotfix deployed — back to full speed');
+        renderNextAction();
       }
     }
   }
@@ -11987,10 +12374,23 @@ function tryFixBugAt(ray) {
     if (hits.length) {
       w.fixingT = BUG_FIX_SECS;
       showToast(`🔧 Hotfix in progress (${BUG_FIX_SECS}s)…`, '', 'standard');
+      renderNextAction();
       return true;
     }
   }
   return false;
+}
+// The next-step card is the phone's main control. Telling the player
+// to click a desk, then doing nothing when they tap the card, left
+// the office stuck at half speed.
+function startHudHotfix() {
+  const stuck = ideaWorkers.filter((w) => w.bugged && !(w.fixingT > 0));
+  if (!stuck.length) return;
+  for (const w of stuck) w.fixingT = BUG_FIX_SECS;
+  showToast(stuck.length === 1
+    ? `🔧 Hotfix in progress (${BUG_FIX_SECS}s)…`
+    : `🔧 Hotfixing ${stuck.length} desks (${BUG_FIX_SECS}s)…`, '', 'standard');
+  renderNextAction();
 }
 
 // ── Office pet (TYC-6): wanders desk to desk, tops up team morale ──
@@ -12650,6 +13050,7 @@ function syncNextActionPlacement() {
   } else if (!mobile && !inSidebar) {
     leftPanelEl.insertBefore(nextActionCardEl, leftPanelEl.firstChild);
   }
+  if (typeof syncDeskScroll === 'function') syncDeskScroll();
 }
 syncNextActionPlacement();
 window.addEventListener('resize', syncNextActionPlacement);
@@ -13025,7 +13426,12 @@ function openingGrant() {
 }
 function studioMemoryReady() {
   const r = loadRecord();
-  return r.beats > 0 || r.cash > openingGrant() || loadLetter().read > 0 || prestigeLevel > 0
+  // The house record updates as soon as this sitting beats the opening
+  // grant. That used to dump best / history / ring / emp #1 onto the
+  // season bar after the first raise. Only a mark that stood when the
+  // player sat down counts as a returning story.
+  const standing = recordMark == null ? r.cash : recordMark;
+  return r.beats > 0 || standing > openingGrant() || loadLetter().read > 0 || prestigeLevel > 0
     || (typeof endowed !== 'undefined' && endowed);
 }
 function refreshRecordChip() {
@@ -14764,8 +15170,45 @@ function updateLabels() {
       const w = wants[i];
       el.className = w.cls; el.textContent = w.text;
       el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; el.style.display = 'block';
+      el.style.visibility = '';
       el.style.background = w.bg || '';
-    } else { el.style.display = 'none'; el.style.background = ''; }
+    } else { el.style.display = 'none'; el.style.visibility = ''; el.style.background = ''; }
+  }
+  // Desk labels are centered on the worker. On a phone that put
+  // "click to fix" and "Wait · BDR" half off the screen, and two
+  // bug labels stacked on the same desk row.
+  const placed = [];
+  for (let i = 0; i < wants.length; i++) {
+    const el = labelPool[i];
+    if (!el || el.style.display === 'none') continue;
+    const r = el.getBoundingClientRect();
+    let dx = 0;
+    let dy = 0;
+    if (r.left < 8) dx = 8 - r.left;
+    if (r.right > window.innerWidth - 8) dx = (window.innerWidth - 8) - r.right;
+    if (r.top < 8) dy = 8 - r.top;
+    for (const prev of placed) {
+      const overlapX = r.left + dx < prev.right && r.right + dx > prev.left;
+      const overlapY = r.top + dy < prev.bottom && r.bottom + dy > prev.top;
+      if (overlapX && overlapY) dy -= (r.bottom + dy - prev.top + 4);
+    }
+    if (dx || dy) {
+      el.style.left = (parseFloat(el.style.left) + dx) + 'px';
+      el.style.top = (parseFloat(el.style.top) + dy) + 'px';
+    }
+    // The laptop column is transparent between cards. A desk bar or
+    // pay label behind that column showed through the gaps.
+    if (window.innerWidth >= 1100) {
+      const panel = document.getElementById('left-panel');
+      const pr = panel ? panel.getBoundingClientRect() : null;
+      const box = el.getBoundingClientRect();
+      if (pr && box.right > pr.left && box.left < pr.right && box.bottom > pr.top && box.top < pr.bottom) {
+        el.style.visibility = 'hidden';
+        continue;
+      }
+    }
+    const next = el.getBoundingClientRect();
+    placed.push({ left: next.left, right: next.right, top: next.top, bottom: next.bottom });
   }
 }
 
@@ -14966,6 +15409,10 @@ function frameBody(now) {
     updateMetricsHUD();
     updateLabels();
     tycoonScore();
+    if (ideaWorkers.length > 0 && totalFeaturesShipped === 0 && naSubEl) {
+      naSubEl.textContent = firstShipSub();
+    }
+    if (ideaWorkers.some((w) => w.bugged)) renderNextAction();
   }
 
   tickCashHud(dt);
@@ -16477,7 +16924,8 @@ syncLobbyProps();
 if (window.TycoonDesk && TycoonDesk.attach) {
   TycoonDesk.attach({
     busy: function () {
-      return !!document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open')
+      return !!document.querySelector('#win-modal.open, #tip-modal.open, #founder-modal.open, #fire-modal.open, #ipo-modal.open, #theme-modal.open, #board-modal.open, #wall-modal.open, #help-modal.open, #dash-modal.open, #achievements-modal.open, #elevator-modal.open, #tycoon-lb-modal.open')
+        || (window.matchMedia('(max-width: 900px)').matches && document.getElementById('left-panel') && document.getElementById('left-panel').classList.contains('open'))
         || (typeof acqOffer !== 'undefined' && acqOffer)
         || (typeof onsiteOffer !== 'undefined' && onsiteOffer)
         || (typeof launchOffer !== 'undefined' && launchOffer)

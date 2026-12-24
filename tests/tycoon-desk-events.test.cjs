@@ -94,6 +94,12 @@ test('a busy office postpones the card instead of stacking one', () => {
   assert.equal(run.tick({ engineers: 1, busy: false }).id, 'outage');
 });
 
+test('an open office event marks itself as the dialog on screen', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'tycoon/desk-events.js'), 'utf8');
+  assert.match(src, /rootEl\.classList\.add\('open'\)/);
+  assert.match(src, /aria-modal', 'true'/);
+});
+
 test('the cooldown sidecar never writes the game save', () => {
   const mem = new Map();
   const store = {
