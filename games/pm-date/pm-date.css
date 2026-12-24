@@ -551,6 +551,13 @@ body:has(#title-card:not([hidden])) .lap-keys { display: none; }
   line-height: 1.45;
 }
 
+.how-coarse { display: none; }
+
+@media (hover: none) and (pointer: coarse) {
+  .how-fine { display: none; }
+  .how-coarse { display: block; }
+}
+
 .lede { font-size: 17px; }
 
 label { display: block; margin: 14px 0 6px; font-size: 14px; }

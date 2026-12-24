@@ -1125,6 +1125,12 @@ canvas.game-canvas {
     max-width: min(300px, 42vw) !important;
     aspect-ratio: 300 / 600;
   }
+  #gutter-canvas {
+    width: min(100%, calc((100dvh - 280px) * 640 / 360)) !important;
+    max-width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 640 / 360;
+  }
 }
 @media (max-width: 700px) and (min-height: 640px) {
   #view-crateescape .game-container,
@@ -1156,6 +1162,16 @@ canvas.game-canvas {
   }
   #view-tetris .tetris-panel-label {
     white-space: nowrap;
+  }
+  /* The 16:9 green is width-bound on a phone. Keep it under the HUD
+     and put the putt buttons right beneath it, instead of floating
+     the board in the leftover cabinet. */
+  #view-gutterlight .canvas-wrapper {
+    flex: 0 0 auto;
+    align-items: flex-start;
+  }
+  #view-gutterlight .game-controls {
+    margin-top: 10px;
   }
 }
 
