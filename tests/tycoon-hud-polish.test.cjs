@@ -1,0 +1,30 @@
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+test('laptop and phone office keep the hire first and the season bar clear', () => {
+  const play = readFileSync(join(__dirname, '..', 'tycoon/play.html'), 'utf8');
+  assert.match(play, /panel\.insertBefore\(team, panel\.firstElementChild\)/);
+  assert.match(play, /function studioMemoryReady\(\)/);
+  assert.match(play, /r\.cash <= 0 \|\| !studioMemoryReady\(\)/);
+  assert.match(play, /html\.hud #tyc-sky \{ bottom: 214px; \}/);
+  assert.match(play, /@media \(max-height: 920px\) \{\s*html\.hud #left-panel \{ gap: 8px; \}/);
+  assert.match(play, /html\.hud #left-panel \{\s*top: calc\(var\(--hud-top-safe, 64px\) \+ env\(safe-area-inset-top, 0px\)\);\s*padding-top: 10px;/);
+  assert.match(play, /#tyc-sky \{ bottom: calc\(104px \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
+  assert.match(play, /body:has\(#left-panel\.open\) #metrics-hud \{ display: none; \}/);
+  assert.match(play, /body:has\(#left-panel\.open\) #tyc-sky \{ visibility: hidden; \}/);
+  assert.match(play, /body:has\(#left-panel\.open\) #tyc-moments \{\s*left: auto;/);
+  assert.match(play, /@media \(max-width: 900px\) and \(min-width: 481px\) \{\s*#left-panel \{\s*bottom: calc\(108px \+ env\(safe-area-inset-bottom, 0px\)\);/);
+  assert.match(play, /The season bar tracks/);
+  assert.match(play, /#help-modal \.ach-panel/);
+  assert.match(play, /if \(a\.id === 'first_hire'\) noteAchievement/);
+  assert.match(play, /html\.hud #left-panel \{ gap: 6px; bottom: 4px; padding-top: 46px; \}/);
+  assert.match(play, /node\.classList\.toggle\('tip-beside', inLaptopColumn\)/);
+  assert.match(play, /#ui-tooltip\.tip-beside/);
+  assert.match(play, /startup-tycoon-v7/);
+  assert.doesNotMatch(play, /Hostile takeover/);
+  assert.match(play, /id="fire-modal"/);
+  assert.match(play, /id="morale-meter"/);
+  assert.match(play, /id="open-leaderboard-btn"/);
+});
