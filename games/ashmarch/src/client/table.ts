@@ -133,7 +133,7 @@ function home(state: TableState): string {
           <label for="player-name">What should the road call you?</label>
           <input id="player-name" name="playerName" maxlength="40" autocomplete="nickname" placeholder="Nim" required value="${escapeHtml(state.name)}">
           <label for="motive">${escapeHtml(book.motiveLabel)}</label>
-          <input id="motive" name="motive" maxlength="200" placeholder="${escapeHtml(book.motivePlaceholder)}" required value="${escapeHtml(state.motive)}">
+          <input id="motive" name="motive" maxlength="200" placeholder="${escapeHtml(book.motivePlaceholder)}" required value="${escapeHtml(state.motive || book.motivePlaceholder)}">
           <button type="submit" class="primary" ${state.busy ? "disabled" : ""}>${state.busy ? "The road is waking…" : escapeHtml(book.beginLabel)}</button>
           <p class="fine">Saved on this machine. Chronicle: stub. Pictures: a procedural plate. No key, no network. No one else is on this road.</p>
         </form>

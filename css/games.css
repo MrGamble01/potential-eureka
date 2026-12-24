@@ -1112,7 +1112,29 @@ canvas.game-canvas {
     min-height: 44px;
   }
 }
+body:has(#view-crateescape.view.active) #spark-toast {
+  top: auto;
+  bottom: 18px;
+  left: auto;
+  right: 16px;
+  margin: 0;
+}
+@media (max-width: 700px) {
+  body:has(#view-crateescape.view.active) #spark-toast {
+    bottom: 96px;
+  }
+}
 @media (min-width: 701px) and (max-width: 1099px) and (min-height: 700px) {
+  #view-crateescape .game-container {
+    height: calc(100dvh - 118px);
+    max-height: calc(100dvh - 118px);
+  }
+  #crate-canvas {
+    width: min(640px, 86vw, calc((100dvh - 280px) * 480 / 420)) !important;
+    max-width: min(640px, 86vw) !important;
+    height: auto !important;
+    aspect-ratio: 480 / 420;
+  }
   #view-tetris .game-subtitle {
     display: block;
     -webkit-line-clamp: unset;

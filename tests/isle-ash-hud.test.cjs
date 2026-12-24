@@ -39,3 +39,13 @@ test('voxel isle keeps the iPad garden goal off the island and the phone rail to
   assert.match(isle, /#back \.lbl\{display:none\}/);
   assert.match(isle, /audioBox&&audioBox\.height\?audioBox\.bottom:0/);
 });
+
+test('ashmarch keeps a readable 1280 passage, a filled motive, and hides the keyboard hint on touch', () => {
+  assert.match(ash, /max-height:\s*820px[\s\S]*min-height:\s*292px/);
+  assert.match(ash, /max-height:\s*min\(328px,\s*calc\(100dvh - 456px\)\)/);
+  assert.match(ash, /max-height:\s*940px[\s\S]*min-height:\s*280px/);
+  assert.match(ash, /min-height:\s*1041px[\s\S]*min-height:\s*300px/);
+  assert.match(ash, /@media \(hover: none\) and \(pointer: coarse\) \{\s*\.composer-row \.fine \{ display: none; \}/);
+  assert.match(ashJs, /state\.motive \|\| book\.motivePlaceholder/);
+  assert.match(isle, /bottom:calc\(236px \+ env\(safe-area-inset-bottom\)\)/);
+});

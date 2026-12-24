@@ -9855,11 +9855,17 @@ const AgeOfWarGame = (() => {
     if (el) el.hidden = true;
     document.querySelectorAll('.aow-spawn-btn.aow-spawn-next').forEach(b => b.classList.remove('aow-spawn-next'));
   }
+  function coachTouch() {
+    try { return window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900; } catch (e) { return window.innerWidth <= 900; }
+  }
   function coachLine() {
+    const touch = coachTouch();
     if (!coachOrdered && trainingQueue.length === 0) {
       return {
         step: 'spawn',
-        text: 'Click Clubman, or press 1. Your castle is on the left — soldiers march right.',
+        text: touch
+          ? 'Tap Clubman. Your castle is on the left — soldiers march right.'
+          : 'Click Clubman, or press 1. Your castle is on the left — soldiers march right.',
       };
     }
     coachOrdered = true;
@@ -9867,7 +9873,9 @@ const AgeOfWarGame = (() => {
     if (runStats.coinsCollected < 1 && (runStats.time - coachCoinShownAt) < 8) {
       return {
         step: 'coins',
-        text: 'Click the gold coins enemies drop, or drag across them. Missed coins collect themselves.',
+        text: touch
+          ? 'Tap the gold coins enemies drop, or drag across them. Missed coins collect themselves.'
+          : 'Click the gold coins enemies drop, or drag across them. Missed coins collect themselves.',
       };
     }
     if (!coachAgeShownAt) coachAgeShownAt = runStats.time || 0.01;
@@ -9879,8 +9887,12 @@ const AgeOfWarGame = (() => {
     return {
       step: 'age',
       text: ready
-        ? 'Age Up is ready. Press Q, or the Age Up button, for stronger units.'
-        : 'Kills fill the XP bar up top. Age Up (Q) when it fills. Space fires Boulder.',
+        ? (touch
+          ? 'Age Up is ready. Tap Age Up for stronger units.'
+          : 'Age Up is ready. Press Q, or the Age Up button, for stronger units.')
+        : (touch
+          ? 'Kills fill the XP bar up top. Tap Age Up when it fills. Boulder is on the order bar.'
+          : 'Kills fill the XP bar up top. Age Up (Q) when it fills. Space fires Boulder.'),
     };
   }
   function updateCoach() {
