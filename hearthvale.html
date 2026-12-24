@@ -411,7 +411,7 @@
     .goals-text { font-size: 13px; font-weight: 600; line-height: 1.25; margin-bottom: 7px; }
     @media (min-width: 1100px) and (min-height: 700px) {
       .goals-text { font-size: 15px; }
-      #goals { width: 280px; }
+      #goals { width: 320px; }
     }
     .goals-bar { height: 6px; border-radius: 4px; background: rgba(0,0,0,0.35); overflow: hidden; }
     .goals-fill { height: 100%; width: 0%; border-radius: 4px; background: linear-gradient(90deg, #8ec26b, #f2c14e); transition: width .4s ease; }
@@ -522,7 +522,7 @@
     @media (max-width: 1024px) {
       #hud { padding: 48px 10px 6px 10px; font-size: 12px; gap: 6px; }
       #speedctl { display: none; }
-      #goals { top: auto; bottom: 156px; left: 8px; width: 180px; }
+      #goals { top: auto; bottom: 156px; left: 8px; width: 260px; }
       /* The map used to sit in the build bar. Lift it above the tabs. */
       #minimap { bottom: 210px; }
       #hint { display: none; }
@@ -574,7 +574,7 @@
       .resume-long, #resumeHolds { display: none; }
       #dayrail { margin-left: 0; }
       #minimap { top: 92px; bottom: auto; left: 8px; right: auto; width: 104px; height: 78px; }
-      #goals { top: 92px; bottom: auto; left: auto; right: 8px; width: 168px; }
+      #goals { top: 92px; bottom: auto; left: auto; right: 8px; width: min(210px, 54vw); }
       #zoom-ctl {
         display: flex; top: 178px; left: 8px;
       }
@@ -749,10 +749,10 @@
   }
   @media (max-width: 640px) {
     html.hud-b[data-game="hearthvale"] .career-toast {
-      top: auto !important;
+      top: 230px !important;
+      bottom: auto !important;
       left: 8px !important;
       width: min(210px, calc(100vw - 16px)) !important;
-      bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important;
     }
     html.hud-b[data-game="hearthvale"] .spark-toast,
     html.hud-b[data-game="hearthvale"] #spark-toast {
@@ -772,6 +772,14 @@
     html.hud-b[data-game="hearthvale"] #buildtabs .btab {
       min-height: 44px; min-width: 44px; padding: 6px 12px; font-size: 13px;
     }
+  }
+  /* Shared HUD paint parks toasts on the build bar. On a laptop that
+     stack covers the achievement banner; on iPad it covers the town goal. */
+  @media (min-width: 1025px) {
+    html.hud-b[data-game="hearthvale"] #toasts { bottom: 260px; }
+  }
+  @media (min-width: 641px) and (max-width: 1024px) {
+    html.hud-b[data-game="hearthvale"] #toasts { bottom: 252px; }
   }
 </style>
 </head>
@@ -2633,6 +2641,9 @@
       renderGoal(); save();
     }
   }
+  function valeTouch() {
+    try { return window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches || window.innerWidth <= 1024; } catch (e) { return window.innerWidth <= 1024; }
+  }
   function renderGoal() {
     const tEl = document.getElementById('goal-text'), fEl = document.getElementById('goal-fill');
     if (!tEl || !fEl) return;
@@ -2650,7 +2661,7 @@
         line += ' · ' + up + ' going up';
         shown = cur + up * 0.5;
       } else if (buildMode === 'house' && cur < need) {
-        line += ' · green box, then click';
+        line += (valeTouch() ? ' · green box, then tap' : ' · green box, then click');
       }
     }
     tEl.textContent = line;
@@ -2874,9 +2885,10 @@
         }
       }
     const spot = def.w + '×' + def.h;
-    if (tree) return 'A tree is in the ' + spot + ' footprint. Click open grass.';
-    if (rock) return 'A rock is in the ' + spot + ' footprint. Click open grass.';
-    if (water) return 'That sits on the water. Click open grass.';
+    const placeVerb = valeTouch() ? 'Tap' : 'Click';
+    if (tree) return 'A tree is in the ' + spot + ' footprint. ' + placeVerb + ' open grass.';
+    if (rock) return 'A rock is in the ' + spot + ' footprint. ' + placeVerb + ' open grass.';
+    if (water) return 'That sits on the water. ' + placeVerb + ' open grass.';
     if (busy) return 'Something already stands there.';
     if (edge) return 'That runs off the map.';
     return "Can't build there.";
@@ -7911,6 +7923,8 @@
   let toastId = 0;
   function toast(msg) {
     const wrap = document.getElementById('toasts');
+    const same = [...wrap.children].find((node) => node.textContent === msg);
+    if (same) same.remove();
     const el = document.createElement('div');
     el.className = 'toast'; el.textContent = msg;
     wrap.appendChild(el);

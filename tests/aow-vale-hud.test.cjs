@@ -53,3 +53,17 @@ test('age of war paints phone keep HP in CSS pixels so the digits stay square', 
   assert.match(aowJs, /ctx\.setTransform\(px, 0, 0, px, 0, 0\)/);
   assert.match(aowJs, /700 11px JetBrains Mono/);
 });
+
+test('age of war tap coach and hearthvale tap placement stay clear of leftover chrome', () => {
+  assert.match(aowJs, /Tap Clubman\. Your castle is on the left/);
+  assert.match(aowJs, /Tap the gold coins enemies drop/);
+  assert.match(aowCss, /@media \(min-width: 1101px\)[\s\S]*\.aow-battle-strip \{ display: none; \}/);
+  assert.match(vale, /green box, then tap/);
+  assert.match(vale, /valeTouch\(\) \? 'Tap' : 'Click'/);
+  assert.match(vale, /#goals \{ top: auto; bottom: 156px; left: 8px; width: 260px; \}/);
+  assert.match(vale, /html\.hud-b\[data-game="hearthvale"\] #toasts \{ bottom: 260px; \}/);
+  assert.match(vale, /html\.hud-b\[data-game="hearthvale"\] #toasts \{ bottom: 252px; \}/);
+  assert.match(vale, /#goals \{ width: 320px; \}/);
+  assert.match(vale, /node\.textContent === msg/);
+  assert.match(vale, /top: 230px !important/);
+});

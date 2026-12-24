@@ -2331,7 +2331,8 @@
 }
 
 /* Tall desktop: the five-column top bar wrapped, and Relics stretched
-   across the leftover 1fr cell. One HUD row, same as the laptop. */
+   across the leftover 1fr cell. One HUD row, same as the laptop.
+   The HTML health strip repeats the canvas bars, so it stays off. */
 @media (min-width: 1101px) {
   .aow-topbar {
     display: flex;
@@ -2342,6 +2343,7 @@
   }
   .aow-era-pill { min-width: 0; flex: 1 1 auto; }
   #aow-relic-btn { flex: 0 0 auto; width: auto; }
+  .aow-battle-strip { display: none; }
 }
 
 /* Laptop mouse: stamp the order keys on the buttons a player actually

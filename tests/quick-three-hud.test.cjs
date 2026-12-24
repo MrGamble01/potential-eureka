@@ -56,3 +56,9 @@ test('the three quick games pare leftover duplicate hints', () => {
   assert.match(games, /#view-tetris \.hold-key \{ display: none; \}/);
   assert.match(games, /max-height: min\(560px, calc\(100dvh - 340px\)\)/);
 });
+
+test('crate escape grows the iPad board and parks the spark pill off the title', () => {
+  assert.match(games, /body:has\(#view-crateescape\.view\.active\) #spark-toast/);
+  assert.match(games, /#crate-canvas \{\s*width: min\(640px, 86vw, calc\(\(100dvh - 280px\) \* 480 \/ 420\)\) !important/);
+  assert.match(games, /@media \(max-width: 700px\) \{\s*body:has\(#view-crateescape\.view\.active\) #spark-toast \{\s*bottom: 96px;/);
+});

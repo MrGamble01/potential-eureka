@@ -534,6 +534,9 @@ input:focus, textarea:focus, button:focus-visible {
   .composer-row .choice { min-height: 48px; flex: 1 1 140px; }
   .composer-row .fine { flex: 1 1 100%; }
 }
+@media (hover: none) and (pointer: coarse) {
+  .composer-row .fine { display: none; }
+}
 @media (min-width: 981px) {
   .composer { max-height: min(560px, calc(100dvh - 240px)); overflow: hidden; }
   .party-strip { min-height: 56px; }
@@ -550,9 +553,9 @@ input:focus, textarea:focus, button:focus-visible {
   .scene img { height: min(28vh, 260px); min-height: 148px; }
 }
 @media (min-width: 981px) and (min-height: 1041px) {
-  /* Five 48px choices, the field, and Speak need more than 400px. */
-  .composer { max-height: min(488px, calc(100dvh - 500px)); }
-  .transcript { min-height: 220px; flex: 1 1 auto; }
+  /* The current beat is taller than a 220px lane. Extra choices scroll. */
+  .composer { max-height: min(420px, calc(100dvh - 620px)); }
+  .transcript { min-height: 300px; flex: 1 1 auto; }
 }
 @media (min-width: 981px) and (max-height: 1040px) {
   .scene img { height: min(22vh, 200px); min-height: 120px; }
@@ -560,19 +563,24 @@ input:focus, textarea:focus, button:focus-visible {
   .transcript { min-height: 148px; flex: 1 1 auto; }
   .composer { max-height: min(520px, calc(100dvh - 360px)); }
 }
-/* 1440×900: keep every opening choice on screen and still leave a
-   readable lane for the first sentences. */
+/* 1440×900: the next beat needs a taller lane than the opening lines.
+   Extra choices scroll; Speak stays on screen. */
 @media (min-width: 981px) and (min-height: 821px) and (max-height: 940px) {
-  .scene img { height: 118px; min-height: 108px; }
-  .transcript { min-height: 196px; flex: 1 1 auto; }
+  .scene img { height: 96px; min-height: 88px; }
+  .transcript { min-height: 280px; flex: 1 1 auto; }
+  .composer { max-height: min(400px, calc(100dvh - 480px)); }
 }
-/* 1280×800: keep a readable passage and still show the first choices.
+/* 1280×800: keep the current beat readable and the first choices visible.
    Extra options scroll inside the stack instead of covering Speak. */
 @media (min-width: 981px) and (max-height: 820px) {
-  .scene img { height: 88px; min-height: 80px; }
+  .scene { margin-top: 8px; }
+  .scene img { height: 56px; min-height: 48px; }
   .party-strip { margin-top: 6px; min-height: 48px; }
-  .transcript { min-height: 112px; flex: 1 1 auto; }
-  .composer { max-height: min(448px, calc(100dvh - 336px)); }
+  .play .ticker { margin-top: 6px; }
+  .transcript { min-height: 292px; flex: 1 1 auto; padding-bottom: 10px; }
+  .composer { max-height: min(328px, calc(100dvh - 456px)); padding-top: 8px; padding-bottom: 10px; }
+  .suggestions { gap: 6px; }
+  .suggestions .choice { min-height: 44px; padding: 8px 14px; }
 }
 /* iPad keeps a short plate above the passage. Phone still opens on
    the first sentence so the choices stay under the reading. */
