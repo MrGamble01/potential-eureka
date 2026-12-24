@@ -122,6 +122,17 @@ const TetrisGame = (() => {
       }
       draw(); updateInfo();
     }, { passive: true });
+    // Laptop play is mouse-first. A click on the well starts a run the
+    // same way Space does, without turning a later click into a rotate.
+    canvas.addEventListener('pointerup', e => {
+      if (e.pointerType !== 'mouse') return;
+      if (!running) start();
+    });
+    const overlay = document.getElementById('tetris-overlay');
+    if (overlay && !overlay.dataset.restartBound) {
+      overlay.dataset.restartBound = '1';
+      overlay.addEventListener('click', () => { if (gameOver) start(); });
+    }
   }
 
   function createBoard() {
@@ -476,7 +487,7 @@ const TetrisGame = (() => {
     if (dailyRun && typeof Daily !== 'undefined') lines.push(Daily.result('tetris', score));
     Utils.showGameOver('tetris-overlay', {
       lines,
-      hint: 'Press R or Space to play again',
+      hint: coarsePointer() ? 'Tap the board, or New Game' : 'Click, or press R or Space to play again',
     });
   }
 
@@ -580,6 +591,8 @@ const TetrisGame = (() => {
     }
     ctx.globalAlpha = 1;
 
+    if (canvas) canvas.style.cursor = (!running && !gameOver) || gameOver ? 'pointer' : 'default';
+
     if (current && running) {
       // Ghost
       const gy = ghostRow();
@@ -633,12 +646,13 @@ const TetrisGame = (() => {
         return y;
       };
       const compact = canvas.getBoundingClientRect().width < 240 || coarsePointer();
+      if (canvas) canvas.style.cursor = 'pointer';
       if (compact) {
         write('Tap to start', HEIGHT / 2 - 4, 'bold 28px Inter, sans-serif', '#F4EFE4', 32);
       } else if (laptopHud()) {
-        write('Press R or Space to start', HEIGHT / 2 - 8, 'bold 18px Inter, sans-serif', '#F4EFE4', 22);
+        write('Click, or press R or Space to start', HEIGHT / 2 - 8, 'bold 18px Inter, sans-serif', '#F4EFE4', 22);
       } else {
-        let y = write('Press R or Space to start', HEIGHT / 2 - 8, 'bold 18px Inter, sans-serif', '#F4EFE4', 22);
+        let y = write('Click, or press R or Space to start', HEIGHT / 2 - 8, 'bold 18px Inter, sans-serif', '#F4EFE4', 22);
         y = write('A D or arrows move. W, Up, or X rotates.', y + 6, '13px Inter, sans-serif', '#D5DEEA', 18);
         write('Space hard-drops. C holds. Esc pauses.', y, '13px Inter, sans-serif', '#D5DEEA', 18);
       }

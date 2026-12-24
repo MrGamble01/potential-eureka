@@ -25,6 +25,7 @@
     line: document.getElementById('line'),
     live: document.getElementById('line-live'),
     hint: document.getElementById('hint'),
+    lap: document.getElementById('lap-keys'),
     choices: document.getElementById('choices'),
     title: document.getElementById('title-card'),
     name: document.getElementById('player-name'),
@@ -53,10 +54,32 @@
     revealing = false;
   }
 
+  function coarsePointer() {
+    return window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  }
+
+  function setLapKeys() {
+    if (!el.lap) return;
+    if (mode === 'confirm') {
+      el.lap.innerHTML = '<span><kbd>1</kbd> starts over</span><span><kbd>2</kbd> or <kbd>Esc</kbd> keeps going</span>';
+      return;
+    }
+    if (state && state.phase === 'choice') {
+      el.lap.innerHTML = '<span><kbd>1</kbd>–<kbd>3</kbd> pick a line</span><span><kbd>Enter</kbd> picks the first</span><span><kbd>Esc</kbd> restart</span>';
+      return;
+    }
+    if (state && state.phase === 'done') {
+      el.lap.innerHTML = '<span><kbd>Enter</kbd> or click plays again</span><span><kbd>Esc</kbd> restart</span>';
+      return;
+    }
+    el.lap.innerHTML = '<span><kbd>Space</kbd> or click advances</span><span><kbd>1</kbd>–<kbd>3</kbd> pick a line</span><span><kbd>Enter</kbd> picks the first</span><span><kbd>Esc</kbd> restart</span>';
+  }
+
   function setHint() {
+    setLapKeys();
     if (mode === 'confirm') {
       el.hint.hidden = false;
-      el.hint.textContent = '1 starts over. 2 keeps this meeting.';
+      el.hint.textContent = coarsePointer() ? 'Tap Start over, or Keep going.' : '1 starts over. 2 keeps this meeting.';
       return;
     }
     if (!state || mode === 'title') {
@@ -65,7 +88,7 @@
     }
     if (state.phase === 'choice') {
       el.hint.hidden = false;
-      el.hint.textContent = 'Press 1, 2, or 3. Enter picks the first.';
+      el.hint.textContent = coarsePointer() ? 'Tap a line.' : 'Press 1, 2, or 3. Enter picks the first.';
       return;
     }
     if (state.phase === 'done') {
@@ -74,6 +97,10 @@
       return;
     }
     el.hint.hidden = false;
+    if (coarsePointer()) {
+      el.hint.textContent = revealing ? 'Tap to skip the line.' : 'Tap to continue.';
+      return;
+    }
     el.hint.textContent = revealing ? 'Click or Space to skip the line.' : 'Space or click to continue.';
   }
 

@@ -32,7 +32,7 @@ const GutterlightGame = (() => {
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     canvas.style.width = '100%';
-    canvas.style.maxWidth = W + 'px';
+    canvas.style.maxWidth = '100%';
     ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     best = Utils.highScore.load('gutter-best');
@@ -40,6 +40,11 @@ const GutterlightGame = (() => {
     updateInfo();
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
+    const ov = document.getElementById('gutter-overlay');
+    if (ov && !ov.dataset.restartBound) {
+      ov.dataset.restartBound = '1';
+      ov.addEventListener('click', () => { if (over) start(); });
+    }
     window.addEventListener('pointerup', onUp);
     document.addEventListener('keydown', Utils.whenViewActive('view-gutterlight', onKey));
     loop = Utils.gameLoop(tick);
@@ -284,7 +289,9 @@ const GutterlightGame = (() => {
       const sunk = strokes;
       hole += 1;
       layBall();
-      say(mercy ? 'Hole maxed. Next hole — drag or Space.' : 'Sunk in ' + sunk + '. Next hole — drag or Space.');
+      say(mercy
+        ? (coarsePointer() ? 'Hole maxed. Next hole — drag to putt.' : 'Hole maxed. Next hole — drag or Space.')
+        : (coarsePointer() ? 'Sunk in ' + sunk + '. Next hole — drag to putt.' : 'Sunk in ' + sunk + '. Next hole — drag or Space.'));
       updateInfo();
     }
   }
@@ -300,7 +307,7 @@ const GutterlightGame = (() => {
     if (ov) {
       ov.style.display = 'flex';
       const linesHtml = lines.filter(Boolean).map(l => '<p>' + l + '</p>').join('');
-      ov.innerHTML = '<h2>ROUND</h2>' + linesHtml + '<p style="font-size:15px;color:#d5deea">Press R, Space, or New Round</p>';
+      ov.innerHTML = '<h2>ROUND</h2>' + linesHtml + '<p style="font-size:15px;color:#d5deea">' + (coarsePointer() ? 'Tap the card, or New Round' : 'Press R, Space, or New Round') + '</p>';
     }
     updateInfo();
   }
