@@ -146,6 +146,16 @@
       text-align: center;
     }
     #ui-tooltip.visible { opacity: 1; }
+    /* Laptop hover tips used to sit on the purchase column and cover
+       the upgrade the player was reading. Park them in the office. */
+    #ui-tooltip.tip-beside {
+      transform: none;
+      text-align: left;
+    }
+    #ui-tooltip.tip-beside::after {
+      left: -5px; bottom: auto; top: 14px;
+      transform: rotate(135deg);
+    }
     #ui-tooltip::after {
       content: '';
       position: absolute;
@@ -1314,6 +1324,24 @@
       box-shadow: 0 18px 54px rgba(0,0,0,0.6), 0 0 32px rgba(252,211,77,0.15);
       text-align: center;
     }
+    /* Help is taller than a laptop or phone. Centered, the title
+       used to clip off the top of the overlay. */
+    #help-modal.open {
+      align-items: flex-start;
+      padding: 16px 12px;
+      overflow: auto;
+      box-sizing: border-box;
+    }
+    #help-modal .ach-panel {
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      overflow: auto;
+      box-sizing: border-box;
+    }
+    @media (max-width: 480px) {
+      #help-modal.open { padding: 10px 8px; }
+      #help-modal .ach-panel { max-height: calc(100dvh - 20px); }
+    }
     .ach-title {
       font-size: 22px; font-weight: 800; margin-bottom: 4px;
       background: linear-gradient(135deg, #f59e0b, #fcd34d);
@@ -1708,7 +1736,7 @@
         font-size: 13px;
         padding: 6px 12px;
       }
-      html.hud #tyc-sky { bottom: 188px; }
+      html.hud #tyc-sky { bottom: 214px; }
     }
     /* First-person reticle — a soft dot, fades in only in 1st-person */
     #tp-crosshair {
@@ -1737,11 +1765,14 @@
       #sidebar-toggle { display: block; }
       #left-panel {
         width: 85vw; max-width: 320px;
-        top: 0; left: 0;
+        /* The drawer used to start at the top edge. Scrolling Settings
+           then slid Haptic and the rows above it under Games and cash. */
+        top: calc(64px + env(safe-area-inset-top, 0px)); left: 0;
         /* Floors is a 52px control, 14px off the bottom. The open
            hire drawer used to paint through that corner. */
         bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-        padding: calc(64px + env(safe-area-inset-top, 0px)) 10px calc(168px + env(safe-area-inset-bottom, 0px)) 10px;
+        padding: 10px 10px calc(168px + env(safe-area-inset-bottom, 0px)) 10px;
+        padding-top: 10px;
         background: rgba(8,10,18,0.96);
         backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
         border-right: 1px solid rgba(255,255,255,0.08);
@@ -1762,7 +1793,7 @@
         transform: none !important;
       }
       body:has(#left-panel.open):has(.career-toast:not(.career-toast-out)) #left-panel {
-        padding-top: calc(188px + env(safe-area-inset-top, 0px));
+        padding-top: calc(124px + env(safe-area-inset-top, 0px));
       }
 
       #cash-hud {
@@ -1829,6 +1860,13 @@
       .hire-btn, .amenity-btn, .upg-btn, .room-btn, .fund-btn {
         padding: 11px 12px; font-size: 13px; min-height: 44px;
       }
+      .setting-row { min-height: 44px; padding: 8px 2px; }
+      /* The stat card sits above the drawer. With the hire list open
+         it painted through SOC 2 and the first upgrades. Cash stays. */
+      body:has(#left-panel.open) #metrics-hud { display: none; }
+      /* The sky chip sits on the office floor. With the drawer open
+         it showed through the next-step card on iPad. */
+      body:has(#left-panel.open) #tyc-sky { visibility: hidden; }
       .upg-btn .cost { font-size: 11px; }
 
       .elev-panel, .ipo-panel {
@@ -1872,11 +1910,20 @@
        tall and can wrap to 74px. The drawer used to end at 74px, so
        it ran behind the card and the lower half of an upgrade hired
        an engineer. 160px is the card offset, a wrapped card, and an
-       8px gap. Tablets stay on the 74px rule so Floors keeps its corner. */
+       8px gap. */
     @media (max-width: 480px) {
       #left-panel {
         bottom: calc(160px + env(safe-area-inset-bottom, 0px));
         padding-bottom: 16px;
+      }
+    }
+    /* iPad keeps the next-step card on the bottom edge, 18px up.
+       The 74px drawer floor left Settings under that card. 108px
+       is the card offset, a wrapped card, and an 8px gap. Floors
+       stays in the corner beside the card. */
+    @media (max-width: 900px) and (min-width: 481px) {
+      #left-panel {
+        bottom: calc(108px + env(safe-area-inset-bottom, 0px));
       }
     }
 
@@ -1906,6 +1953,15 @@
         font-size: 0;
       }
       body:has(#left-panel.open) #tp-toggle .tp-ico { font-size: 18px; }
+    }
+    /* iPad keeps a 320px drawer. The camera stayed on the left and
+       painted over Customer Success. Park it above 3rd person. */
+    @media (min-width: 481px) and (max-width: 900px) {
+      body:has(#left-panel.open) #tyc-moments {
+        left: auto;
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        bottom: calc(246px + env(safe-area-inset-bottom, 0px));
+      }
     }
 
     /* ── Virtual joystick (opt-in via settings) ───────── */
@@ -1971,12 +2027,9 @@
        park the banner in the top margin so the dialog's text and
        buttons stay readable. It still does not take taps. */
     body:has([role="dialog"].open) .career-toast {
-      top: calc(56px + env(safe-area-inset-top, 0px)) !important;
-      bottom: auto !important;
-      left: 16px !important;
-      right: auto !important;
-      width: min(280px, calc(100vw - 32px)) !important;
-      transform: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
     }
     @media (max-width: 900px) {
       body:has([role="dialog"].open) .career-toast {
@@ -2068,6 +2121,25 @@
       }
       html.hud .upg-btn .cost { font-size: 13px; margin-top: 4px; }
       html.hud .upg-btn .upg-effect { font-size: 13px; color: #c5ced6; }
+      /* 1280x800 is the short laptop. The opening desk clipped Premium
+         Tier, and Settings left Leaderboard as a 33px strip. 1440x900
+         still clipped the last line of Enterprise Tier. */
+      @media (max-height: 920px) {
+        html.hud #left-panel { gap: 8px; }
+      }
+      @media (max-height: 850px) {
+        /* Premium Tier's last line sat on the panel edge at 1280x800. */
+        html.hud #left-panel { gap: 6px; bottom: 4px; padding-top: 46px; }
+        html.hud #left-panel .panel,
+        html.hud #upgrades { padding: 10px 14px; }
+        html.hud .upg-btn { padding: 8px 12px; }
+        html.hud .upg-btn .cost { margin-top: 2px; }
+        html.hud .upg-btn .upg-effect { margin-top: 1px; }
+        html.hud #settings-panel .setting-row { padding: 4px 2px; }
+        html.hud #settings-panel .hire-btn { margin-top: 2px !important; }
+        html.hud #settings-panel #rival-pace,
+        html.hud #settings-panel #open-help-btn { margin-top: 6px; }
+      }
       html.hud .team-card { border-radius: 12px; padding: 12px 12px 12px 14px; }
       html.hud .team-card .who { font-size: 15px; }
       html.hud .q-badge { font-size: 11px; padding: 3px 8px; }
@@ -2191,7 +2263,21 @@
     /* iPad portrait parks the next-step card on the bottom edge, where
        the sky chip used to paint through it. */
     @media (min-width: 481px) and (max-width: 900px) {
-      #tyc-sky { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+      #tyc-sky { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+    }
+    /* hud.css loads after the sheet above and puts the old 64px pad
+       back on the phone drawer. These follow it so the drawer can
+       start under Games without a second empty band, and so a
+       scrolled Settings row stays below the cash chip. */
+    @media (max-width: 900px) {
+      html.hud #left-panel {
+        top: calc(var(--hud-top-safe, 64px) + env(safe-area-inset-top, 0px));
+        padding-top: 10px;
+      }
+      body:has(#left-panel.open):has(.career-toast:not(.career-toast-out)) html.hud #left-panel,
+      html.hud body:has(#left-panel.open):has(.career-toast:not(.career-toast-out)) #left-panel {
+        padding-top: calc(124px + env(safe-area-inset-top, 0px));
+      }
     }
     /* Tablet landscape: the later feed rule used to pin Live Feed at
        232px, which painted through the stat card. Notices also sat on
@@ -2362,7 +2448,7 @@
     <div class="ach-title" style="background:linear-gradient(135deg,#3FB950,#22c55e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-align:center">Welcome to Startup Tycoon</div>
     <div class="ach-progress" style="text-align:center">The first minute</div>
     <div style="font-size:15px;line-height:1.55;color:#cdd5df;margin:10px 4px 14px">
-      <div style="margin:8px 0">You start with enough cash for one hire. The bar at the top is this season: <strong style="color:#fcd34d">$25k</strong> in revenue.</div>
+      <div style="margin:8px 0">You start with enough cash for one hire. The season bar tracks <strong style="color:#fcd34d">$25k</strong> in revenue.</div>
       <div style="margin:8px 0"><strong style="color:#fcd34d">1.</strong> <strong>Hire an engineer</strong> for $75. The blue Hire card does it. They sit at a desk and ship features for cash.</div>
       <div style="margin:8px 0"><strong style="color:#fcd34d">2.</strong> The first feature pays, cash pops, and the bar moves. That is the whole loop.</div>
       <div style="margin:8px 0"><strong style="color:#fcd34d">3.</strong> Fill the bar, then IPO for the next season.</div>
@@ -3268,6 +3354,32 @@ const TipUI = (() => {
 
   function position(rect) {
     const node = ensureEl();
+    const panel = document.getElementById('left-panel');
+    const panelRect = panel ? panel.getBoundingClientRect() : null;
+    const inLaptopColumn = window.innerWidth >= 1100 && panelRect
+      && rect.left < panelRect.right && rect.right > panelRect.left
+      && getComputedStyle(panel).display !== 'none';
+    node.classList.toggle('tip-beside', inLaptopColumn);
+    if (inLaptopColumn) {
+      const tipW = node.offsetWidth || 240;
+      const tipH = node.offsetHeight || 48;
+      let left = Math.min(window.innerWidth - tipW - 8, panelRect.right + 12);
+      let top = Math.max(8, Math.min(window.innerHeight - tipH - 8, rect.top));
+      const blockers = ['#goal-hud', '#tyc-sky', '#elevator-btn', '#tyc-keys']
+        .map((sel) => document.querySelector(sel))
+        .filter((el) => el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden')
+        .map((el) => el.getBoundingClientRect());
+      const hits = (x, y) => blockers.some((b) => !(x + tipW <= b.left || x >= b.right || y + tipH <= b.top || y >= b.bottom));
+      if (hits(left, top)) {
+        const goal = document.getElementById('goal-hud');
+        const goalTop = goal ? goal.getBoundingClientRect().top : window.innerHeight;
+        top = Math.max(8, goalTop - tipH - 10);
+        if (hits(left, top)) left = Math.min(window.innerWidth - tipW - 8, (document.getElementById('goal-hud')?.getBoundingClientRect().right || left) + 12);
+      }
+      node.style.left = left + 'px';
+      node.style.top = top + 'px';
+      return;
+    }
     // Center above the element, clamped to viewport.
     const x = Math.max(8, Math.min(window.innerWidth - 8, rect.left + rect.width / 2));
     node.style.left = x + 'px';
@@ -3308,7 +3420,7 @@ const TipUI = (() => {
     savedTitle = null;
     activeTarget = null;
     hideTimer = setTimeout(() => {
-      if (el) el.classList.remove('visible');
+      if (el) el.classList.remove('visible', 'tip-beside');
     }, 60);
   }
 
@@ -8106,7 +8218,8 @@ function checkAchievements() {
     try {
       if (a.check()) {
         earnedAchievements[a.id] = true;
-        showToast(`🏅 Unlocked: ${a.title} — ${a.desc}`, 'milestone', 'critical');
+        if (a.id === 'first_hire') noteAchievement(`🏅 Unlocked: ${a.title} — ${a.desc}`);
+        else showToast(`🏅 Unlocked: ${a.title} — ${a.desc}`, 'milestone', 'critical');
         addFeedEntry(`🏅 ${a.title}`);
         SFX.milestone(); Haptics.milestone();
       }
@@ -11159,6 +11272,10 @@ function syncFirstMinute() {
   const anchor = next && next.parentElement === panel ? next : null;
   if (anchor && anchor.parentElement === panel && anchor.nextElementSibling !== team) {
     anchor.insertAdjacentElement('afterend', team);
+  } else if (!anchor && panel.firstElementChild !== team) {
+    // Phone parks Next Step on the body, so the hire list has to
+    // lead the drawer. SOC 2 used to open above Team.
+    panel.insertBefore(team, panel.firstElementChild);
   }
   const people = ideaWorkers.length + eas.length + bdrs.length + aes.length + vps.length;
   let socOpen = people >= 3;
@@ -11176,14 +11293,24 @@ function syncFirstMinute() {
   const managers = ea && ea.closest('.subsection');
   const sales = document.getElementById('hire-sales-section');
   if (ext) ext.hidden = !staffed;
-  if (ea) ea.hidden = !staffed;
+  const eaCostNow = typeof eaCost === 'function' ? eaCost() : 400;
+  if (ea) ea.hidden = !staffed || (eas.length === 0 && state.cash < eaCostNow);
   const showJeff = !!jeff || state.cash >= 2500;
   if (jeffBtn) {
     if (jeff && jeff.stage !== 'bdr') jeffBtn.hidden = true;
     else jeffBtn.hidden = !showJeff;
   }
-  if (managers) managers.hidden = !staffed && !showJeff;
+  if (managers) managers.hidden = (!staffed && !showJeff) || ((ea && ea.hidden) && (!jeffBtn || jeffBtn.hidden));
   if (sales && !staffed) sales.style.display = 'none';
+  const extBdr = document.getElementById('hire-ext-bdr-btn');
+  if (extBdr && staffed) {
+    const extBdrCost = (typeof bdrCost === 'function' ? bdrCost() : 200) * (typeof EXTERNAL_COST_MULT === 'number' ? EXTERNAL_COST_MULT : 3);
+    extBdr.hidden = bdrs.length === 0 && state.cash < extBdrCost && !bdrs.some(b => b.external);
+  }
+  const lead = document.getElementById('hire-leadership-section');
+  if (lead && staffed && vps.length === 0 && typeof vpNextCost === 'function' && state.cash < vpNextCost()) {
+    lead.style.display = 'none';
+  }
   quietTitles();
 }
 
@@ -11191,10 +11318,17 @@ function quietOpeningNotices() {
   let sawFirstDesk = false;
   const sweep = () => {
     document.querySelectorAll('.career-toast').forEach((el) => {
-      if (!/First Desk/.test(el.textContent || '')) return;
-      sawFirstDesk = true;
-      noteAchievement('First Desk — Open the office.');
-      el.remove();
+      const text = el.textContent || '';
+      if (/First Desk/.test(text)) {
+        sawFirstDesk = true;
+        noteAchievement('First Desk — Open the office.');
+        el.remove();
+        return;
+      }
+      if (/Headcount|Level 2/.test(text)) {
+        noteAchievement(text.replace(/\s+/g, ' ').trim());
+        el.remove();
+      }
     });
     if (!sawFirstDesk) return;
     const spark = document.getElementById('spark-toast');
@@ -11203,7 +11337,7 @@ function quietOpeningNotices() {
   const obs = new MutationObserver(sweep);
   obs.observe(document.body, { childList: true, subtree: true });
   sweep();
-  setTimeout(() => obs.disconnect(), 5000);
+  setTimeout(() => obs.disconnect(), 45000);
 }
 
 // Toggle .can-afford on every purchasable button after a render pass.
@@ -12886,11 +13020,19 @@ function loadPlaque() {
 }
 function savePlaque(p) { try { localStorage.setItem(PLAQUE_KEY, JSON.stringify(p)); } catch (e) { } }
 function plaqueStands() { return loadRecord().beats >= PLAQUE_AT; }
+function openingGrant() {
+  return (typeof VARIANT !== 'undefined' && VARIANT && VARIANT.freshCash) ? VARIANT.freshCash : 400;
+}
+function studioMemoryReady() {
+  const r = loadRecord();
+  return r.beats > 0 || r.cash > openingGrant() || loadLetter().read > 0 || prestigeLevel > 0
+    || (typeof endowed !== 'undefined' && endowed);
+}
 function refreshRecordChip() {
   const el = document.getElementById('record-chip');
   if (!el) return;
   const r = loadRecord();
-  if (r.cash <= 0) { el.style.display = 'none'; el.textContent = ''; return; }
+  if (r.cash <= 0 || !studioMemoryReady()) { el.style.display = 'none'; el.textContent = ''; return; }
   el.style.display = '';
   el.textContent = '\u{1F4C8} best $' + fmtCash(Math.floor(r.cash));
   el.title = 'The House Record \u2014 the most cash this studio has ever held, across every run and prestige. Beat the mark that stood when you sat down and the record bell rings: +' + RECORD_MORALE + ' morale to the whole floor, once a session. Beaten on ' + r.beats + ' session' + (r.beats === 1 ? '' : 's') + '.' + (plaqueStands() ? ' A brass plaque hangs over the floor \u2014 champagne (+$' + PLAQUE_CASH + ') every time the bell rings again.' : '');
@@ -13018,7 +13160,7 @@ function refreshHistChip() {
   const el = document.getElementById('history-chip');
   if (!el) return;
   el.onclick = openHistory;
-  if (!histHasAnything()) { el.style.display = 'none'; el.textContent = ''; return; }
+  if (!histHasAnything() || !studioMemoryReady()) { el.style.display = 'none'; el.textContent = ''; return; }
   el.style.display = '';
   el.textContent = '\u{1F4D4} history';
   el.title = 'The Company History \u2014 everything this studio remembers across every run:\n' + composeHistory().join('\n') + '\nClick to read it into the feed. Read ' + loadHist().opens + ' time' + (loadHist().opens === 1 ? '' : 's') + '.';
@@ -13075,7 +13217,7 @@ function refreshRingChip() {
   const el = document.getElementById('ring-chip');
   if (!el) return;
   el.onclick = useRing;
-  if (!ringHasWeight()) { el.style.display = 'none'; el.textContent = ''; return; }
+  if (!ringHasWeight() || !studioMemoryReady()) { el.style.display = 'none'; el.textContent = ''; return; }
   el.style.display = '';
   el.style.opacity = ringUsed ? '0.45' : '';
   el.textContent = '\u{1F48D} ring';
@@ -13127,7 +13269,7 @@ function refreshVisitorChip() {
   const el = document.getElementById('visitor-chip');
   if (!el) return;
   el.onclick = welcomeVisitor;
-  if (!visitorHasStory()) { el.style.display = 'none'; el.textContent = ''; return; }
+  if (!visitorHasStory() || !studioMemoryReady()) { el.style.display = 'none'; el.textContent = ''; return; }
   el.style.display = '';
   el.style.opacity = visitorCame ? '0.45' : '';
   el.textContent = '\u{1F9F3} emp #1';
