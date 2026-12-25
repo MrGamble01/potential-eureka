@@ -2489,6 +2489,133 @@
         transform: none !important;
       }
     }
+
+    /* ── Tactile desk pass ────────────────────────────────
+       Keep the office, gold ink, and green cash. Make the
+       first hire read as the primary action, keep live digits
+       from jittering, and give taps a short press. */
+    :root {
+      --tyc-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .stat-line,
+    .stat-line span,
+    #emp-count,
+    #payroll-line,
+    #morale-readout,
+    #board-timer,
+    #session-chip,
+    #goal-now,
+    #na-sub,
+    #na-title,
+    .hire-btn .cost,
+    .cash-pop,
+    .spend-pop,
+    #sprint-status {
+      font-variant-numeric: tabular-nums;
+    }
+    html.hud #hire-btn.can-afford:not(:disabled) {
+      background: #238636;
+      border-color: #3fb950;
+      color: #f4fff6;
+      box-shadow: 0 0 0 1px rgba(63, 185, 80, 0.28);
+    }
+    html.hud #hire-btn.can-afford:not(:disabled) .cost {
+      color: #d8ffe3;
+      text-shadow: none;
+    }
+    html.hud #hire-btn.can-afford:not(:disabled):hover {
+      background: #2ea043;
+      border-color: #56d364;
+    }
+    #ui-tooltip {
+      transform-origin: var(--tip-ox, 50%) var(--tip-oy, 100%);
+      transition: opacity 0.16s var(--tyc-ease), transform 0.16s var(--tyc-ease);
+    }
+    #ui-tooltip.tip-rail {
+      transform: none;
+      text-align: left;
+    }
+    #ui-tooltip.tip-rail::after {
+      left: auto;
+      right: -5px;
+      bottom: auto;
+      top: 14px;
+      transform: rotate(-45deg);
+    }
+    .toast.toast-leave {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.18s var(--tyc-ease), transform 0.18s var(--tyc-ease);
+      animation: none;
+      pointer-events: none;
+    }
+    button, .hire-btn, .upg-btn, .room-btn, .amenity-btn, .fund-btn,
+    .fire-btn, .tip-ok, #sprint-btn, #ipo-btn, #elevator-btn,
+    #sidebar-toggle, #tp-toggle, #tyc-moments, #cash-hud, #next-action-card,
+    #tray-toggle, #annex-btn {
+      transition: transform 0.12s var(--tyc-ease), background-color 0.15s var(--tyc-ease),
+        border-color 0.15s var(--tyc-ease), box-shadow 0.15s var(--tyc-ease), color 0.15s var(--tyc-ease);
+    }
+    button:active:not(:disabled),
+    .hire-btn:active:not(:disabled),
+    .upg-btn:active:not(:disabled),
+    .room-btn:active:not(:disabled),
+    .amenity-btn:active:not(:disabled),
+    .fund-btn:active:not(:disabled),
+    .fire-btn:active:not(:disabled),
+    .tip-ok:active,
+    #sprint-btn:active:not(:disabled),
+    #ipo-btn:active,
+    #elevator-btn:active,
+    #sidebar-toggle:active,
+    #tp-toggle:active,
+    #tyc-moments:active,
+    #cash-hud:active,
+    #next-action-card:active,
+    #tray-toggle:active {
+      transform: scale(0.97);
+    }
+    .panel.collapsible > .panel-title::before {
+      transition: transform 0.18s var(--tyc-ease);
+    }
+    html.hud #office-tray .tray-body {
+      transition: opacity 0.18s var(--tyc-ease);
+    }
+    @media (min-width: 1100px) and (max-height: 850px) {
+      html.hud #left-scroll { padding-bottom: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #ui-tooltip,
+      .toast.toast-leave,
+      button, .hire-btn, .upg-btn, .room-btn, .amenity-btn, .fund-btn,
+      .fire-btn, .tip-ok, #sprint-btn, #ipo-btn, #elevator-btn,
+      #sidebar-toggle, #tp-toggle, #tyc-moments, #cash-hud, #next-action-card,
+      #tray-toggle, .panel.collapsible > .panel-title::before,
+      html.hud #office-tray .tray-body {
+        transition: opacity 0.12s linear, background-color 0.12s linear, border-color 0.12s linear, color 0.12s linear;
+      }
+      button:active:not(:disabled),
+      .hire-btn:active:not(:disabled),
+      .upg-btn:active:not(:disabled),
+      .room-btn:active:not(:disabled),
+      .amenity-btn:active:not(:disabled),
+      .fund-btn:active:not(:disabled),
+      .fire-btn:active:not(:disabled),
+      .tip-ok:active,
+      #sprint-btn:active:not(:disabled),
+      #ipo-btn:active,
+      #elevator-btn:active,
+      #sidebar-toggle:active,
+      #tp-toggle:active,
+      #tyc-moments:active,
+      #cash-hud:active,
+      #next-action-card:active,
+      #tray-toggle:active,
+      .toast.toast-leave {
+        transform: none;
+      }
+      .toast.toast-leave { opacity: 0; }
+    }
   </style>
 </head>
 <body>
@@ -3529,6 +3656,8 @@ const TipUI = (() => {
   let hideTimer = 0;
   let activeTarget = null;
   let savedTitle = null;
+  let lastShownAt = 0;
+  let tipVisible = false;
 
   function ensureEl() {
     if (el) return el;
@@ -3547,6 +3676,23 @@ const TipUI = (() => {
       && rect.left < panelRect.right && rect.right > panelRect.left
       && getComputedStyle(panel).display !== 'none';
     node.classList.toggle('tip-beside', inLaptopColumn);
+    node.classList.remove('tip-rail');
+    const onRightRail = !!(activeTarget && activeTarget.closest
+      && activeTarget.closest('#cash-hud, #metrics-hud, #office-tray'));
+    if (onRightRail) {
+      const rail = document.getElementById('metrics-hud') || document.getElementById('cash-hud');
+      const railRect = rail ? rail.getBoundingClientRect() : rect;
+      const tipW = node.offsetWidth || 240;
+      const tipH = node.offsetHeight || 48;
+      let left = Math.max(8, railRect.left - tipW - 12);
+      let top = Math.max(8, Math.min(window.innerHeight - tipH - 8, rect.top));
+      node.classList.add('tip-rail');
+      node.style.setProperty('--tip-ox', '100%');
+      node.style.setProperty('--tip-oy', '18px');
+      node.style.left = left + 'px';
+      node.style.top = top + 'px';
+      return;
+    }
     if (inLaptopColumn) {
       const tipW = node.offsetWidth || 240;
       const tipH = node.offsetHeight || 48;
@@ -3563,6 +3709,8 @@ const TipUI = (() => {
         top = Math.max(8, goalTop - tipH - 10);
         if (hits(left, top)) left = Math.min(window.innerWidth - tipW - 8, (document.getElementById('goal-hud')?.getBoundingClientRect().right || left) + 12);
       }
+      node.style.setProperty('--tip-ox', '0%');
+      node.style.setProperty('--tip-oy', '18px');
       node.style.left = left + 'px';
       node.style.top = top + 'px';
       return;
@@ -3577,6 +3725,8 @@ const TipUI = (() => {
     const x = Math.max(8 + half, Math.min(window.innerWidth - 8 - half, rect.left + rect.width / 2));
     const above = rect.top - tipH - 10 >= 8;
     node.classList.toggle('tip-below', !above);
+    node.style.setProperty('--tip-ox', '50%');
+    node.style.setProperty('--tip-oy', above ? '100%' : '0%');
     node.style.left = x + 'px';
     node.style.top = (above ? rect.top : rect.bottom) + 'px';
   }
@@ -3601,13 +3751,16 @@ const TipUI = (() => {
       savedTitle = target.getAttribute('title');
       target.removeAttribute('title');
     }
+    const instant = tipVisible || (Date.now() - lastShownAt < 420);
     showTimer = setTimeout(() => {
       if (dialogOpen()) return;
       const node = ensureEl();
       node.textContent = text;
-      node.classList.add('visible');
       position(target.getBoundingClientRect());
-    }, 220);
+      node.classList.add('visible');
+      tipVisible = true;
+      lastShownAt = Date.now();
+    }, instant ? 0 : 220);
   }
 
   function hide() {
@@ -3621,7 +3774,9 @@ const TipUI = (() => {
     savedTitle = null;
     activeTarget = null;
     hideTimer = setTimeout(() => {
-      if (el) el.classList.remove('visible', 'tip-beside');
+      if (el) el.classList.remove('visible', 'tip-beside', 'tip-rail');
+      tipVisible = false;
+      lastShownAt = Date.now();
     }, 60);
   }
 
@@ -11347,11 +11502,21 @@ const toastContainer = document.getElementById('toast-container');
 let toastDensity = 'standard'; // 'all' | 'standard' | 'off'
 const TOAST_MAX_ONSCREEN = 3;
 const TOAST_DURATION = { ambient: 1500, standard: 2700, critical: 4000 };
+function reduceToastMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function dismissToast(el) {
+  if (!el || el.classList.contains('toast-leave')) return;
+  el.classList.add('toast-leave');
+  const wait = reduceToastMotion() ? 0 : 180;
+  setTimeout(() => { if (el.isConnected) el.remove(); }, wait);
+}
 function showToast(msg, cls = '', level = 'standard') {
   if (toastDensity === 'off') return;
   if (toastDensity === 'standard' && level === 'ambient') return;
-  while (toastContainer.children.length >= TOAST_MAX_ONSCREEN && toastContainer.firstChild) {
-    toastContainer.firstChild.remove();
+  const live = [...toastContainer.querySelectorAll('.toast:not(.toast-leave)')];
+  while (live.length >= TOAST_MAX_ONSCREEN) {
+    dismissToast(live.shift());
   }
   const dur = TOAST_DURATION[level] || TOAST_DURATION.standard;
   const el = document.createElement('div');
@@ -11359,9 +11524,11 @@ function showToast(msg, cls = '', level = 'standard') {
   el.textContent = msg;
   if (cls && String(cls).includes('milestone')) noteAchievement(msg);
   const fadeStart = Math.max(0, (dur - 350) / 1000);
-  el.style.animation = `toastIn 0.25s ease, toastOut 0.35s ease ${fadeStart}s forwards`;
+  el.style.animation = reduceToastMotion()
+    ? 'none'
+    : `toastIn 0.22s cubic-bezier(0.23, 1, 0.32, 1), toastOut 0.22s cubic-bezier(0.23, 1, 0.32, 1) ${fadeStart}s forwards`;
   toastContainer.appendChild(el);
-  setTimeout(() => el.remove(), dur);
+  setTimeout(() => dismissToast(el), dur);
 }
 
 // ── Floating cash pops ──────────────────────────────────────
