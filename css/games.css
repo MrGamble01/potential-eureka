@@ -2562,3 +2562,389 @@ body:has(#view-inkflip.view.active) .hub-footer {
     transform: none;
   }
 }
+
+/* Remaining catalogue craft: 2048, Minefield, Neon Breaker, Vector Storm,
+   Drop Four, Word Five, and Maze Runner. Locked counters, one solid CTA
+   per state, quieter secondary actions, HUD cards that stay off the
+   board, and a reduced-motion path. */
+body:has(#view-2048.view.active) .hub-footer,
+body:has(#view-minesweeper.view.active) .hub-footer,
+body:has(#view-breakout.view.active) .hub-footer,
+body:has(#view-asteroids.view.active) .hub-footer,
+body:has(#view-connect4.view.active) .hub-footer,
+body:has(#view-word5.view.active) .hub-footer,
+body:has(#view-maze.view.active) .hub-footer {
+  display: none !important;
+}
+
+#view-2048 .game-info,
+#view-minesweeper .game-info,
+#view-breakout .game-info,
+#view-asteroids .game-info,
+#view-connect4 .game-info,
+#view-word5 .game-info,
+#view-maze .game-info {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 5px 14px;
+  border: 1px solid rgba(213, 222, 234, 0.22);
+  border-radius: 12px;
+  background: rgba(8, 12, 18, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+#view-2048 .game-info strong,
+#view-minesweeper .game-info strong,
+#view-breakout .game-info strong,
+#view-asteroids .game-info strong,
+#view-connect4 .game-info strong,
+#view-word5 .game-info strong,
+#view-maze .game-info strong,
+#view-maze .game-info b,
+#g2048-score, #g2048-best,
+#mines-count, #mines-time, #mines-best,
+#breakout-score, #breakout-high, #breakout-level, #breakout-lives,
+#asteroids-score, #asteroids-high, #asteroids-wave, #asteroids-lives,
+#c4-streak, #c4-best,
+#word5-streak, #word5-best,
+#maze-time {
+  font-variant-numeric: tabular-nums;
+}
+
+#view-2048 canvas.game-canvas,
+#view-minesweeper canvas.game-canvas,
+#view-breakout canvas.game-canvas,
+#view-asteroids canvas.game-canvas,
+#view-connect4 canvas.game-canvas,
+#view-maze canvas.game-canvas {
+  border-color: rgba(213, 222, 234, 0.24);
+}
+
+#view-2048 .game-controls button,
+#view-minesweeper .game-controls button,
+#view-breakout .game-controls button,
+#view-asteroids .game-controls button,
+#view-connect4 .game-controls button,
+#view-word5 .game-info button,
+#view-maze .game-controls button,
+#view-2048 .game-back-btn,
+#view-minesweeper .game-back-btn,
+#view-breakout .game-back-btn,
+#view-asteroids .game-back-btn,
+#view-connect4 .game-back-btn,
+#view-word5 .game-back-btn,
+#view-maze .game-back-btn,
+#view-2048 .game-info select,
+#view-minesweeper .game-controls select,
+#view-breakout .game-info select,
+#view-asteroids .game-controls select,
+#view-word5 .game-info select,
+#view-maze .game-controls select,
+#mines-face,
+#view-asteroids .ast-touch button,
+#view-word5 .w5-key {
+  transition: transform 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+#view-2048 .game-controls button:not(.primary),
+#view-minesweeper .game-controls button:not(.primary):not(.active),
+#view-breakout .game-controls button:not(.primary),
+#view-asteroids .game-controls button:not(.primary),
+#view-connect4 .game-controls button:not(.primary):not(.active),
+#view-word5 .game-info button:not(.primary),
+#view-maze .game-controls button:not(.primary) {
+  background: transparent;
+  border-color: rgba(213, 222, 234, 0.28);
+  color: #d5deea;
+  box-shadow: none;
+}
+#view-2048 .game-controls button:not(.primary):hover:not(:disabled),
+#view-minesweeper .game-controls button:not(.primary):not(.active):hover,
+#view-breakout .game-controls button:not(.primary):hover,
+#view-asteroids .game-controls button:not(.primary):hover,
+#view-connect4 .game-controls button:not(.primary):not(.active):hover,
+#view-word5 .game-info button:not(.primary):hover,
+#view-maze .game-controls button:not(.primary):hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(213, 222, 234, 0.5);
+  color: #f4efe4;
+  box-shadow: none;
+}
+
+#view-minesweeper .game-controls button.active:not(.primary),
+#view-connect4 .game-controls button.active:not(.primary) {
+  border-color: #79b8ff;
+  color: #d6e9ff;
+  background: rgba(88, 166, 255, 0.12);
+  box-shadow: none;
+}
+
+#view-2048 .game-controls button.primary,
+#mines-face {
+  background: #f2c14e;
+  border-color: #f2c14e;
+  color: #1a1408;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-2048 .game-controls button.primary:hover:not(:disabled),
+#mines-face:hover {
+  background: #f6d06a;
+  border-color: #f6d06a;
+  color: #1a1408;
+  box-shadow: none;
+}
+#view-minesweeper .game-controls button.primary,
+#view-connect4 .game-controls button.primary {
+  background: #58a6ff;
+  border-color: #58a6ff;
+  color: #061018;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-minesweeper .game-controls button.primary:hover,
+#view-connect4 .game-controls button.primary:hover {
+  background: #79b8ff;
+  border-color: #79b8ff;
+  color: #061018;
+  box-shadow: none;
+}
+#view-breakout .game-controls button.primary {
+  background: #22d3ee;
+  border-color: #22d3ee;
+  color: #041418;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-breakout .game-controls button.primary:hover {
+  background: #67e8f9;
+  border-color: #67e8f9;
+  color: #041418;
+  box-shadow: none;
+}
+#view-asteroids .game-controls button.primary {
+  background: #a78bfa;
+  border-color: #a78bfa;
+  color: #140c22;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-asteroids .game-controls button.primary:hover {
+  background: #c4b5fd;
+  border-color: #c4b5fd;
+  color: #140c22;
+  box-shadow: none;
+}
+#view-word5 .game-info button.primary,
+#view-maze .game-controls button.primary {
+  background: #3fb950;
+  border-color: #3fb950;
+  color: #07140a;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-word5 .game-info button.primary:hover,
+#view-maze .game-controls button.primary:hover {
+  background: #56c768;
+  border-color: #56c768;
+  color: #07140a;
+  box-shadow: none;
+}
+
+#view-2048 .game-controls button:active:not(:disabled),
+#view-minesweeper .game-controls button:active,
+#view-breakout .game-controls button:active,
+#view-asteroids .game-controls button:active,
+#view-connect4 .game-controls button:active,
+#view-word5 .game-info button:active,
+#view-maze .game-controls button:active,
+#view-2048 .game-back-btn:active,
+#view-minesweeper .game-back-btn:active,
+#view-breakout .game-back-btn:active,
+#view-asteroids .game-back-btn:active,
+#view-connect4 .game-back-btn:active,
+#view-word5 .game-back-btn:active,
+#view-maze .game-back-btn:active,
+#mines-face:active,
+#view-asteroids .ast-touch button:active,
+#view-word5 .w5-key:active {
+  transform: scale(0.97);
+}
+#view-2048 .game-controls button:focus-visible,
+#view-minesweeper .game-controls button:focus-visible,
+#view-breakout .game-controls button:focus-visible,
+#view-asteroids .game-controls button:focus-visible,
+#view-connect4 .game-controls button:focus-visible,
+#view-word5 .game-info button:focus-visible,
+#view-maze .game-controls button:focus-visible,
+#view-2048 .game-back-btn:focus-visible,
+#view-minesweeper .game-back-btn:focus-visible,
+#view-breakout .game-back-btn:focus-visible,
+#view-asteroids .game-back-btn:focus-visible,
+#view-connect4 .game-back-btn:focus-visible,
+#view-word5 .game-back-btn:focus-visible,
+#view-maze .game-back-btn:focus-visible,
+#view-2048 .game-info select:focus-visible,
+#view-minesweeper .game-controls select:focus-visible,
+#view-breakout .game-info select:focus-visible,
+#view-asteroids .game-controls select:focus-visible,
+#view-word5 .game-info select:focus-visible,
+#view-maze .game-controls select:focus-visible,
+#mines-face:focus-visible,
+#view-asteroids .ast-touch button:focus-visible,
+#view-word5 .w5-key:focus-visible {
+  outline: 2px solid #8b83ff;
+  outline-offset: 2px;
+}
+#view-2048 .game-controls button:focus-visible,
+#view-2048 .game-back-btn:focus-visible,
+#view-2048 .game-info select:focus-visible,
+#mines-face:focus-visible {
+  outline-color: #f2c14e;
+}
+#view-minesweeper .game-controls button:focus-visible,
+#view-minesweeper .game-back-btn:focus-visible,
+#view-minesweeper .game-controls select:focus-visible,
+#view-connect4 .game-controls button:focus-visible,
+#view-connect4 .game-back-btn:focus-visible {
+  outline-color: #79b8ff;
+}
+#view-breakout .game-controls button:focus-visible,
+#view-breakout .game-back-btn:focus-visible,
+#view-breakout .game-info select:focus-visible {
+  outline-color: #67e8f9;
+}
+#view-asteroids .game-controls button:focus-visible,
+#view-asteroids .game-back-btn:focus-visible,
+#view-asteroids .game-controls select:focus-visible,
+#view-asteroids .ast-touch button:focus-visible {
+  outline-color: #c4b5fd;
+}
+#view-word5 .game-info button:focus-visible,
+#view-word5 .game-back-btn:focus-visible,
+#view-word5 .game-info select:focus-visible,
+#view-word5 .w5-key:focus-visible,
+#view-maze .game-controls button:focus-visible,
+#view-maze .game-back-btn:focus-visible,
+#view-maze .game-controls select:focus-visible {
+  outline-color: #7dcea0;
+}
+
+#view-2048 .game-overlay,
+#view-breakout .game-overlay,
+#view-asteroids .game-overlay {
+  transition: opacity 180ms ease-out;
+}
+
+#g2048-ply,
+#mines-dot,
+#breakout-lens,
+#view-asteroids .companion-note,
+#word5-rival {
+  max-width: min(40rem, 100%);
+}
+
+/* The HUD card added a few pixels, so the 2048 laptop board gives that
+   height back and the New Game row stays fully above the fold. */
+@media (min-width: 1100px) and (min-height: 700px) {
+  #view-2048 #g2048-canvas {
+    width: min(720px, 62vw, calc(100dvh - 328px)) !important;
+    max-width: min(720px, 62vw) !important;
+    max-height: calc(100dvh - 328px) !important;
+  }
+  #view-2048 .game-controls {
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 700px) {
+  #view-2048 .game-subtitle,
+  #view-minesweeper .game-subtitle,
+  #view-breakout .game-subtitle,
+  #view-asteroids .game-subtitle,
+  #view-connect4 .game-subtitle,
+  #view-word5 .game-subtitle,
+  #view-maze .game-subtitle {
+    display: none;
+  }
+  #view-2048 .game-info,
+  #view-minesweeper .game-info,
+  #view-breakout .game-info,
+  #view-asteroids .game-info,
+  #view-connect4 .game-info,
+  #view-word5 .game-info,
+  #view-maze .game-info {
+    gap: 4px 10px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1099px) and (min-height: 700px) {
+  #view-2048 .game-container,
+  #view-minesweeper .game-container,
+  #view-breakout .game-container,
+  #view-asteroids .game-container,
+  #view-connect4 .game-container,
+  #view-word5 .game-container,
+  #view-maze .game-container {
+    max-width: min(100%, 920px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-2048 .game-controls button,
+  #view-minesweeper .game-controls button,
+  #view-breakout .game-controls button,
+  #view-asteroids .game-controls button,
+  #view-connect4 .game-controls button,
+  #view-word5 .game-info button,
+  #view-maze .game-controls button,
+  #view-2048 .game-back-btn,
+  #view-minesweeper .game-back-btn,
+  #view-breakout .game-back-btn,
+  #view-asteroids .game-back-btn,
+  #view-connect4 .game-back-btn,
+  #view-word5 .game-back-btn,
+  #view-maze .game-back-btn,
+  #view-2048 .game-info select,
+  #view-minesweeper .game-controls select,
+  #view-breakout .game-info select,
+  #view-asteroids .game-controls select,
+  #view-word5 .game-info select,
+  #view-maze .game-controls select,
+  #mines-face,
+  #view-asteroids .ast-touch button,
+  #view-word5 .w5-key,
+  #view-2048 .game-overlay,
+  #view-breakout .game-overlay,
+  #view-asteroids .game-overlay,
+  #view-word5 .w5-tile {
+    transition: none;
+    animation: none;
+  }
+  #view-2048 .game-controls button:active:not(:disabled),
+  #view-minesweeper .game-controls button:active,
+  #view-breakout .game-controls button:active,
+  #view-asteroids .game-controls button:active,
+  #view-connect4 .game-controls button:active,
+  #view-word5 .game-info button:active,
+  #view-maze .game-controls button:active,
+  #view-2048 .game-back-btn:active,
+  #view-minesweeper .game-back-btn:active,
+  #view-breakout .game-back-btn:active,
+  #view-asteroids .game-back-btn:active,
+  #view-connect4 .game-back-btn:active,
+  #view-word5 .game-back-btn:active,
+  #view-maze .game-back-btn:active,
+  #mines-face:active,
+  #view-asteroids .ast-touch button:active,
+  #view-word5 .w5-key:active {
+    transform: none;
+  }
+}

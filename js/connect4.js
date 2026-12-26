@@ -461,8 +461,14 @@ const ConnectFourGame = (() => {
   }
 
   function syncControls() {
-    document.querySelectorAll('.c4-diff-btn').forEach(btn => btn.classList.toggle('primary', btn.dataset.diff === difficulty));
-    document.querySelectorAll('.c4-mode-btn').forEach(btn => btn.classList.toggle('primary', btn.dataset.mode === mode));
+    document.querySelectorAll('.c4-diff-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.diff === difficulty);
+      btn.classList.remove('primary');
+    });
+    document.querySelectorAll('.c4-mode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+      btn.classList.remove('primary');
+    });
     // Difficulty only matters vs the AI — dim it in hotseat.
     document.querySelectorAll('.c4-diff-btn').forEach(btn => { btn.style.opacity = mode === '2p' ? '0.4' : '1'; });
     updateHud();

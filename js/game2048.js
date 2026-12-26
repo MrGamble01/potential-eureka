@@ -370,6 +370,16 @@ const Game2048 = (() => {
     paintPly();
     const u = document.getElementById('g2048-undo-btn');
     if (u) u.disabled = !undoState || dailyRun;
+    paintCta();
+  }
+
+  function paintCta() {
+    const startBtn = document.querySelector('#view-2048 .game-controls button[data-key="R"]');
+    const undoBtn = document.getElementById('g2048-undo-btn');
+    const idle = !running || over;
+    const canUndo = !idle && !!undoState && !dailyRun;
+    if (startBtn) startBtn.classList.toggle('primary', idle || !canUndo);
+    if (undoBtn) undoBtn.classList.toggle('primary', canUndo);
   }
 
   function cellXY(r, c) { return [PAD + c * (CELL + GAP), PAD + r * (CELL + GAP)]; }
