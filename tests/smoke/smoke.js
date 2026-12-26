@@ -529,6 +529,11 @@ const TARGETS = [
     check: (page) => assertFlagshipHud(page),
   },
   {
+    name: 'Tetris Gutterlight keys',
+    path: '/#tetris',
+    check: (page) => assertTetrisGutterKeys(page),
+  },
+  {
     name: 'Eureka Studio',
     path: '/agentic-os.html',
     file: 'agentic-os.html',
@@ -1300,6 +1305,81 @@ async function assertPlayFit(page) {
   await assertFlagshipFit(page, fails);
 
   if (fails.length) throw new Error(fails.slice(0, 14).join('; '));
+}
+
+async function assertTetrisGutterKeys(page) {
+  const fails = [];
+  const sizes = [
+    { label: '1280×800', width: 1280, height: 800 },
+    { label: '1440×900', width: 1440, height: 900 },
+    { label: '1920×1080', width: 1920, height: 1080 },
+    { label: '744×1133', width: 744, height: 1133 },
+    { label: '390×844', width: 390, height: 844 },
+  ];
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + '/#tetris', { waitUntil: 'load' });
+  await page.waitForSelector('#view-tetris.active #tetris-canvas');
+  await page.click('#view-tetris button.primary');
+  await page.keyboard.press(' ');
+  const tetrisScore = await page.evaluate(() => document.getElementById('tetris-score').textContent);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press(' ');
+  const tetrisPaused = await page.evaluate(() => ({
+    score: document.getElementById('tetris-score').textContent,
+    overlay: document.getElementById('tetris-overlay').style.display,
+    pause: document.getElementById('tetris-pause').textContent,
+  }));
+  if (tetrisPaused.overlay !== 'flex' || tetrisPaused.pause !== 'Resume') fails.push('tetris Space left pause');
+  if (tetrisPaused.score !== tetrisScore) fails.push('tetris Space restarted a paused run');
+
+  await page.goto(BASE + '/#gutterlight', { waitUntil: 'load' });
+  await page.waitForSelector('#view-gutterlight.active #gutter-canvas');
+  await page.click('#view-gutterlight button.primary');
+  await page.keyboard.press(' ');
+  await page.waitForTimeout(40);
+  const gutterTotal = await page.evaluate(() => document.getElementById('gutter-total').textContent);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press(' ');
+  const gutterPaused = await page.evaluate(() => ({
+    total: document.getElementById('gutter-total').textContent,
+    pause: document.getElementById('gutter-pause').textContent,
+  }));
+  if (gutterPaused.pause !== 'Resume') fails.push('gutterlight Space left pause');
+  if (gutterPaused.total !== gutterTotal) fails.push('gutterlight Space restarted a paused round');
+
+  for (const size of sizes) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    for (const hash of ['tetris', 'gutterlight']) {
+      await page.goto(BASE + '/#' + hash, { waitUntil: 'load' });
+      await page.waitForSelector('#view-' + hash + '.active');
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (overflow > 1) fails.push(size.label + ' ' + hash + ' scrolls sideways by ' + overflow + 'px');
+    }
+    await page.goto(BASE + '/#tetris', { waitUntil: 'load' });
+    await page.evaluate(() => {
+      for (const [id, value] of [['tetris-score', '123456789'], ['tetris-high', '987654321']]) {
+        const el = document.getElementById(id);
+        el.textContent = value;
+        el.style.fontSize = '';
+        el.style.letterSpacing = '0';
+        let size = parseFloat(getComputedStyle(el).fontSize) || 16;
+        while (size > 9 && el.scrollWidth > el.clientWidth + 1) {
+          size -= 0.5;
+          el.style.fontSize = size + 'px';
+        }
+      }
+    });
+    const clipped = await page.evaluate(() => {
+      return ['tetris-score', 'tetris-high'].filter((id) => {
+        const el = document.getElementById(id);
+        return getComputedStyle(el).whiteSpace !== 'nowrap' || el.scrollWidth > el.clientWidth + 1;
+      });
+    });
+    if (clipped.length) fails.push(size.label + ' tetris HUD clipped ' + clipped.join(','));
+  }
+
+  if (fails.length) throw new Error(fails.slice(0, 10).join('; '));
 }
 
 async function hofToastOverlap(page) {

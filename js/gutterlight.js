@@ -38,6 +38,7 @@ const GutterlightGame = (() => {
     best = Utils.highScore.load('gutter-best');
     resetRound(false);
     updateInfo();
+    canvas.tabIndex = -1;
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     const ov = document.getElementById('gutter-overlay');
@@ -61,6 +62,7 @@ const GutterlightGame = (() => {
     over = false;
     pulse = 0;
     dailyRun = (typeof Daily !== 'undefined') && Daily.begin('gutterlight');
+    drag = null;
     layBall();
     syncPause();
     const ov = document.getElementById('gutter-overlay');
@@ -84,11 +86,30 @@ const GutterlightGame = (() => {
     callout = { text, frames: 110 };
   }
 
+  function holdBoardFocus() {
+    const active = document.activeElement;
+    if (active && active !== canvas && typeof active.blur === 'function') {
+      const tag = active.tagName;
+      if (tag === 'BUTTON' || tag === 'A') active.blur();
+    }
+    if (canvas && typeof canvas.focus === 'function') {
+      try { canvas.focus({ preventScroll: true }); } catch (err) { canvas.focus(); }
+    }
+  }
+
+  function isPlayKey(key) {
+    const lower = key.length === 1 ? key.toLowerCase() : key;
+    return key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown'
+      || key === ' ' || key === 'Enter'
+      || lower === 'a' || lower === 'd' || lower === 'w' || lower === 's';
+  }
+
   function start() {
     resetRound(true);
     updateInfo();
     if (loop) loop.start();
     draw();
+    holdBoardFocus();
   }
 
   function resume() {
@@ -101,37 +122,62 @@ const GutterlightGame = (() => {
     total = Math.max(0, total - strokes);
     layBall();
     paused = false;
+    drag = null;
     syncPause();
     updateInfo();
     Utils.sfx('start');
     draw();
+    holdBoardFocus();
   }
 
   function togglePause() {
     if (over) return;
     paused = !paused;
+    drag = null;
     syncPause();
     draw();
+    holdBoardFocus();
   }
 
   function syncPause() {
     const btn = document.getElementById('gutter-pause');
-    if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    if (!btn) return;
+    btn.disabled = !!over;
+    btn.textContent = paused ? 'Resume' : 'Pause';
   }
 
   function onKey(e) {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
-    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restart(); return; }
-    if ((e.key === ' ' || e.key === 'Enter') && over) { e.preventDefault(); start(); return; }
-    if (paused || over || moving) return;
+    if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) togglePause();
+      return;
+    }
+    if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      if (!e.repeat) restart();
+      return;
+    }
+    if ((e.key === ' ' || e.key === 'Enter') && over) {
+      e.preventDefault();
+      if (!e.repeat) start();
+      return;
+    }
+    if (paused || over || moving) {
+      if (isPlayKey(e.key)) e.preventDefault();
+      return;
+    }
     const key = e.key.toLowerCase();
     if (e.key === 'ArrowLeft' || key === 'a') { angle -= 0.08; e.preventDefault(); }
     else if (e.key === 'ArrowRight' || key === 'd') { angle += 0.08; e.preventDefault(); }
     else if (e.key === 'ArrowUp' || key === 'w') { power = Math.min(1, power + 0.06); e.preventDefault(); }
     else if (e.key === 'ArrowDown' || key === 's') { power = Math.max(0.15, power - 0.06); e.preventDefault(); }
-    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); putt(angle, power); }
+    else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) putt(angle, power);
+    }
     updateInfo();
     draw();
   }
@@ -313,6 +359,7 @@ const GutterlightGame = (() => {
       const linesHtml = lines.filter(Boolean).map(l => '<p>' + l + '</p>').join('');
       ov.innerHTML = '<h2>ROUND</h2>' + linesHtml + '<p style="font-size:15px;color:#d5deea">' + (coarsePointer() ? 'Tap the card, or New Round' : 'Press R, Space, or New Round') + '</p>';
     }
+    syncPause();
     updateInfo();
   }
 
@@ -456,6 +503,8 @@ const GutterlightGame = (() => {
     if (loop) loop.stop();
     paused = false;
     over = false;
+    drag = null;
+    moving = false;
     const ov = document.getElementById('gutter-overlay');
     if (ov) ov.style.display = 'none';
     resetRound(false);
