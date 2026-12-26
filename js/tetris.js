@@ -315,7 +315,12 @@ const TetrisGame = (() => {
     draw();
   }
 
+  function reduceMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   function spawnClearSparks(rows) {
+    if (reduceMotion()) return;
     for (const r of rows) {
       for (let c = 0; c < COLS; c++) {
         if (Math.random() < 0.65) {

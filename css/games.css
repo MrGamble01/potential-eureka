@@ -1837,3 +1837,114 @@ body:has(#view-crateescape.view.active) #spark-toast {
     font-size: 13px;
   }
 }
+
+/* Played-three polish: Tetris and Gutterlight keep their cabinets,
+   with tabular counters, a solid primary CTA, and press feedback. */
+#view-tetris .tetris-panel {
+  border-color: rgba(213, 222, 234, 0.24);
+  background: rgba(255, 255, 255, 0.045);
+}
+#view-tetris .tetris-panel-value,
+#view-gutterlight .game-info,
+#view-gutterlight .game-info strong {
+  font-variant-numeric: tabular-nums;
+}
+#view-gutterlight .game-info {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 6px 14px;
+  border: 1px solid rgba(213, 222, 234, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+}
+#view-tetris .game-controls button,
+#view-gutterlight .game-controls button,
+#view-tetris .game-back-btn,
+#view-gutterlight .game-back-btn,
+#view-tetris .tetris-touch button {
+  transition: border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, transform 150ms ease-out, box-shadow 180ms ease-out;
+}
+#view-tetris .game-controls button.primary {
+  background: #6c63ff;
+  border-color: #8b83ff;
+  color: #f7f5ff;
+  box-shadow: none;
+}
+#view-tetris .game-controls button.primary:hover {
+  background: #7b73ff;
+  border-color: #a39cff;
+  color: #fff;
+  box-shadow: none;
+}
+#view-gutterlight .game-controls button.primary {
+  background: #f2c14e;
+  border-color: #f2c14e;
+  color: #1a1408;
+  box-shadow: none;
+}
+#view-gutterlight .game-controls button.primary:hover {
+  background: #f6d06a;
+  border-color: #f6d06a;
+  color: #1a1408;
+  box-shadow: none;
+}
+#view-tetris .game-controls button:not(.primary),
+#view-gutterlight .game-controls button:not(.primary) {
+  background: transparent;
+  border-color: rgba(213, 222, 234, 0.28);
+  color: #d5deea;
+  box-shadow: none;
+}
+#view-tetris .game-controls button:not(.primary):hover,
+#view-gutterlight .game-controls button:not(.primary):hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(213, 222, 234, 0.5);
+  color: #f4efe4;
+  box-shadow: none;
+}
+#view-tetris .game-controls button:active,
+#view-gutterlight .game-controls button:active,
+#view-tetris .game-back-btn:active,
+#view-gutterlight .game-back-btn:active,
+#view-tetris .tetris-touch button:active {
+  transform: scale(0.97);
+}
+#view-tetris .game-controls button:focus-visible,
+#view-gutterlight .game-controls button:focus-visible,
+#view-tetris .game-back-btn:focus-visible,
+#view-gutterlight .game-back-btn:focus-visible,
+#view-tetris .tetris-touch button:focus-visible {
+  outline: 2px solid #8b83ff;
+  outline-offset: 2px;
+}
+#view-gutterlight .game-controls button:focus-visible,
+#view-gutterlight .game-back-btn:focus-visible {
+  outline-color: #f2c14e;
+}
+@media (max-width: 700px) {
+  #view-gutterlight .game-info {
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-tetris .game-controls button,
+  #view-gutterlight .game-controls button,
+  #view-tetris .game-back-btn,
+  #view-gutterlight .game-back-btn,
+  #view-tetris .tetris-touch button {
+    transition: none;
+  }
+  #view-tetris .game-controls button:active,
+  #view-gutterlight .game-controls button:active,
+  #view-tetris .game-back-btn:active,
+  #view-gutterlight .game-back-btn:active,
+  #view-tetris .tetris-touch button:active {
+    transform: none;
+  }
+}

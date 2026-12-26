@@ -226,8 +226,12 @@ const GutterlightGame = (() => {
     return ball.x > x && ball.x < x + w && ball.y > y && ball.y < y + h;
   }
 
+  function reduceMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   function tick() {
-    pulse += 0.08;
+    if (!reduceMotion()) pulse += 0.08;
     if (callout) {
       callout.frames -= 1;
       if (callout.frames <= 0) callout = null;
