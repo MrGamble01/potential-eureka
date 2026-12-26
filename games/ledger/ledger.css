@@ -45,9 +45,30 @@ button, select { font: inherit; }
   padding: 8px 12px;
   min-height: 44px;
   cursor: pointer;
+  transition: transform 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
 }
-.tools button:hover, select:hover { border-color: var(--gold); }
-.tools button:active { transform: translateY(1px); }
+.tools button:not(.primary) {
+  background: transparent;
+  border-color: rgba(246, 243, 234, 0.22);
+  color: #e7e1d6;
+}
+.tools button:not(.primary):hover, select:hover {
+  border-color: var(--gold);
+  background: rgba(227, 179, 65, 0.08);
+  color: var(--ink);
+}
+.tools button.primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1408;
+  font-weight: 800;
+}
+.tools button.primary:hover {
+  background: #f0d48a;
+  border-color: #f0d48a;
+  color: #1a1408;
+}
+.tools button:active, .back:active { transform: scale(0.97); }
 button:focus-visible, select:focus-visible, .back:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
@@ -84,13 +105,23 @@ main {
   clip: rect(0, 0, 0, 0);
   border: 0;
 }
-.meters { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; }
+.meters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(26, 31, 43, 0.72);
+  font-variant-numeric: tabular-nums;
+}
 .cash { font-size: 1.05rem; }
 .cash strong {
   color: var(--ok);
   font-size: 1.7rem;
   font-variant-numeric: tabular-nums;
-  transition: color 0.18s ease, transform 0.18s ease;
+  transition: color 180ms ease-out, transform 180ms ease-out;
 }
 .cash strong.tick {
   color: #d8ffe8;
@@ -155,7 +186,11 @@ body.is-laying .heat-track { box-shadow: 0 0 0 1px rgba(125, 206, 160, 0.45); }
   padding: 12px;
 }
 .node h2, .side h2 { margin: 0 0 4px; font-size: 0.95rem; letter-spacing: 0.04em; }
-.node strong { font-size: 1.8rem; color: var(--gold); }
+.node strong {
+  font-size: 1.8rem;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
 .node span, .leg label { display: block; color: var(--muted); font-size: 0.85rem; }
 .leg select { width: 100%; margin-top: 6px; }
 .leg.needs {
@@ -212,4 +247,16 @@ body.is-laying .heat-track { box-shadow: 0 0 0 1px rgba(125, 206, 160, 0.45); }
   .lede { margin-top: 4px; }
   #log { max-height: min(42dvh, 360px); }
   .node strong { font-size: 2rem; }
+}
+@media (max-width: 700px) {
+  .meters { padding: 6px 10px; }
+  .cash strong { font-size: 1.45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tools button, select, .cash strong, #heat-fill {
+    transition: none;
+  }
+  .tools button:active, .back:active, .cash strong.tick {
+    transform: none;
+  }
 }

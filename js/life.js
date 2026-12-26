@@ -386,7 +386,10 @@ const LifeGame = (() => {
 
   function updatePlayButton() {
     const btn = document.getElementById('life-play-btn');
-    if (btn) btn.textContent = running ? 'Pause' : 'Play';
+    if (btn) {
+      btn.textContent = running ? 'Pause' : 'Play';
+      btn.classList.add('primary');
+    }
   }
 
   function destroy() {

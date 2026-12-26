@@ -103,9 +103,17 @@ const InkflipGame = (() => {
 
   function restart() { start(); }
 
+  function paintCta() {
+    const startBtn = document.querySelector('#view-inkflip .game-controls button[onclick="InkflipGame.start()"]');
+    const pauseBtn = document.getElementById('inkflip-pause');
+    if (startBtn) startBtn.classList.toggle('primary', !!over);
+    if (pauseBtn) pauseBtn.classList.toggle('primary', !!paused && !over);
+  }
+
   function syncPause() {
     const btn = document.getElementById('inkflip-pause');
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    paintCta();
   }
 
   function onKey(e) {
@@ -321,6 +329,7 @@ const InkflipGame = (() => {
 
   function paintNext() {
     const next = document.getElementById('inkflip-next');
+    paintCta();
     if (!next) return;
     if (over) next.textContent = 'Click the card or press R for a new table';
     else if (paused) next.textContent = 'Esc or P resumes';
