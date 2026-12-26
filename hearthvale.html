@@ -730,20 +730,20 @@
      under the HUD, clear of the goal and the gear. */
   html.hud-b[data-game="hearthvale"] .spark-toast,
   html.hud-b[data-game="hearthvale"] #spark-toast {
-    top: 56px;
+    top: 68px;
     left: auto;
     right: 56px;
     margin: 0;
   }
   @media (max-width: 1024px) {
     html.hud-b[data-game="hearthvale"] .career-toast {
-      top: 96px !important;
+      top: 132px !important;
       bottom: auto !important;
       left: 8px !important;
     }
     html.hud-b[data-game="hearthvale"] .spark-toast,
     html.hud-b[data-game="hearthvale"] #spark-toast {
-      top: 96px;
+      top: 132px;
       right: 8px;
     }
   }
@@ -780,6 +780,49 @@
   }
   @media (min-width: 641px) and (max-width: 1024px) {
     html.hud-b[data-game="hearthvale"] #toasts { bottom: 252px; }
+  }
+
+  /* Anti-slop craft: locked counters, press feedback, 1px HUD cards,
+     and a reduced-motion path. The valley layout stays put. */
+  .res .val, .res .rate, .res .net, #r-day, #r-happy, #r-pop, #r-popcap,
+  .btn .cost, #tip .t-line, .trade-row .price, .chron-row b, .achv-row .aprog-text,
+  #cup-day, #still-stores {
+    font-variant-numeric: tabular-nums;
+  }
+  .res, #resumeChip, #goals, #buildbar, #panel, #tip, #hint, #minimap, .toast, .trader-card {
+    border-width: 1px;
+  }
+  .btn, .btab, #speedctl button, #menu-btn, #touch-pause, #zoom-ctl button,
+  #panel button, .closebtn, .ev-choice, .trade-row button, .diffbtn,
+  #resumeNewTown, #menu button {
+    transition: transform 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
+  }
+  .btn:active, .btab:active, #speedctl button:active, #menu-btn:active,
+  #touch-pause:active, #zoom-ctl button:active, #panel button:active,
+  .closebtn:active, .ev-choice:active, .trade-row button:active, .diffbtn:active,
+  #resumeNewTown:active, #menu button:active {
+    transform: scale(0.97);
+  }
+  .btn:hover { transform: none; }
+  .closebtn, .ev-choice.primary, #welcome-close {
+    background: var(--hud-ink, #eef3ea);
+    color: #1a2218;
+    border: 0;
+    font-weight: 800;
+  }
+  #tip { z-index: 700; }
+  @media (prefers-reduced-motion: reduce) {
+    .toast, #juice, #juice.pop, #juice-motes span, #hint, .btn, .btab {
+      animation: none !important;
+      transition: none !important;
+    }
+    .btn:hover, .btn:active, .btab:active, #speedctl button:active,
+    #menu-btn:active, #touch-pause:active, #zoom-ctl button:active,
+    #panel button:active, .closebtn:active, .ev-choice:active,
+    .trade-row button:active, .diffbtn:active, #resumeNewTown:active,
+    #menu button:active, #panel button.crop:active {
+      transform: none;
+    }
   }
 </style>
 </head>
