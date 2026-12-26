@@ -627,6 +627,7 @@ body.photo #pauseOv,body.photo #coach,body.photo #saveFlag{display:none!importan
 #coins,#lvl,#xpTxt,#day,#qProg,#resumeDay,#resumeLv,
 #goodsHud,#dareTxt,#kilnTxt,#gullTxt,.alm-stat .v,.p-item .pr,.ach-prog-txt{
   font-variant-numeric:tabular-nums;
+  white-space:nowrap;
 }
 .chip,#goodsHud,#quests,#vox-audio,#mateName,#mateDock button[data-order],
 #hotbar,.slot,.panel,.toast,#coach,#saveFlag,#helpOv .card,#pauseOv .card,
@@ -6411,6 +6412,25 @@ function overlayOpen(){
   const pause=$('pauseOv')&&$('pauseOv').classList.contains('open');
   return !!(help||ach||alm||shore||pause);
 }
+function typingTarget(e){
+  const t=e&&e.target;
+  if(!t)return false;
+  const tag=t.tagName;
+  return tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||t.isContentEditable;
+}
+function closeIsleSheets(){
+  if(el.helpOv)el.helpOv.classList.remove('open');
+  const ach=$('achOv');if(ach)ach.classList.remove('open');
+  const alm=$('almanacOv');if(alm)alm.classList.remove('open');
+  const shore=$('chain-modal');if(shore)shore.classList.remove('open');
+}
+function holdIsleFocus(){
+  const active=document.activeElement;
+  if(active&&typeof active.blur==='function'){
+    const tag=active.tagName;
+    if(tag==='BUTTON'||tag==='A')active.blur();
+  }
+}
 function raycastAt(clientX,clientY){
   ptr.x=(clientX/innerWidth)*2-1;ptr.y=-(clientY/innerHeight)*2+1;
   ray.setFromCamera(ptr,camera);
@@ -6483,11 +6503,14 @@ function bindInput(){
     cam.tdist=clamp(cam.tdist+Math.sign(e.deltaY)*3.2,16,90);},{passive:false});
   addEventListener('keydown',e=>{
     if(e.key==='Shift'){shiftDown=true;return;}
+    if(typingTarget(e))return;
     const k=e.key.toLowerCase();
+    if(e.key===' '||e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight')e.preventDefault();
     if(fp.on&&(k==='w'||k==='a'||k==='s'||k==='d')){fpKeys[k]=true;e.preventDefault();return;}
-    if(k==='f'){toggleFP();return;}
+    if(k==='f'){e.preventDefault();if(!e.repeat)toggleFP();return;}
     if(fp.on&&!e.repeat&&k==='escape'){toggleFP(false);return;}
-    if(!overlayOpen()){
+    const blocked=overlayOpen()||islePaused;
+    if(!blocked){
       if(k==='b'&&!e.repeat){setBuildMode(buildMode()==='single'?'line':buildMode()==='line'?'floor':'single');return;}
       if(k==='z'&&!e.repeat){e.preventDefault();undoBuild();return;}
       if(k==='x'&&!e.repeat){if(buildAnchor){cancelBuildAnchor();return;}}
@@ -6496,33 +6519,41 @@ function bindInput(){
         eyedropBlock(src?raycastAt(src.x,src.y):null);return;
       }
       if(k==='k'&&!e.repeat){onKilnClick();return;}
-      if(k==='g'&&!e.repeat&&!(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))){onGullClick();return;}
+      if(k==='g'&&!e.repeat){onGullClick();return;}
       if(e.key==='['){cycleBuild(-1);return;}
       if(e.key===']'){cycleBuild(1);return;}
     }
-    if(e.key==='q'||e.key==='Q'){if(!fp.on)cam.tyaw-=Math.PI/4;}
-    else if(e.key==='e'||e.key==='E'){if(!fp.on)cam.tyaw+=Math.PI/4;}
+    if((e.key==='q'||e.key==='Q')&&!blocked){if(!fp.on)cam.tyaw-=Math.PI/4;}
+    else if((e.key==='e'||e.key==='E')&&!blocked){if(!fp.on)cam.tyaw+=Math.PI/4;}
     else if(e.key==='m'||e.key==='M')toggleMute();
-    else if(e.key==='h'||e.key==='H'||e.key==='?'){if(islePaused)setPaused(false);el.helpOv.classList.toggle('open');}
+    else if(e.key==='h'||e.key==='H'||e.key==='?'){
+      if(islePaused)setPaused(false);
+      const opening=!el.helpOv.classList.contains('open');
+      closeIsleSheets();
+      if(opening)el.helpOv.classList.add('open');
+    }
     else if(e.key==='Escape'){
       const was=overlayOpen()||document.body.classList.contains('photo')||islePaused;
-      el.helpOv.classList.remove('open');$('achOv').classList.remove('open');$('almanacOv').classList.remove('open');
-      const shore=document.getElementById('chain-modal');if(shore)shore.classList.remove('open');
+      closeIsleSheets();
       document.body.classList.remove('photo');closePanels();setPaused(false);
       if(!was)openPause();
+      holdIsleFocus();
     }
-    else if(e.key>='1'&&e.key<='5'){
+    else if(!blocked&&e.key>='1'&&e.key<='5'){
       const tools=['hoe','water','seed','block','pick'];
       selectTool(tools[+e.key-1]);
     }
-    else if((e.key==='+'||e.key==='=')&&!fp.on)cam.tdist=clamp(cam.tdist-4,16,90);
-    else if(e.key==='-'&&!fp.on)cam.tdist=clamp(cam.tdist+4,16,90);
+    else if(!blocked&&(e.key==='+'||e.key==='=')&&!fp.on)cam.tdist=clamp(cam.tdist-4,16,90);
+    else if(!blocked&&e.key==='-'&&!fp.on)cam.tdist=clamp(cam.tdist+4,16,90);
   });
   addEventListener('keyup',e=>{
     if(e.key==='Shift')shiftDown=false;
     const k=e.key.toLowerCase();if(k==='w'||k==='a'||k==='s'||k==='d')fpKeys[k]=false;
   });
-  addEventListener('blur',()=>{shiftDown=false;});
+  addEventListener('blur',()=>{
+    shiftDown=false;
+    fpKeys.w=fpKeys.a=fpKeys.s=fpKeys.d=false;
+  });
   document.addEventListener('pointerlockchange',()=>{
     // Esc releasing the pointer lock should drop us back to orbit.
     if(!document.pointerLockElement&&fp.on)toggleFP(false);
@@ -6591,8 +6622,8 @@ function initHud(){
   document.querySelectorAll('.slot').forEach(s=>{
     s.addEventListener('click',()=>selectTool(s.dataset.tool,true));
   });
-  $('helpBtn').addEventListener('click',()=>el.helpOv.classList.add('open'));
-  $('helpClose').addEventListener('click',()=>{el.helpOv.classList.remove('open');state.helpSeen=true;mateIntro();save();SFX.play('click');careerVisit();});
+  $('helpBtn').addEventListener('click',()=>{closeIsleSheets();setPaused(false);el.helpOv.classList.add('open');holdIsleFocus();});
+  $('helpClose').addEventListener('click',()=>{el.helpOv.classList.remove('open');state.helpSeen=true;mateIntro();save();SFX.play('click');careerVisit();holdIsleFocus();});
   function careerVisit(){ try { if (window.EurekaProgress) EurekaProgress.emit('voxel', 'visit', 1); } catch (e) {} }
   if (state.helpSeen) careerVisit();
   try {
@@ -6603,6 +6634,7 @@ function initHud(){
     }
   } catch (e) {}
   function dropKeptIsle(){
+    if(droppingIsle)return;
     if(!confirm('Start a new isle? The kept garden is dropped. The Stone Lantern still stands.')) return;
     droppingIsle=true;
     try{localStorage.removeItem(SAVE_KEY);}catch(e){}
@@ -6614,7 +6646,7 @@ function initHud(){
   const resumeNeu=$('resumeNewIsle');
   if(resumeNeu) resumeNeu.addEventListener('click',dropKeptIsle);
   $('muteBtn').addEventListener('click',toggleMute);
-  $('achBtn').addEventListener('click',()=>{renderAchievements();$('achOv').classList.add('open');SFX.play('click');});
+  $('achBtn').addEventListener('click',()=>{closeIsleSheets();setPaused(false);renderAchievements();$('achOv').classList.add('open');SFX.play('click');holdIsleFocus();});
   $('fpBtn').addEventListener('click',()=>{toggleFP();SFX.play('click');});
   $('farmerBtn').addEventListener('click',()=>{SFX.play('click');hireWorker();});
   $('farmerBtn').style.opacity=W.workers.length?1:0.5;
@@ -6630,9 +6662,9 @@ function initHud(){
     if(p.classList.contains('open')){closePanels();}
     else{buildTownPanel();openPanel('townPanel');}
   });
-  $('achClose').addEventListener('click',()=>{$('achOv').classList.remove('open');SFX.play('click');});
-  $('almanacBtn').addEventListener('click',()=>{renderAlmanac();$('almanacOv').classList.add('open');SFX.play('click');});
-  $('almClose').addEventListener('click',()=>{$('almanacOv').classList.remove('open');SFX.play('click');});
+  $('achClose').addEventListener('click',()=>{$('achOv').classList.remove('open');SFX.play('click');holdIsleFocus();});
+  $('almanacBtn').addEventListener('click',()=>{closeIsleSheets();setPaused(false);renderAlmanac();$('almanacOv').classList.add('open');SFX.play('click');holdIsleFocus();});
+  $('almClose').addEventListener('click',()=>{$('almanacOv').classList.remove('open');SFX.play('click');holdIsleFocus();});
   const kilnChip=$('kilnChip');
   if(kilnChip)kilnChip.addEventListener('click',()=>{SFX.play('click');onKilnClick();});
   const qKiln=$('qKiln');
@@ -6726,7 +6758,8 @@ function setPaused(on){
   islePaused=!!on;
   const ov=$('pauseOv');
   if(ov)ov.classList.toggle('open',islePaused);
-  if(islePaused){closePanels();paintPause();}
+  if(islePaused){closeIsleSheets();closePanels();paintPause();}
+  holdIsleFocus();
 }
 function openPause(){
   if(fp.on)toggleFP(false);
@@ -8255,6 +8288,7 @@ function boot(){
         save();
       },
       onReset(){
+        if(droppingIsle)return;
         droppingIsle=true;
         try{localStorage.removeItem(SAVE_KEY);}catch(e){}
         try{EurekaPersist.progress.clear('voxel');}catch(e){}

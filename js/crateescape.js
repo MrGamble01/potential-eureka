@@ -273,17 +273,36 @@ const CrateEscapeGame = (() => {
 
   function next() { if (level < MAX_LEVEL) loadLevel(level + 1); }
 
+  function holdBoardFocus() {
+    const active = document.activeElement;
+    if (active && active !== canvas && typeof active.blur === 'function') {
+      const tag = active.tagName;
+      if (tag === 'BUTTON' || tag === 'A') active.blur();
+    }
+    if (canvas && typeof canvas.focus === 'function') {
+      try { canvas.focus({ preventScroll: true }); } catch (err) { canvas.focus(); }
+    }
+  }
+
   function onKey(e) {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    // Tabbed controls keep Space and Enter. Play keys still belong to the board.
+    if ((tag === 'BUTTON' || tag === 'A') && (e.key === ' ' || e.key === 'Enter') && !solvedNow) return;
     stopWalk();
     const k = e.key.toLowerCase();
-    if (solvedNow && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); next(); return; }
+    if (solvedNow && (e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault();
+      if (!e.repeat) next();
+      holdBoardFocus();
+      return;
+    }
     const map = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
       arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
     if (map[k]) { e.preventDefault(); move(map[k]); }
-    else if (k === 'z') { e.preventDefault(); undo(); }
-    else if (k === 'r') { e.preventDefault(); loadLevel(level); }
+    else if (k === 'z') { e.preventDefault(); if (!e.repeat) undo(); }
+    else if (k === 'r') { e.preventDefault(); if (!e.repeat) { loadLevel(level); holdBoardFocus(); } }
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); }
   }
 
   function tileGeom() {
@@ -293,6 +312,7 @@ const CrateEscapeGame = (() => {
 
   function onClick(e) {
     if (e.pointerType && e.pointerType !== 'mouse') return;
+    holdBoardFocus();
     if (solvedNow) { next(); return; }
     if (!player || !gw) return;
     const r = canvas.getBoundingClientRect();
@@ -435,6 +455,7 @@ const CrateEscapeGame = (() => {
     canvas.width = WIDTH * dpr; canvas.height = HEIGHT * dpr;
     canvas.style.width = '100%';
     canvas.style.maxWidth = WIDTH + 'px';
+    canvas.tabIndex = -1;
     ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -474,14 +495,15 @@ const CrateEscapeGame = (() => {
     }
     hover = null;
     loadLevel(startAt);
+    holdBoardFocus();
   }
 
-  function start() { loadLevel(level || 1); }
+  function start() { loadLevel(level || 1); holdBoardFocus(); }
 
-  function prevLevel() { if (level > 1) loadLevel(level - 1); }
-  function nextLevel() { if (level <= best && level < MAX_LEVEL) loadLevel(level + 1); }
-  function restart() { loadLevel(level); }
-  function undoBtn() { undo(); }
+  function prevLevel() { if (level > 1) { loadLevel(level - 1); holdBoardFocus(); } }
+  function nextLevel() { if (level <= best && level < MAX_LEVEL) { loadLevel(level + 1); holdBoardFocus(); } }
+  function restart() { loadLevel(level); holdBoardFocus(); }
+  function undoBtn() { undo(); holdBoardFocus(); }
 
   function destroy() {
     stopWalk();

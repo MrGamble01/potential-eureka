@@ -80,7 +80,7 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
     }
     .res .ic { font-size: 15px; }
-    .res .val { min-width: 26px; font-variant-numeric: tabular-nums; }
+    .res .val { min-width: 26px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .res .rate { font-size: 11px; color: var(--ink-dim); font-weight: 500; }
     .res.wood .ic { color: var(--wood); }
     .res.stone .ic { color: var(--stone); }
@@ -8130,8 +8130,29 @@
 
   // keyboard pan + hotkeys
   const keys = {};
+  function valeTyping(e) {
+    const t = e && e.target;
+    if (!t) return false;
+    const tag = t.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable;
+  }
+  function valeWelcomeOpen() {
+    const welcome = document.getElementById('welcome');
+    return !!(welcome && welcome.classList.contains('show'));
+  }
   window.addEventListener('keydown', e => {
+    if (valeTyping(e)) {
+      if (e.key === 'Escape' && document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      return;
+    }
     keys[e.key.toLowerCase()] = true;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+        || e.key === 'w' || e.key === 'a' || e.key === 's' || e.key === 'd'
+        || e.key === 'W' || e.key === 'A' || e.key === 'S' || e.key === 'D') {
+      e.preventDefault();
+    }
     if (e.key === 'Escape') {
       const talkEl = document.getElementById('vale-talk');
       const talkWas = !!(talkEl && !talkEl.hidden);
@@ -8177,12 +8198,14 @@
       // Decision sheets own the pause. Leave Space to their focused buttons
       // without restarting time behind a trade or an unresolved choice.
       if (_modalPrevSpeed !== null) return;
+      if (valeWelcomeOpen()) return;
       e.preventDefault();
+      if (e.repeat) return;
       if (gameSpeed > 0) { prevSpeed = gameSpeed; gameSpeed = 0; } else { gameSpeed = prevSpeed || 1; }
       syncPaused();
     }
     const n = parseInt(e.key, 10);
-    if (n >= 1) { const list = activeTabTypes(); if (n <= list.length) selectBuild(list[n - 1]); }
+    if (!valeWelcomeOpen() && n >= 1) { const list = activeTabTypes(); if (n <= list.length) selectBuild(list[n - 1]); }
     // Leave Tab / Shift+Tab to the browser so Games and sheet CTAs are reachable.
   });
   window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -8497,6 +8520,7 @@
   }
 
   function dropKeptTown() {
+    if (townDropped) return;
     if (!confirm('Start a new town? Your current progress will be lost.')) return;
     townDropped = true;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
@@ -8811,14 +8835,24 @@
         document.querySelectorAll('#diffsel .diffbtn').forEach(x => x.classList.toggle('on', x === b));
         const dd = document.getElementById('diffdesc'); if (dd) dd.innerHTML = DIFFICULTY[pickedDiff].desc;
       }));
+      let begun = false;
       const beginGame = () => {
+        if (begun) return;
+        begun = true;
         if (nameInput) { const nm = nameInput.value.trim().slice(0, 20); if (nm) state.townName = nm; }
         state.difficulty = pickedDiff;
         const mult = DIFFICULTY[pickedDiff].res;
         if (mult !== 1) Object.keys(state.res).forEach(k => state.res[k] = Math.round(state.res[k] * mult));
         document.getElementById('welcome').classList.remove('show');
+        if (gameSpeed === 0 && _modalPrevSpeed === null) gameSpeed = prevSpeed || 1;
         buildBar(); updateHUD(); renderGoal(); hideHint(); save();
+        syncPaused();
         noteHearthCareer();
+        const board = document.getElementById('game');
+        if (board) {
+          board.tabIndex = -1;
+          try { board.focus({ preventScroll: true }); } catch (err) { board.focus(); }
+        }
       };
       document.getElementById('welcome-close').onclick = beginGame;
       if (nameInput) nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') beginGame(); });

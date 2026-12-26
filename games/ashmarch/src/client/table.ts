@@ -12,6 +12,8 @@ type TableState = {
   busy: boolean;
   error: string | null;
   diceTurn: number | null;
+  diceTimer?: number;
+  tableEpoch?: number;
   saveNote: string | null;
   campaigns: CampaignSummary[];
   slot: SaveSlot | null;
@@ -224,7 +226,7 @@ function play(state: TableState): string {
           <div class="composer-row">
             <button type="submit" class="primary choice" ${state.busy || showDice ? "disabled" : ""}>Speak</button>
             <button type="button" class="choice" id="ash-save" ${state.busy || showDice ? "disabled" : ""}>Save</button>
-            <button type="button" class="ghost choice" id="ash-leave">Leave the table</button>
+            <button type="button" class="ghost choice" id="ash-leave"${state.busy ? " disabled" : ""}>Leave the table</button>
             <p class="fine">1–5 choose · Enter sends · Shift+Enter breaks a line</p>
           </div>
         </form>
@@ -336,9 +338,13 @@ function bind(
 
   root.querySelector("#ash-begin")?.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (state.busy) return;
     captureDraft(root, state);
+    const epoch = state.tableEpoch || 0;
     void run(state, paint, async () => {
-      state.active = await engine.start({ playerName: state.name, motive: state.motive, bookId: state.bookId });
+      const next = await engine.start({ playerName: state.name, motive: state.motive, bookId: state.bookId });
+      if ((state.tableEpoch || 0) !== epoch) return;
+      state.active = next;
       state.resumed = false;
       state.diceTurn = null;
       state.saveNote = null;
@@ -404,8 +410,14 @@ function bind(
   });
 
   root.querySelector("#ash-leave")?.addEventListener("click", () => {
+    if (state.busy) return;
+    state.tableEpoch = (state.tableEpoch || 0) + 1;
     state.active = null;
     state.diceTurn = null;
+    if (state.diceTimer) {
+      clearTimeout(state.diceTimer);
+      state.diceTimer = 0;
+    }
     state.saveNote = null;
     refresh();
     paint();
@@ -455,9 +467,14 @@ function bind(
   }
 
   const dice = root.querySelector("[data-dice]");
+  if (state.diceTimer) {
+    clearTimeout(state.diceTimer);
+    state.diceTimer = 0;
+  }
   if (dice && state.diceTurn !== null) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(() => {
+    state.diceTimer = window.setTimeout(() => {
+      state.diceTimer = 0;
       if (state.diceTurn !== null) {
         state.diceTurn = null;
         paint();
@@ -475,16 +492,21 @@ async function act(
 ): Promise<void> {
   if (!state.active || state.busy || state.diceTurn !== null) return;
   const id = state.active.id;
+  const epoch = state.tableEpoch || 0;
   await run(state, paint, async () => {
-    state.active = await engine.act(id, text);
+    const next = await engine.act(id, text);
+    if ((state.tableEpoch || 0) !== epoch) return;
+    state.active = next;
     state.resumed = false;
     state.saveNote = null;
     state.diceTurn = state.active.state.lastRoll ? state.active.state.turn : null;
+    state.focusTurn = true;
     refresh();
   });
 }
 
 async function run(state: TableState, paint: () => void, fn: () => Promise<void>): Promise<void> {
+  if (state.busy) return;
   state.busy = true;
   state.error = null;
   paint();

@@ -161,6 +161,9 @@ const AgeOfWarGame = (() => {
                // showing a ~370px field must not allocate 1280×560×dpr.
   let rafId = null;
   let lastFrame = 0;
+  let dispatchTimer = 0;
+  let triumphTimer = 0;
+  let restartLockUntil = 0;
   let running = false, gameOver = false, modalPaused = false, userPaused = false;
   let resumePrompt = false;
   let outcome = null;
@@ -1581,6 +1584,8 @@ const AgeOfWarGame = (() => {
     cancelAnimationFrame(rafId);
     lastFrame = performance.now();
     rafId = requestAnimationFrame(loop);
+    if (canvas) canvas.tabIndex = -1;
+    holdBoardFocus();
     attachMoments();
   }
 
@@ -1742,7 +1747,27 @@ const AgeOfWarGame = (() => {
     }
   }
 
+  function holdBoardFocus() {
+    const canvasEl = canvas || document.getElementById('aow-canvas');
+    const active = document.activeElement;
+    if (active && active !== canvasEl && typeof active.blur === 'function') {
+      const tag = active.tagName;
+      if (tag === 'BUTTON' || tag === 'A') active.blur();
+    }
+    if (canvasEl && typeof canvasEl.focus === 'function') {
+      try { canvasEl.focus({ preventScroll: true }); } catch (err) { canvasEl.focus(); }
+    }
+  }
+
+  function swallowScrollKey(e) {
+    if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'PageUp' || e.key === 'PageDown') {
+      e.preventDefault();
+    }
+  }
+
   function reset() {
+    if (dispatchTimer) { clearTimeout(dispatchTimer); dispatchTimer = 0; }
+    if (triumphTimer) { clearTimeout(triumphTimer); triumphTimer = 0; }
     publishNeighbor();
     // Drop any boss_* entries the UNITS catalog picked up during a
     // previous run so the table returns to its clean, static baseline
@@ -1822,10 +1847,10 @@ const AgeOfWarGame = (() => {
         const tr = loadTriumph();
         saveTriumph({ days: tr.days + 1 });
         gold += TRIUMPH_GOLD; xp += TRIUMPH_XP;
-        setTimeout(() => goldFloaters.push({ text: `\u{1F3BA} TRIUMPH \u2014 the veterans march the colors down the field. +${TRIUMPH_GOLD} gold, +${TRIUMPH_XP} xp`, x: PLAYER_BASE_X + BASE_W / 2, y: GROUND_Y - 190, color: '#fcd34d', t: 2.6 }), 800);
+        triumphTimer = setTimeout(() => goldFloaters.push({ text: `\u{1F3BA} TRIUMPH \u2014 the veterans march the colors down the field. +${TRIUMPH_GOLD} gold, +${TRIUMPH_XP} xp`, x: PLAYER_BASE_X + BASE_W / 2, y: GROUND_Y - 190, color: '#fcd34d', t: 2.6 }), 800);
         checkAchievementsDuringRun();
       } }
-    setTimeout(deliverDispatch, 1200);   // AOW-37: the mail rides in once the muster forms
+    dispatchTimer = setTimeout(deliverDispatch, 1200);   // AOW-37: the mail rides in once the muster forms
     lastStandUsed = false;
     heroReadyT = 6;   // first summon available 6s in
     currentHeroCd = HEROES[0].cd;
@@ -3682,7 +3707,7 @@ const AgeOfWarGame = (() => {
   // ---- Input ----
   function bindControls() {
     const restartBtn = document.getElementById('aow-restart-btn');
-    if (restartBtn) restartBtn.onclick = startNewWar;
+    if (restartBtn) restartBtn.onclick = () => { startNewWar(); holdBoardFocus(); };
     const ageBtn = document.getElementById('aow-ageup-btn');
     if (ageBtn) ageBtn.onclick = ageUp;
     const specialBtn = document.getElementById('aow-special-btn');
@@ -3754,7 +3779,15 @@ const AgeOfWarGame = (() => {
     const heroBtn = document.getElementById('aow-hero-btn');
     if (heroBtn) heroBtn.onclick = trySummonHero;
     const pauseBtn = document.getElementById('aow-pause-btn');
-    if (pauseBtn) pauseBtn.onclick = () => setUserPaused(!userPaused);
+    if (pauseBtn) pauseBtn.onclick = () => { setUserPaused(!userPaused); holdBoardFocus(); };
+    const playRoot = document.getElementById('view-ageofwar');
+    if (playRoot && !playRoot.dataset.holdFocus) {
+      playRoot.dataset.holdFocus = '1';
+      playRoot.addEventListener('click', (ev) => {
+        if (modalPaused) return;
+        if (ev.target && ev.target.closest && ev.target.closest('button')) holdBoardFocus();
+      });
+    }
     const chainBtn = document.getElementById('aow-chain-btn');
     if (chainBtn) chainBtn.onclick = openChain;
     const chainClose = document.getElementById('aow-chain-close');
@@ -4028,6 +4061,8 @@ const AgeOfWarGame = (() => {
     document.addEventListener('keydown', e => {
       const view = document.getElementById('view-ageofwar');
       if (!view || !view.classList.contains('active')) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'Escape') {
         // Browsing sheets share the same dismissal as their X/backdrop.
         // Leave welcome's own keys and forced-choice/run-ending sheets alone.
@@ -4037,25 +4072,28 @@ const AgeOfWarGame = (() => {
           modal.style.display = 'none';
           closed = true;
         }
-        if (closed) setModalPaused(anyModalOpen());
+        if (closed) { setModalPaused(anyModalOpen()); holdBoardFocus(); }
       }
-      if (modalPaused) return; // ignore game keys while a modal has the sim paused
+      if (modalPaused) { swallowScrollKey(e); return; } // ignore game keys while a modal has the sim paused
       if (resumePrompt) {
         // Let focused CTAs activate themselves: the page shortcut must not
         // turn New war or Back to Games into Resume war.
         if ((e.key === ' ' || e.key === 'Enter') && e.target.closest('button, a')) return;
         if (e.key === ' ' || e.key === 'p' || e.key === 'P' || e.key === 'Enter') {
-          dismissResumePrompt(false);
+          if (!e.repeat) dismissResumePrompt(false);
           e.preventDefault();
         }
         return;
       }
       if (e.key === 'p' || e.key === 'P') {
-        setUserPaused(!userPaused);
+        if (!e.repeat) { setUserPaused(!userPaused); holdBoardFocus(); }
         e.preventDefault();
         return;
       }
-      if (userPaused) return;  // only P (above) is live while user-paused
+      if (userPaused) { swallowScrollKey(e); return; }  // only P (above) is live while user-paused
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+      }
       // AOW-10: while a War Council is open, 1/2 pick the boon instead of
       // training units.
       if (ridgeOpen) {
@@ -4084,6 +4122,7 @@ const AgeOfWarGame = (() => {
         // Let focused controls activate normally instead of spending a special
         // (or restarting a finished war) when the player presses their button.
         if (e.target.closest('button, a')) return;
+        if (e.repeat) { e.preventDefault(); return; }
         if (gameOver) startNewWar();
         else fireSpecial();
         e.preventDefault();
@@ -9923,7 +9962,17 @@ const AgeOfWarGame = (() => {
 
     // Gold
     const goldEl = document.getElementById('aow-gold');
-    if (goldEl) goldEl.textContent = Math.floor(gold);
+    if (goldEl) {
+      goldEl.textContent = Math.floor(gold);
+      goldEl.style.fontSize = '';
+      if (goldEl.scrollWidth > goldEl.clientWidth + 1) {
+        let size = parseFloat(window.getComputedStyle(goldEl).fontSize) || 13;
+        while (size > 9 && goldEl.scrollWidth > goldEl.clientWidth + 1) {
+          size -= 0.5;
+          goldEl.style.fontSize = size + 'px';
+        }
+      }
+    }
 
     // Era pill (icon + name + XP sub-text + bar)
     const eraIconEl = document.getElementById('aow-era-icon');
@@ -11110,10 +11159,14 @@ const AgeOfWarGame = (() => {
     restoreCouncil(councilIds);
   }
   function startNewWar() {
+    const now = performance.now();
+    if (now < restartLockUntil) return;
+    restartLockUntil = now + 350;
     resumePrompt = false;
     heldCouncil = null;
     clearSession();
     reset();
+    holdBoardFocus();
   }
   function bindSessionLife() {
     const flush = () => { try { saveSession(); } catch {} };
