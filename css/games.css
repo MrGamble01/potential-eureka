@@ -2024,3 +2024,275 @@ body:has(#view-crateescape.view.active) #spark-toast {
     transform: none;
   }
 }
+
+/* Arcade quintet craft: Word Cascade, Light Cycles, Pong, Snake, Stacker.
+   Locked counters, one solid CTA per state, quieter secondary actions,
+   HUD cards that stay off the board, and a reduced-motion path. */
+body:has(#view-wordcascade.view.active) .hub-footer,
+body:has(#view-lightcycles.view.active) .hub-footer,
+body:has(#view-pong.view.active) .hub-footer,
+body:has(#view-snake.view.active) .hub-footer,
+body:has(#view-stacker.view.active) .hub-footer {
+  display: none !important;
+}
+
+#view-wordcascade .game-info,
+#view-lightcycles .game-info,
+#view-pong .game-info,
+#view-snake .game-info,
+#view-stacker .game-info {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 5px 14px;
+  border: 1px solid rgba(213, 222, 234, 0.22);
+  border-radius: 12px;
+  background: rgba(8, 12, 18, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+#view-wordcascade .game-info strong,
+#view-lightcycles .game-info strong,
+#view-pong .game-info strong,
+#view-snake .game-info strong,
+#view-stacker .game-info strong {
+  font-variant-numeric: tabular-nums;
+}
+
+#view-wordcascade canvas.game-canvas,
+#view-lightcycles canvas.game-canvas,
+#view-pong canvas.game-canvas,
+#view-snake canvas.game-canvas,
+#view-stacker canvas.game-canvas {
+  border-color: rgba(213, 222, 234, 0.24);
+}
+
+#view-wordcascade .game-controls button,
+#view-lightcycles .game-controls button,
+#view-pong .game-controls button,
+#view-snake .game-controls button,
+#view-stacker .game-controls button,
+#view-wordcascade .game-back-btn,
+#view-lightcycles .game-back-btn,
+#view-pong .game-back-btn,
+#view-snake .game-back-btn,
+#view-stacker .game-back-btn {
+  transition: transform 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
+}
+#view-wordcascade .game-controls button:not(.primary),
+#view-lightcycles .game-controls button:not(.primary),
+#view-pong .game-controls button:not(.primary),
+#view-snake .game-controls button:not(.primary),
+#view-stacker .game-controls button:not(.primary) {
+  background: transparent;
+  border-color: rgba(213, 222, 234, 0.28);
+  color: #d5deea;
+  box-shadow: none;
+}
+#view-wordcascade .game-controls button:not(.primary):hover,
+#view-lightcycles .game-controls button:not(.primary):hover,
+#view-pong .game-controls button:not(.primary):hover,
+#view-snake .game-controls button:not(.primary):hover,
+#view-stacker .game-controls button:not(.primary):hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(213, 222, 234, 0.5);
+  color: #f4efe4;
+  box-shadow: none;
+}
+
+#view-wordcascade .game-controls button.primary {
+  background: #3fb950;
+  border-color: #3fb950;
+  color: #07140a;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-wordcascade .game-controls button.primary:hover {
+  background: #56c768;
+  border-color: #56c768;
+  color: #07140a;
+  box-shadow: none;
+}
+#view-lightcycles .game-controls button.primary {
+  background: #22d3ee;
+  border-color: #22d3ee;
+  color: #041418;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-lightcycles .game-controls button.primary:hover {
+  background: #67e8f9;
+  border-color: #67e8f9;
+  color: #041418;
+  box-shadow: none;
+}
+#view-pong .game-controls button.primary {
+  background: #58a6ff;
+  border-color: #58a6ff;
+  color: #061018;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-pong .game-controls button.primary:hover {
+  background: #79b8ff;
+  border-color: #79b8ff;
+  color: #061018;
+  box-shadow: none;
+}
+#view-snake .game-controls button.primary {
+  background: #6c63ff;
+  border-color: #8b83ff;
+  color: #f7f5ff;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-snake .game-controls button.primary:hover {
+  background: #7b73ff;
+  border-color: #a39cff;
+  color: #fff;
+  box-shadow: none;
+}
+#view-stacker .game-controls button.primary {
+  background: #f2c14e;
+  border-color: #f2c14e;
+  color: #1a1408;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-stacker .game-controls button.primary:hover {
+  background: #f6d06a;
+  border-color: #f6d06a;
+  color: #1a1408;
+  box-shadow: none;
+}
+
+#view-wordcascade .game-controls button:active,
+#view-lightcycles .game-controls button:active,
+#view-pong .game-controls button:active,
+#view-snake .game-controls button:active,
+#view-stacker .game-controls button:active,
+#view-wordcascade .game-back-btn:active,
+#view-lightcycles .game-back-btn:active,
+#view-pong .game-back-btn:active,
+#view-snake .game-back-btn:active,
+#view-stacker .game-back-btn:active {
+  transform: scale(0.97);
+}
+#view-wordcascade .game-controls button:focus-visible,
+#view-lightcycles .game-controls button:focus-visible,
+#view-pong .game-controls button:focus-visible,
+#view-snake .game-controls button:focus-visible,
+#view-stacker .game-controls button:focus-visible,
+#view-wordcascade .game-back-btn:focus-visible,
+#view-lightcycles .game-back-btn:focus-visible,
+#view-pong .game-back-btn:focus-visible,
+#view-snake .game-back-btn:focus-visible,
+#view-stacker .game-back-btn:focus-visible {
+  outline: 2px solid #8b83ff;
+  outline-offset: 2px;
+}
+#view-wordcascade .game-controls button:focus-visible,
+#view-wordcascade .game-back-btn:focus-visible {
+  outline-color: #7dcea0;
+}
+#view-lightcycles .game-controls button:focus-visible,
+#view-lightcycles .game-back-btn:focus-visible {
+  outline-color: #67e8f9;
+}
+#view-pong .game-controls button:focus-visible,
+#view-pong .game-back-btn:focus-visible {
+  outline-color: #79b8ff;
+}
+#view-stacker .game-controls button:focus-visible,
+#view-stacker .game-back-btn:focus-visible {
+  outline-color: #f2c14e;
+}
+
+#view-wordcascade .game-overlay,
+#view-lightcycles .game-overlay,
+#view-pong .game-overlay,
+#view-snake .game-overlay,
+#view-stacker .game-overlay {
+  transition: opacity 180ms ease-out;
+}
+#wc-lastwords:empty {
+  min-height: 0;
+  margin-top: 0;
+}
+.snake-gold-hint {
+  color: #c5d0dc;
+}
+
+@media (max-width: 700px) {
+  #view-wordcascade .game-subtitle,
+  #view-lightcycles .game-subtitle,
+  #view-pong .game-subtitle,
+  #view-snake .game-subtitle,
+  #view-stacker .game-subtitle {
+    display: none;
+  }
+  #view-wordcascade .game-info,
+  #view-lightcycles .game-info,
+  #view-pong .game-info,
+  #view-snake .game-info,
+  #view-stacker .game-info {
+    gap: 4px 10px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  #view-lightcycles .game-info,
+  #view-pong .game-info {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1099px) and (min-height: 700px) {
+  #view-wordcascade .game-container,
+  #view-lightcycles .game-container,
+  #view-pong .game-container,
+  #view-snake .game-container,
+  #view-stacker .game-container {
+    max-width: min(100%, 920px);
+  }
+  #view-lightcycles .game-info,
+  #view-pong .game-info,
+  #view-snake .game-info {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-wordcascade .game-controls button,
+  #view-lightcycles .game-controls button,
+  #view-pong .game-controls button,
+  #view-snake .game-controls button,
+  #view-stacker .game-controls button,
+  #view-wordcascade .game-back-btn,
+  #view-lightcycles .game-back-btn,
+  #view-pong .game-back-btn,
+  #view-snake .game-back-btn,
+  #view-stacker .game-back-btn,
+  #view-wordcascade .game-overlay,
+  #view-lightcycles .game-overlay,
+  #view-pong .game-overlay,
+  #view-snake .game-overlay,
+  #view-stacker .game-overlay {
+    transition: none;
+  }
+  #view-wordcascade .game-controls button:active,
+  #view-lightcycles .game-controls button:active,
+  #view-pong .game-controls button:active,
+  #view-snake .game-controls button:active,
+  #view-stacker .game-controls button:active,
+  #view-wordcascade .game-back-btn:active,
+  #view-lightcycles .game-back-btn:active,
+  #view-pong .game-back-btn:active,
+  #view-snake .game-back-btn:active,
+  #view-stacker .game-back-btn:active {
+    transform: none;
+  }
+}

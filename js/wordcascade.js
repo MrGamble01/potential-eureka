@@ -78,6 +78,7 @@ const WordCascadeGame = (() => {
     best = Utils.highScore.load('cascade-best');
     reset(false);
     updateInfo();
+    syncPause();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-wordcascade', e => {
       if ([' ', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'p', 'P', 'r', 'R', 'a', 'A', 'd', 'D', 's', 'S', 'Escape'].includes(e.key)) e.preventDefault();
@@ -276,6 +277,7 @@ const WordCascadeGame = (() => {
       const linesHtml = lines.map(l => `<p>${l}</p>`).join('');
       ov.innerHTML = `<h2>TOPPED OUT</h2>${linesHtml}<p class="wc-over-hint">Press SPACE, R, or tap to play again</p>`;
     }
+    syncPause();
   }
 
   function updateInfo() {
@@ -352,9 +354,18 @@ const WordCascadeGame = (() => {
     }
   }
 
+  function paintCta() {
+    const restart = document.getElementById('wc-restart');
+    const pauseBtn = document.getElementById('wc-pause');
+    const idle = !running || over;
+    if (restart) restart.classList.toggle('primary', idle);
+    if (pauseBtn) pauseBtn.classList.toggle('primary', !!paused);
+  }
+
   function syncPause() {
     const btn = document.getElementById('wc-pause');
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    paintCta();
   }
 
   function togglePause() {

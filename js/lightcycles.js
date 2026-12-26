@@ -48,6 +48,7 @@ const LightCyclesGame = (() => {
     streak = 0; wins = 0; losses = 0;
     running = false; gameOver = false; paused = false; roundMsg = null;
     updateInfo();
+    syncPause();
     paintNext();
     draw();
 
@@ -308,6 +309,7 @@ const LightCyclesGame = (() => {
     }
     roundMsg = title;
     updateInfo();
+    syncPause();
     paintNext();
     draw();
 
@@ -436,9 +438,18 @@ const LightCyclesGame = (() => {
     if (ov) ov.style.display = 'none';
   }
 
+  function paintCta() {
+    const restart = document.querySelector('#view-lightcycles .game-controls button[data-key="R"]');
+    const pauseBtn = document.getElementById('cycles-pause');
+    const idle = !running || gameOver;
+    if (restart) restart.classList.toggle('primary', idle);
+    if (pauseBtn) pauseBtn.classList.toggle('primary', !!paused);
+  }
+
   function syncPause() {
     const btn = document.getElementById('cycles-pause');
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    paintCta();
   }
 
   function togglePause() {

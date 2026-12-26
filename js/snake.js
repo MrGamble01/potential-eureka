@@ -64,6 +64,7 @@ const SnakeGame = (() => {
     wallWrap = false;
     paceBtn();
     updateInfo();
+    paintPause();
     draw();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-snake', handleKey));
@@ -174,9 +175,18 @@ const SnakeGame = (() => {
     draw();
   }
 
+  function paintCta() {
+    const startBtn = document.querySelector('#view-snake .game-controls button[data-key="R"]');
+    const pauseBtn = document.getElementById('snake-pause');
+    const idle = !running || gameOver;
+    if (startBtn) startBtn.classList.toggle('primary', idle);
+    if (pauseBtn) pauseBtn.classList.toggle('primary', !!paused);
+  }
+
   function paintPause() {
     const btn = document.getElementById('snake-pause');
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    paintCta();
     const next = document.getElementById('snake-next');
     if (!next) return;
     if (gameOver) next.textContent = 'Space restarts';
