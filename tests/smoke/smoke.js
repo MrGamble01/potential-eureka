@@ -505,6 +505,12 @@ const TARGETS = [
       await page.waitForFunction(() => /renewal call|Jordan Hale/i.test(document.getElementById('line-live').textContent || ''));
       const choice = page.locator('#choices .choice');
       if (await choice.count()) throw new Error('the first line opened on choices');
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (overflow > 1) throw new Error('Churn & Yearn scrolls sideways by ' + overflow + 'px');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => /Start over/i.test(document.getElementById('line-live').textContent || ''));
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !/Start over/i.test(document.getElementById('line').textContent || ''));
     },
   },
   phoneTarget('Phone 390×844', { width: 390, height: 844 }),
@@ -559,6 +565,12 @@ async function assertTycoon(page, expectedTitle) {
   await assertGl(page, expectedTitle);
   const cash = (await page.locator('#cash-val').innerText()).replace(/[^0-9]/g, '');
   if (!cash) throw new Error(`${expectedTitle} cash HUD did not render`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  if (overflow > 1) throw new Error(`${expectedTitle} scrolls sideways by ${overflow}px`);
+  await page.keyboard.press('?');
+  await page.waitForSelector('#help-modal.open');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('help-modal').classList.contains('open'));
   if (expectedTitle === 'Beagle Sim') await assertBeagle(page);
   else {
     const yards = await page.locator('#bgl-yard').count();

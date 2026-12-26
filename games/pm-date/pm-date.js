@@ -9,6 +9,7 @@
   var revealing = false;
   var revealFull = '';
   var revealFrame = 0;
+  var picking = false;
 
   var el = {
     stage: document.getElementById('stage'),
@@ -205,6 +206,7 @@
       el.choices.appendChild(button('Keep going', '2', function () {
         mode = 'play';
         render();
+        if (el.restart) el.restart.focus();
       }));
       return;
     }
@@ -236,9 +238,14 @@
     var view = Story.present(state);
     if (mode === 'confirm') {
       el.who.textContent = '';
-      reveal('Start over? This playthrough clears from this browser.');
+      cancelReveal();
+      revealFull = 'Start over? This playthrough clears from this browser.';
+      el.line.textContent = revealFull;
+      el.live.textContent = revealFull;
       showChoices();
       setHint();
+      var firstConfirm = el.choices.querySelector('button');
+      if (firstConfirm) firstConfirm.focus();
       return;
     }
     if (state.phase === 'choice') {
@@ -263,11 +270,13 @@
   }
 
   function pick(id) {
-    if (!state || state.phase !== 'choice' || mode !== 'play') return;
+    if (picking || !state || state.phase !== 'choice' || mode !== 'play') return;
     var next = Story.choose(state, id);
     if (next === state) return;
+    picking = true;
     state = next;
     render();
+    picking = false;
   }
 
   function onAdvance() {
@@ -297,6 +306,7 @@
     if (saved) el.name.value = saved.playerName;
     paintPortrait('jordan', 'skeptical');
     el.portraitWrap.classList.remove('is-dim');
+    if (el.name) el.name.focus();
   }
 
   function begin(name) {
@@ -304,6 +314,7 @@
     mode = 'play';
     el.title.hidden = true;
     render();
+    if (el.line) el.line.focus();
   }
 
   function resume() {
@@ -314,6 +325,7 @@
     el.title.hidden = true;
     el.line.textContent = '';
     render();
+    if (el.line) el.line.focus();
   }
 
   function hardRestart() {
@@ -356,6 +368,7 @@
       if (mode === 'confirm') {
         mode = 'play';
         render();
+        if (el.restart) el.restart.focus();
         return;
       }
       askRestart();
@@ -384,7 +397,11 @@
     if (mode === 'confirm' && (e.key === '1' || e.key === '2')) {
       e.preventDefault();
       if (e.key === '1') hardRestart();
-      else { mode = 'play'; render(); }
+      else {
+        mode = 'play';
+        render();
+        if (el.restart) el.restart.focus();
+      }
       return;
     }
     if (state && state.phase === 'choice' && /^[1-3]$/.test(e.key)) {

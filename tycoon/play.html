@@ -90,7 +90,11 @@
       user-select: none; cursor: pointer;
       transition: transform 0.08s ease, box-shadow 0.15s ease;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      max-width: min(280px, calc(100vw - 24px));
+      box-sizing: border-box;
     }
+    #cash-val { font-variant-numeric: tabular-nums; white-space: nowrap; }
     #cash-hud:hover { box-shadow: 0 4px 26px rgba(63,185,80,0.25); }
     #cash-hud:active { transform: scale(0.94); }
     #cash-hud.cash-bump { animation: cashBump 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
@@ -1523,6 +1527,9 @@
       box-shadow: 0 24px 68px rgba(0,0,0,0.65), 0 0 40px rgba(252,211,77,0.22);
       text-align: center;
       animation: winPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      max-height: calc(100dvh - 32px);
+      overflow: auto;
+      box-sizing: border-box;
     }
     @keyframes winPop {
       0%   { transform: scale(0.85); opacity: 0; }
@@ -2183,11 +2190,14 @@
     @media (min-width: 1100px) {
       html.hud #cash-hud {
         top: 14px; right: 16px;
-        min-width: 248px; box-sizing: border-box;
+        min-width: 248px; max-width: 280px; box-sizing: border-box;
         justify-content: flex-end;
         font-size: 28px; letter-spacing: -0.03em;
         padding: 10px 16px; border-radius: 16px 16px 0 0;
         border-bottom: none; z-index: 21;
+      }
+      html.hud #status-bar {
+        max-width: min(560px, calc(100vw - 620px));
       }
       html.hud #metrics-hud {
         top: 62px; right: 16px; z-index: 21;
@@ -2583,6 +2593,17 @@
     }
     @media (min-width: 1100px) and (max-height: 850px) {
       html.hud #left-scroll { padding-bottom: 16px; }
+    }
+    button:focus-visible, a:focus-visible, [tabindex="0"]:focus-visible,
+    .hire-btn:focus-visible, .upg-btn:focus-visible, .room-btn:focus-visible,
+    .amenity-btn:focus-visible, .fund-btn:focus-visible, .fire-btn:focus-visible,
+    .tip-ok:focus-visible, .ipo-confirm:focus-visible, .ipo-cancel:focus-visible,
+    #sprint-btn:focus-visible, #ipo-btn:focus-visible, #elevator-btn:focus-visible,
+    #sidebar-toggle:focus-visible, #tp-toggle:focus-visible, #tyc-moments:focus-visible,
+    #cash-hud:focus-visible, #next-action-card:focus-visible, #tray-toggle:focus-visible,
+    #annex-btn:focus-visible, #valuation-chip:focus-visible {
+      outline: 2px solid #8b83ff;
+      outline-offset: 2px;
     }
     @media (prefers-reduced-motion: reduce) {
       #ui-tooltip,
@@ -8056,6 +8077,9 @@ document.getElementById('team-roster').addEventListener('click', e => {
 });
 document.getElementById('fire-cancel').addEventListener('click', closeFireModal);
 document.getElementById('fire-confirm').addEventListener('click', confirmFire);
+document.getElementById('fire-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('fire-modal')) closeFireModal();
+});
 
 function renderHirePanel() {
   // Engineers can sit at 'eng' desks + any generic 'any' desk
@@ -8929,7 +8953,8 @@ function trapModalFocus(el) {
   mo.observe(el, { attributes: true, attributeFilter: ['class'] });
 }
 for (const mid of ['tip-modal', 'ipo-modal', 'elevator-modal', 'achievements-modal', 'win-modal',
-  'theme-modal', 'founder-modal', 'board-modal', 'help-modal', 'dash-modal', 'welcome-modal', 'wall-modal', 'fire-modal']) {
+  'theme-modal', 'founder-modal', 'board-modal', 'help-modal', 'dash-modal', 'welcome-modal', 'wall-modal', 'fire-modal',
+  'annex-modal', 'partner-modal', 'offline-modal']) {
   const el = document.getElementById(mid);
   if (!el) continue;
   new MutationObserver(() => {
@@ -11533,9 +11558,23 @@ function showToast(msg, cls = '', level = 'standard') {
 
 // ── Floating cash pops ──────────────────────────────────────
 function fmtCash(n) {
-  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
-  if (n >= 1e3) return (n/1e3).toFixed(1) + 'k';
-  return Math.floor(n).toString();
+  const v = Number(n);
+  if (!Number.isFinite(v)) return '0';
+  const sign = v < 0 ? '-' : '';
+  const a = Math.abs(v);
+  const units = [[1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
+  for (let i = 0; i < units.length; i++) {
+    if (a < units[i][0]) continue;
+    let scaled = a / units[i][0];
+    let suffix = units[i][1];
+    // 999.95 of a unit rounds to 1000.0; promote so the HUD never prints that width.
+    if (i > 0 && Number(scaled.toFixed(1)) >= 1000) {
+      scaled = a / units[i - 1][0];
+      suffix = units[i - 1][1];
+    }
+    return sign + scaled.toFixed(1) + suffix;
+  }
+  return Math.floor(v).toString();
 }
 
 // Recent CEO-desk pops keyed by source — lets us aggregate bursts of
@@ -13112,6 +13151,9 @@ document.getElementById('partner-no').onclick = () => choosePartner('no');
 document.getElementById('annex-btn').onclick = () => openAnnex();
 document.getElementById('annex-follow').onclick = () => followAnnex();
 document.getElementById('annex-close').onclick = () => closeAnnex();
+document.getElementById('annex-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('annex-modal')) closeAnnex();
+});
 
 const upgEl = document.getElementById('upgrades');
 function renderUpgrades() {
@@ -14661,6 +14703,7 @@ addEventListener('keydown', e => {
     document.getElementById('help-modal').classList.remove('open');
     wallModalEl.classList.remove('open');
     founderModalEl.classList.remove('open');
+    closeAnnex();
   }
   // "?" or "/" opens the help / hotkeys modal. (No movement conflict
   // since these aren't WASD/arrow keys.)
