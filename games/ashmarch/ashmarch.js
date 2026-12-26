@@ -3827,6 +3827,8 @@ function mountTable(root2, engine2, health) {
     busy: false,
     error: null,
     diceTurn: null,
+    diceTimer: 0,
+    tableEpoch: 0,
     saveNote: null,
     campaigns: engine2.list(),
     slot: engine2.slot()
@@ -3992,7 +3994,7 @@ function play(state) {
           <div class="composer-row">
             <button type="submit" class="primary choice" ${state.busy || showDice ? "disabled" : ""}>Speak</button>
             <button type="button" class="choice" id="ash-save" ${state.busy || showDice ? "disabled" : ""}>Save</button>
-            <button type="button" class="ghost choice" id="ash-leave">Leave the table</button>
+            <button type="button" class="ghost choice" id="ash-leave" ${state.busy ? "disabled" : ""}>Leave the table</button>
             <p class="fine">1–5 choose · Enter sends · Shift+Enter breaks a line</p>
           </div>
         </form>
@@ -4092,9 +4094,13 @@ function bind(root2, state, engine2, refresh, paint) {
   });
   root2.querySelector("#ash-begin")?.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (state.busy) return;
     captureDraft(root2, state);
+    const epoch = state.tableEpoch || 0;
     void run(state, paint, async () => {
-      state.active = await engine2.start({ playerName: state.name, motive: state.motive, bookId: state.bookId });
+      const next = await engine2.start({ playerName: state.name, motive: state.motive, bookId: state.bookId });
+      if ((state.tableEpoch || 0) !== epoch) return;
+      state.active = next;
       state.resumed = false;
       state.diceTurn = null;
       state.saveNote = null;
@@ -4106,7 +4112,10 @@ function bind(root2, state, engine2, refresh, paint) {
     button.addEventListener("click", () => {
       const id = button.dataset.resume;
       if (!id) return;
+      if (state.busy) return;
+      const epoch = state.tableEpoch || 0;
       void run(state, paint, async () => {
+        if ((state.tableEpoch || 0) !== epoch) return;
         state.active = engine2.get(id);
         state.resumed = true;
         state.diceTurn = null;
@@ -4155,8 +4164,14 @@ function bind(root2, state, engine2, refresh, paint) {
     });
   });
   root2.querySelector("#ash-leave")?.addEventListener("click", () => {
+    if (state.busy) return;
+    state.tableEpoch = (state.tableEpoch || 0) + 1;
     state.active = null;
     state.diceTurn = null;
+    if (state.diceTimer) {
+      clearTimeout(state.diceTimer);
+      state.diceTimer = 0;
+    }
     state.saveNote = null;
     refresh();
     paint();
@@ -4213,9 +4228,14 @@ function bind(root2, state, engine2, refresh, paint) {
     state.restoreFocus = null;
   }
   const dice = root2.querySelector("[data-dice]");
+  if (state.diceTimer) {
+    clearTimeout(state.diceTimer);
+    state.diceTimer = 0;
+  }
   if (dice && state.diceTurn !== null) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(() => {
+    state.diceTimer = window.setTimeout(() => {
+      state.diceTimer = 0;
       if (state.diceTurn !== null) {
         state.diceTurn = null;
         paint();
@@ -4226,8 +4246,11 @@ function bind(root2, state, engine2, refresh, paint) {
 async function act(state, engine2, refresh, paint, text) {
   if (!state.active || state.busy || state.diceTurn !== null) return;
   const id = state.active.id;
+  const epoch = state.tableEpoch || 0;
   await run(state, paint, async () => {
-    state.active = await engine2.act(id, text);
+    const next = await engine2.act(id, text);
+    if ((state.tableEpoch || 0) !== epoch) return;
+    state.active = next;
     state.resumed = false;
     state.saveNote = null;
     state.diceTurn = state.active.state.lastRoll ? state.active.state.turn : null;
@@ -4236,6 +4259,7 @@ async function act(state, engine2, refresh, paint, text) {
   });
 }
 async function run(state, paint, fn) {
+  if (state.busy) return;
   state.busy = true;
   state.error = null;
   paint();

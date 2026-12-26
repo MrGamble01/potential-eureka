@@ -534,6 +534,11 @@ const TARGETS = [
     check: (page) => assertTetrisGutterKeys(page),
   },
   {
+    name: 'Flagship five keys',
+    path: '/#crateescape',
+    check: (page) => assertFlagshipFiveKeys(page),
+  },
+  {
     name: 'Eureka Studio',
     path: '/agentic-os.html',
     file: 'agentic-os.html',
@@ -1380,6 +1385,101 @@ async function assertTetrisGutterKeys(page) {
   }
 
   if (fails.length) throw new Error(fails.slice(0, 10).join('; '));
+}
+
+async function assertFlagshipFiveKeys(page) {
+  const fails = [];
+  const sizes = [
+    { label: '1280×800', width: 1280, height: 800 },
+    { label: '1440×900', width: 1440, height: 900 },
+    { label: '1920×1080', width: 1920, height: 1080 },
+    { label: '744×1133', width: 744, height: 1133 },
+    { label: '390×844', width: 390, height: 844 },
+  ];
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + '/#crateescape', { waitUntil: 'load' });
+  await page.waitForSelector('#view-crateescape.active #crate-canvas');
+  await page.keyboard.press('ArrowRight');
+  await page.click('#crate-undo');
+  await page.keyboard.press(' ');
+  const crateAfterSpace = await page.evaluate(() => document.getElementById('crate-moves-hud').textContent);
+  if (crateAfterSpace !== '0') fails.push('crate Space after Undo moved or undid again (' + crateAfterSpace + ')');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.down('r');
+  await page.keyboard.up('r');
+  const crateRestart = await page.evaluate(() => document.getElementById('crate-moves-hud').textContent);
+  if (crateRestart !== '0') fails.push('crate R did not restart');
+
+  await page.goto(BASE + '/ageofwar/index.html', { waitUntil: 'load' });
+  await page.waitForSelector('#aow-canvas');
+  const welcome = page.locator('#aow-welcome-close');
+  if (await welcome.count()) await welcome.click();
+  await page.keyboard.press('p');
+  await page.keyboard.press(' ');
+  const aowPaused = await page.evaluate(() => {
+    const btn = document.getElementById('aow-pause-btn');
+    const lbl = btn && btn.querySelector('.aow-action-lbl');
+    return lbl ? lbl.textContent : '';
+  });
+  if (aowPaused !== 'Resume') fails.push('age of war Space left pause');
+
+  await page.goto(BASE + '/hearthvale.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#welcome-close');
+  await page.keyboard.press(' ');
+  await page.locator('#welcome-close').click();
+  await page.waitForFunction(() => !document.getElementById('welcome').classList.contains('show'));
+  const valeHeld = await page.evaluate(() => document.getElementById('paused').classList.contains('show'));
+  if (valeHeld) fails.push('hearthvale Space on welcome froze the town');
+
+  await page.goto(BASE + '/voxel-garden.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#helpClose').click({ timeout: 20000 });
+  await page.keyboard.press('Escape');
+  const islePaused = await page.evaluate(() => document.getElementById('pauseOv').classList.contains('open'));
+  if (!islePaused) fails.push('voxel isle Escape did not pause');
+  await page.keyboard.press('Escape');
+  const isleResumed = await page.evaluate(() => document.getElementById('pauseOv').classList.contains('open'));
+  if (isleResumed) fails.push('voxel isle Escape did not resume');
+
+  for (const size of sizes) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    const pages = [
+      ['/#crateescape', '#view-crateescape.active'],
+      ['/ageofwar/index.html', '#aow-canvas'],
+      ['/hearthvale.html', '#game'],
+      ['/voxel-garden.html', 'canvas'],
+      ['/games/ashmarch/index.html', '#player-name, #ash-transcript'],
+    ];
+    for (const [path, sel] of pages) {
+      await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector(sel, { timeout: 20000 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (overflow > 1) fails.push(size.label + ' ' + path + ' scrolls sideways by ' + overflow + 'px');
+    }
+    await page.goto(BASE + '/#crateescape', { waitUntil: 'load' });
+    await page.waitForSelector('#view-crateescape.active');
+    await page.evaluate(() => {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('crate-level', '50');
+      set('crate-moves-hud', '99999');
+      set('crate-pads', '4/4');
+      set('crate-solved', '50');
+      const par = document.getElementById('crate-par-stat');
+      if (par) par.hidden = false;
+      set('crate-par', '99999 moves');
+    });
+    const crateHud = await page.evaluate(() => {
+      const info = document.querySelector('#view-crateescape .game-info');
+      const spans = [...document.querySelectorAll('#view-crateescape .game-info span')];
+      const overflow = document.documentElement.scrollWidth - innerWidth;
+      const wrapped = spans.filter((el) => getComputedStyle(el).whiteSpace !== 'nowrap' || el.scrollHeight > el.clientHeight + 2);
+      return { overflow, wrapped: wrapped.map((el) => el.textContent.trim()), infoWrap: info && getComputedStyle(info).flexWrap };
+    });
+    if (crateHud.overflow > 1) fails.push(size.label + ' crate extreme HUD scrolls sideways');
+    if (crateHud.wrapped.length) fails.push(size.label + ' crate HUD wrapped ' + crateHud.wrapped.join(','));
+  }
+
+  if (fails.length) throw new Error(fails.slice(0, 12).join('; '));
 }
 
 async function hofToastOverlap(page) {

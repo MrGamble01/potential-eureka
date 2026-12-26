@@ -518,6 +518,7 @@ input:focus, textarea:focus, button:focus-visible {
    press feedback, and a reduced-motion path. */
 .chips span, .meter, .choice-key, .party-cards, .memories li span {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .ledger, .choice, .suggestions button, .continue-slot, .book-picker button,
 .party-intro li, .rail, .composer, .ticker, .play .ticker {

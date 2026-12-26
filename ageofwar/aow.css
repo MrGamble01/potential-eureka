@@ -2372,7 +2372,10 @@
 .aow-combo-x, .aow-side-hp, .aow-spawn-cost, .aow-action-cd,
 .aow-train-status, .aow-modal-prog, #aow-gold {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+.aow-resource { flex: 0 0 auto; }
+#aow-canvas:focus { outline: none; }
 .aow-topbar, .aow-stage, .aow-resource, .aow-era-pill, .aow-wave,
 .aow-spawn-btn, .aow-action, .aow-coach, .aow-modal-card {
   border-width: 1px;

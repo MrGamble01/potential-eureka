@@ -1100,9 +1100,12 @@ canvas.game-canvas {
     display: none !important;
   }
 }
-#view-gutterlight .game-info,
-#view-crateescape .game-info {
+#view-gutterlight .game-info {
   flex-wrap: nowrap;
+  gap: 10px 16px;
+}
+#view-crateescape .game-info {
+  flex-wrap: wrap;
   gap: 10px 16px;
 }
 #view-gutterlight .game-info span[hidden],
@@ -1976,9 +1979,12 @@ body:has(#view-crateescape.view.active) #spark-toast {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 10px 16px;
   margin-left: auto;
   margin-right: auto;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 6px 12px;
   border: 1px solid rgba(213, 222, 234, 0.18);
   border-radius: 12px;
@@ -1990,6 +1996,8 @@ body:has(#view-crateescape.view.active) #spark-toast {
     padding: 4px 8px;
   }
 }
+#view-crateescape .game-info,
+#view-crateescape .game-info span,
 #view-crateescape .game-info strong,
 #view-crateescape .game-info #crate-level,
 #view-crateescape .game-info #crate-moves-hud,
@@ -1997,6 +2005,10 @@ body:has(#view-crateescape.view.active) #spark-toast {
 #view-crateescape .game-info #crate-par,
 #view-crateescape .game-info #crate-solved {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#crate-canvas:focus {
+  outline: none;
 }
 #view-crateescape .game-controls button {
   transition: transform 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;

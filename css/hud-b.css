@@ -787,6 +787,7 @@ html.hud-b[data-game="growop"] .feed-entry { color: var(--hud-dim); }
     box-sizing: border-box;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   html.hud-b[data-game="growop"] :is(#cash-hud, #heat-hud, #goal-hud, #market-hud, #status-bar, #act-badge) {
     max-width: calc(100vw - 16px);
