@@ -38,3 +38,18 @@ test('gutterlight packs the phone green and lets the tablet board grow', () => {
   assert.match(gutter, /Next hole — drag or Space/);
   assert.match(gutter, /gutter-best/);
 });
+
+test('played three lock tabular counters, a solid primary CTA, and press feedback', () => {
+  assert.match(pmCss, /\.meter-num \{[\s\S]*font-variant-numeric: tabular-nums;/);
+  assert.match(pmCss, /\.choice:active \{\s*transform: scale\(0\.97\);/);
+  assert.match(pmCss, /\.primary:active, \.secondary:active, \.back:active, \.ghost:active \{\s*transform: scale\(0\.97\);/);
+  assert.match(pmCss, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(games, /#view-tetris \.tetris-panel-value,\s*#view-gutterlight \.game-info,\s*#view-gutterlight \.game-info strong \{\s*font-variant-numeric: tabular-nums;/);
+  assert.match(games, /#view-tetris \.game-controls button\.primary \{\s*background: #6c63ff;/);
+  assert.match(games, /#view-gutterlight \.game-controls button\.primary \{\s*background: #f2c14e;/);
+  assert.match(games, /#view-tetris \.game-controls button:active,\s*#view-gutterlight \.game-controls button:active,/);
+  assert.match(games, /transform: scale\(0\.97\);/);
+  assert.match(games, /@media \(prefers-reduced-motion: reduce\) \{\s*#view-tetris \.game-controls button,/);
+  assert.match(tetris, /prefers-reduced-motion: reduce/);
+  assert.match(gutter, /prefers-reduced-motion: reduce/);
+});
