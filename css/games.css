@@ -961,7 +961,8 @@ canvas.game-canvas {
   font-size: 15px;
   font-weight: 700;
 }
-#view-tetris .game-controls button:disabled {
+#view-tetris .game-controls button:disabled,
+#view-gutterlight .game-controls button:disabled {
   opacity: 0.42;
   cursor: default;
   box-shadow: none;
@@ -975,7 +976,11 @@ canvas.game-canvas {
     letter-spacing: 0;
     line-height: 1.1;
   }
-  #view-tetris .tetris-panel-value { font-size: 15px; }
+  #view-tetris .tetris-panel-value {
+    font-size: 15px;
+    white-space: nowrap;
+    letter-spacing: 0;
+  }
 }
 @media (max-width: 700px) and (min-height: 740px) {
   #view-tetris .tetris-panel-label { white-space: normal; }
@@ -1849,6 +1854,20 @@ body:has(#view-crateescape.view.active) #spark-toast {
 #view-gutterlight .game-info strong {
   font-variant-numeric: tabular-nums;
 }
+#view-tetris .tetris-panel-value {
+  white-space: nowrap;
+  letter-spacing: 0;
+  max-width: 100%;
+}
+#view-gutterlight .game-info,
+#view-gutterlight .game-info span,
+#view-gutterlight .game-info strong {
+  white-space: nowrap;
+}
+#tetris-canvas:focus,
+#gutter-canvas:focus {
+  outline: none;
+}
 #view-gutterlight .game-info {
   display: inline-flex;
   align-items: baseline;
@@ -1930,6 +1949,8 @@ body:has(#view-crateescape.view.active) #spark-toast {
   #view-gutterlight .game-info {
     padding: 4px 10px;
     border-radius: 12px;
+    gap: 4px 8px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

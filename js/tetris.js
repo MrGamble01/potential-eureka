@@ -100,6 +100,7 @@ const TetrisGame = (() => {
     drawPreview(nextCtx, null);
     drawPreview(holdCtx, null);
 
+    canvas.tabIndex = -1;
     document.addEventListener('keydown', Utils.whenViewActive('view-tetris', handleKey));
 
     // Basic touch support: swipe to move/drop, tap to rotate
@@ -319,6 +320,11 @@ const TetrisGame = (() => {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  function stopSparks() {
+    if (sparkRaf) { cancelAnimationFrame(sparkRaf); sparkRaf = null; }
+    sparks = [];
+  }
+
   function spawnClearSparks(rows) {
     if (reduceMotion()) return;
     for (const r of rows) {
@@ -414,6 +420,33 @@ const TetrisGame = (() => {
     return window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   }
 
+  // A mouse click leaves New Game focused. Space then belongs to that
+  // button, so a pause followed by Space starts a new run. Park focus
+  // on the well after start, pause, and resume.
+  function holdBoardFocus() {
+    const active = document.activeElement;
+    if (active && active !== canvas && typeof active.blur === 'function') {
+      const tag = active.tagName;
+      if (tag === 'BUTTON' || tag === 'A') active.blur();
+    }
+    if (canvas && typeof canvas.focus === 'function') {
+      try { canvas.focus({ preventScroll: true }); } catch (err) { canvas.focus(); }
+    }
+  }
+
+  function fitHudValue(el) {
+    if (!el) return;
+    el.style.fontSize = '';
+    el.style.letterSpacing = '';
+    if (el.scrollWidth <= el.clientWidth + 1) return;
+    el.style.letterSpacing = '0';
+    let size = parseFloat(window.getComputedStyle(el).fontSize) || 16;
+    while (size > 9 && el.scrollWidth > el.clientWidth + 1) {
+      size -= 0.5;
+      el.style.fontSize = size + 'px';
+    }
+  }
+
   function laptopHud() {
     return window.matchMedia && window.matchMedia('(min-width: 1100px) and (min-height: 700px)').matches;
   }
@@ -448,6 +481,7 @@ const TetrisGame = (() => {
       if (ov) ov.style.display = 'none';
     }
     syncPauseBtn();
+    holdBoardFocus();
   }
 
   function start() {
@@ -459,8 +493,9 @@ const TetrisGame = (() => {
     gameOver = false; running = true; paused = false;
     cancelLock(); lockResets = 0;
     clearTimeout(clearTimer);
+    clearInterval(gameLoop);
     clearingRows = null;
-    sparks = [];
+    stopSparks();
     dailyRun = (typeof Daily !== 'undefined') && Daily.begin('tetris');
     sfx('start');
     current = drawFromBag();
@@ -471,10 +506,10 @@ const TetrisGame = (() => {
     const ov = document.getElementById('tetris-overlay');
     if (ov) ov.style.display = 'none';
 
-    clearInterval(gameLoop);
     gameLoop = setInterval(autoDown, dropMs());
     syncPauseBtn();
     updateInfo(); draw();
+    holdBoardFocus();
   }
 
   function endGame() {
@@ -496,14 +531,34 @@ const TetrisGame = (() => {
     });
   }
 
+  function isPlayKey(key) {
+    return key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowDown' || key === 'ArrowUp'
+      || key === ' ' || key === 'Enter'
+      || key === 'a' || key === 'A' || key === 'd' || key === 'D' || key === 's' || key === 'S'
+      || key === 'w' || key === 'W';
+  }
+
   function handleKey(e) {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    // Tabbed buttons keep Space and Enter. A mouse click blurs the
+    // button first, so those keys stay with the well.
+    if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
     if (e.key === 'r' || e.key === 'R') { if (!e.repeat) start(); e.preventDefault(); return; }
     if (!running && (e.key === ' ' || e.key === 'Enter')) { if (!e.repeat) start(); e.preventDefault(); return; }
-    if (!running) return;
-    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { togglePause(); e.preventDefault(); return; }
-    if (paused) return;
+    if (!running) {
+      if (isPlayKey(e.key)) e.preventDefault();
+      return;
+    }
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+      if (!e.repeat) togglePause();
+      e.preventDefault();
+      return;
+    }
+    if (paused) {
+      if (isPlayKey(e.key)) e.preventDefault();
+      return;
+    }
     const heldMove = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'a', 'A', 'd', 'D', 's', 'S'];
     if (heldMove.includes(e.key) || ['ArrowUp', ' ', 'w', 'W'].includes(e.key)) e.preventDefault();
     // One-shot actions must not fire on OS key auto-repeat: holding
@@ -715,15 +770,17 @@ const TetrisGame = (() => {
     if (lv) lv.textContent = level        || 1;
     if (li) li.textContent = linesCleared || 0;
     if (h)  h.textContent  = highScore;
+    fitHudValue(s); fitHudValue(lv); fitHudValue(li); fitHudValue(h);
   }
 
   function destroy() {
     clearInterval(gameLoop);
     clearTimeout(clearTimer);
+    cancelLock();
     dailyRun = false;
     if (typeof Daily !== 'undefined') Daily.disarm('tetris');
-    if (sparkRaf) { cancelAnimationFrame(sparkRaf); sparkRaf = null; }
-    clearingRows = null; sparks = [];
+    stopSparks();
+    clearingRows = null;
     // Shell re-inits a view only once and won't redraw on return — paint the
     // idle start screen now so returning doesn't show a frozen frame.
     running = false; gameOver = false; paused = false;
@@ -734,6 +791,6 @@ const TetrisGame = (() => {
 
   return {
     init, start, destroy, togglePause,
-    rules: { cols: COLS, rows: ROWS, pieces: PIECES, rotate: rotateMat, blocked, linePoints, softDropAward },
+    rules: { cols: COLS, rows: ROWS, pieces: PIECES, rotate: rotateMat, blocked, linePoints, softDropAward, dropMs },
   };
 })();
