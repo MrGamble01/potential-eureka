@@ -25,9 +25,46 @@ test('save and load walk the same schema, including SOC 2 and tech debt', () => 
   assert.match(play, /if \(window\.TycoonSoc2\) TycoonSoc2\.hydrate\(p\.soc2\);/);
   assert.match(play, /if \(window\.TycoonTechDebt\) TycoonTechDebt\.hydrate\(p\.techDebt\);/);
   assert.match(play, /key: 'cash'/);
+  assert.match(play, /state\.cash = readMoney\(p\.cash\);/);
+  assert.match(play, /state\.allTimeCash = readMoney\(p\.allTimeCash\);/);
+  assert.match(play, /if \(!p \|\| typeof p !== 'object' \|\| Array\.isArray\(p\)\) return;/);
+  assert.match(play, /const workerCount = saveCount\(p\.ideaWorkers, 64\);/);
+  assert.match(play, /const _isFreshStart = state\.allTimeCash === 0 && ideaWorkers\.length === 0/);
+  assert.match(play, /const n = saveCount\(p\.eaCount, 16\);/);
   assert.match(play, /id="morale-meter"/);
   assert.match(play, /id="fire-modal"/);
   assert.match(play, /id="open-leaderboard-btn"/);
+});
+
+function loadNamed(name) {
+  const start = play.indexOf('function ' + name);
+  assert.ok(start >= 0, name + ' is missing from play.html');
+  let i = play.indexOf('{', start);
+  let depth = 0;
+  for (; i < play.length; i++) {
+    if (play[i] === '{') depth++;
+    else if (play[i] === '}') {
+      depth--;
+      if (depth === 0) return new Function(play.slice(start, i + 1) + '; return ' + name + ';')();
+    }
+  }
+  throw new Error(name + ' is unterminated');
+}
+
+test('corrupt cash and roster counts cannot hire from a broken purse', () => {
+  const readMoney = loadNamed('readMoney');
+  const saveCount = loadNamed('saveCount');
+  assert.equal(readMoney(400), 400);
+  assert.equal(readMoney('400'), 400);
+  assert.equal(readMoney('lots'), 0);
+  assert.equal(readMoney(Infinity), 0);
+  assert.equal(readMoney(-12), 0);
+  assert.equal(readMoney(NaN), 0);
+  assert.equal(saveCount(3, 64), 3);
+  assert.equal(saveCount(80, 64), 64);
+  assert.equal(saveCount(-4, 64), 0);
+  assert.equal(saveCount(1e9, 16), 16);
+  assert.equal(saveCount('nope', 16), 0);
 });
 
 test('restart wipes the v7 save and stops the autosave from writing it back', () => {

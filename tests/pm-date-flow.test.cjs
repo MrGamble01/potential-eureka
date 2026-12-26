@@ -54,9 +54,25 @@ test('restart confirm, keyboard picks, and focus return stay wired', () => {
   assert.match(js, /if \(el\.line\) el\.line\.focus\(\);/);
   assert.match(js, /if \(el\.name\) el\.name\.focus\(\);/);
   assert.match(js, /mode === 'confirm' && \(e\.key === '1' \|\| e\.key === '2'\)/);
+  assert.match(js, /if \(e\.repeat && gameKey\)/);
+  assert.match(js, /function moveChoice\(delta\)/);
+  assert.match(js, /if \(state\.phase === 'done'\) \{\s*hardRestart\(\);\s*return;/);
+  assert.match(js, /el\.meterFill\.classList\.toggle\('is-empty', !\(value > 0\)\);/);
+  assert.match(js, /if \(el\.line && mode === 'play'\) el\.line\.focus\(\);/);
   assert.match(css, /overflow-x: hidden;/);
   assert.match(css, /\.line:focus-visible/);
   assert.match(css, /\.choice:active \{\s*transform: scale\(0\.97\);/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /\.meter-num \{[\s\S]*font-variant-numeric: tabular-nums;/);
+  assert.match(css, /\.meter-fill\.is-empty \{\s*min-width: 0;/);
+});
+
+test('a zero-meter meeting save restores as a finished churn', () => {
+  const broken = Story.restore({ v: 1, phase: 'choice', meter: 0, sceneIndex: 0, lineIndex: 0 });
+  assert.equal(broken.phase, 'done');
+  assert.equal(broken.ending, 'churn');
+  assert.equal(broken.meter, 0);
+  const live = Story.restore({ v: 1, phase: 'choice', meter: 14, sceneIndex: 0, lineIndex: 0 });
+  assert.equal(live.phase, 'choice');
+  assert.equal(live.meter, 14);
 });

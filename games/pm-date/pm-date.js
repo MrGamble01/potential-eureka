@@ -66,7 +66,7 @@
       return;
     }
     if (state && state.phase === 'choice') {
-      el.lap.innerHTML = '<span><kbd>1</kbd>–<kbd>3</kbd> pick a line</span><span><kbd>Enter</kbd> picks the first</span><span><kbd>Esc</kbd> restart</span>';
+      el.lap.innerHTML = '<span><kbd>1</kbd>–<kbd>3</kbd> pick a line</span><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> picks the focused line</span><span><kbd>Esc</kbd> restart</span>';
       return;
     }
     if (state && state.phase === 'done') {
@@ -89,12 +89,14 @@
     }
     if (state.phase === 'choice') {
       el.hint.hidden = false;
-      el.hint.textContent = coarsePointer() ? 'Tap a line.' : 'Press 1, 2, or 3. Enter picks the first.';
+      el.hint.textContent = coarsePointer() ? 'Tap a line.' : 'Press 1, 2, or 3. Arrows move. Enter picks the focused line.';
       return;
     }
     if (state.phase === 'done') {
       el.hint.hidden = false;
-      el.hint.textContent = 'That meeting is over. Play again, or go back to the arcade.';
+      el.hint.textContent = coarsePointer()
+        ? 'That meeting is over. Tap Play again, or go back to the arcade.'
+        : 'That meeting is over. Enter or click plays again, or go back to the arcade.';
       return;
     }
     el.hint.hidden = false;
@@ -169,6 +171,7 @@
     el.stageLabel.textContent = stage.label;
     el.stageBlurb.textContent = stage.blurb;
     el.meterFill.style.width = value + '%';
+    el.meterFill.classList.toggle('is-empty', !(value > 0));
     if (el.meterNum) el.meterNum.textContent = String(value);
     if (lastMeter !== null && lastMeter !== value) {
       el.meter.classList.remove('is-tick');
@@ -277,12 +280,30 @@
     state = next;
     render();
     picking = false;
+    if (el.line && mode === 'play') el.line.focus();
+  }
+
+  function choiceButtons() {
+    return Array.prototype.slice.call(el.choices.querySelectorAll('button.choice, a.choice'));
+  }
+
+  function moveChoice(delta) {
+    var buttons = choiceButtons();
+    if (!buttons.length) return;
+    var i = buttons.indexOf(document.activeElement);
+    if (i < 0) i = delta > 0 ? -1 : 0;
+    var next = buttons[(i + delta + buttons.length) % buttons.length];
+    if (next) next.focus();
   }
 
   function onAdvance() {
     if (mode !== 'play' || !state) return;
+    if (state.phase === 'done') {
+      hardRestart();
+      return;
+    }
     if (finishReveal()) return;
-    if (state.phase === 'choice' || state.phase === 'done') return;
+    if (state.phase === 'choice') return;
     var next = Story.advance(state);
     if (next === state) return;
     state = next;
@@ -356,6 +377,13 @@
     var tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var gameKey = e.key === ' ' || e.code === 'Space' || e.key === 'Enter' || e.key === 'Escape'
+      || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+      || e.key === 'c' || e.key === 'C' || /^[1-3]$/.test(e.key);
+    if (e.repeat && gameKey) {
+      e.preventDefault();
+      return;
+    }
     if (mode === 'title') {
       if ((e.key === 'c' || e.key === 'C') && el.cont && !el.cont.hidden) {
         e.preventDefault();
@@ -375,10 +403,17 @@
       return;
     }
     var onControl = e.target && e.target.closest && e.target.closest('button, a');
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      if (mode === 'confirm' || (state && (state.phase === 'choice' || state.phase === 'done'))) {
+        e.preventDefault();
+        moveChoice((e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1);
+      }
+      return;
+    }
     if (e.key === ' ' || e.code === 'Space') {
       e.preventDefault();
       if (mode === 'confirm') return;
-      if (state && (state.phase === 'choice' || state.phase === 'done')) return;
+      if (state && state.phase === 'choice') return;
       onAdvance();
       return;
     }
@@ -386,6 +421,13 @@
       if (onControl || mode === 'confirm') return;
       if (state && state.phase === 'choice') {
         e.preventDefault();
+        var focused = document.activeElement;
+        var buttons = choiceButtons();
+        var idx = buttons.indexOf(focused);
+        if (idx >= 0) {
+          focused.click();
+          return;
+        }
         var first = Story.choices(state)[0];
         if (first) pick(first.id);
         return;

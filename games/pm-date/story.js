@@ -538,7 +538,14 @@
     if (sceneIndex < 0 || sceneIndex >= SCENES.length) return null;
     var ending = raw.ending || null;
     if (ending && ending !== 'churn' && ending !== 'lovers' && ending !== 'renewed') return null;
-    if ((raw.phase === 'ending' || raw.phase === 'done') && !ending) return null;
+    var phase = raw.phase;
+    var meterN = clamp(meter);
+    // A meeting cannot continue at zero. Treat a mid-scene save as churn.
+    if (meterN <= 0 && phase !== 'ending' && phase !== 'done') {
+      ending = 'churn';
+      phase = 'done';
+    }
+    if ((phase === 'ending' || phase === 'done') && !ending) return null;
     var flags = {};
     if (raw.flags && typeof raw.flags === 'object') {
       SCENES.forEach(function (scene) {
@@ -550,7 +557,7 @@
       sceneIndex: sceneIndex,
       flags: flags
     };
-    var pool = (raw.phase === 'ending' || raw.phase === 'done') ? ENDINGS[ending].lines : linesFor(draft);
+    var pool = (phase === 'ending' || phase === 'done') ? ENDINGS[ending].lines : linesFor(draft);
     var lineIndex = raw.lineIndex | 0;
     if (lineIndex < 0) lineIndex = 0;
     if (pool.length && lineIndex >= pool.length) lineIndex = pool.length - 1;
@@ -559,8 +566,8 @@
       playerName: cleanName(raw.playerName),
       sceneIndex: sceneIndex,
       lineIndex: lineIndex,
-      phase: raw.phase,
-      meter: clamp(meter),
+      phase: phase,
+      meter: meterN,
       flags: flags,
       ending: ending,
       echo: String(raw.echo || ''),

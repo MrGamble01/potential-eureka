@@ -148,6 +148,9 @@ button, input, a { font: inherit; }
   background: #e85d4c;
   transition: width 200ms ease-out, background 200ms ease-out, filter 180ms ease-out;
 }
+.meter-fill.is-empty {
+  min-width: 0;
+}
 
 .meter-ticks {
   position: absolute;

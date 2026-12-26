@@ -511,6 +511,42 @@ const TARGETS = [
       await page.waitForFunction(() => /Start over/i.test(document.getElementById('line-live').textContent || ''));
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !/Start over/i.test(document.getElementById('line').textContent || ''));
+      for (let i = 0; i < 40; i++) {
+        if (await page.locator('#choices .choice').count()) break;
+        await page.keyboard.press('Space');
+      }
+      if (!(await page.locator('#choices .choice').count())) throw new Error('Churn & Yearn never reached a choice');
+      await page.keyboard.press('ArrowDown');
+      const moved = await page.evaluate(() => (document.activeElement && document.activeElement.textContent) || '');
+      if (!/Own the outage/i.test(moved)) throw new Error('ArrowDown did not focus the first line (' + moved + ')');
+      await page.keyboard.press('ArrowDown');
+      const second = await page.evaluate(() => (document.activeElement && document.activeElement.textContent) || '');
+      if (!/Ask what a save looks like/i.test(second)) throw new Error('ArrowDown did not move to the second line (' + second + ')');
+      await page.keyboard.press('3');
+      await page.waitForFunction(() => /Legal can have you|auto-renew/i.test(document.getElementById('line-live').textContent || document.getElementById('line').textContent || ''));
+      for (let i = 0; i < 40; i++) {
+        if (await page.locator('#choices .choice').filter({ hasText: 'Play again' }).count()) break;
+        await page.keyboard.press('Space');
+      }
+      if (!(await page.locator('#choices .choice').filter({ hasText: 'Play again' }).count())) {
+        throw new Error('Churn & Yearn did not reach the ending');
+      }
+      const meter = await page.evaluate(() => {
+        const fill = document.getElementById('meter-fill');
+        return {
+          num: (document.getElementById('meter-num').textContent || '').trim(),
+          empty: fill.classList.contains('is-empty'),
+          width: fill.getBoundingClientRect().width,
+        };
+      });
+      if (meter.num !== '0' || !meter.empty || meter.width > 1) {
+        throw new Error('churn meter stayed painted: ' + JSON.stringify(meter));
+      }
+      await page.locator('#line').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#title-card:not([hidden]) #start');
+      const leftover = await page.evaluate(() => localStorage.getItem('pmdate-v1'));
+      if (leftover) throw new Error('Play again left a save behind');
     },
   },
   phoneTarget('Phone 390×844', { width: 390, height: 844 }),
@@ -581,6 +617,22 @@ async function assertTycoon(page, expectedTitle) {
   await page.waitForSelector('#help-modal.open');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('help-modal').classList.contains('open'));
+  if (expectedTitle === 'Startup Tycoon') {
+    await page.locator('#hire-btn').click();
+    await page.waitForFunction(() => {
+      const t = document.getElementById('emp-count');
+      return t && /^\s*1\s*\//.test(t.textContent || '');
+    });
+    const tip = page.locator('#tip-modal.open #tip-ok');
+    if (await tip.count()) await tip.click();
+    await page.locator('.fire-btn').first().click();
+    await page.waitForSelector('#fire-modal.open');
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'fire-cancel');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.getElementById('fire-modal').classList.contains('open'));
+    const kept = await page.locator('#emp-count').innerText();
+    if (!/^\s*1\s*\//.test(kept)) throw new Error(expectedTitle + ' Enter on Keep them fired the hire (' + kept + ')');
+  }
   if (expectedTitle === 'Beagle Sim') await assertBeagle(page);
   else {
     const yards = await page.locator('#bgl-yard').count();
@@ -1707,7 +1759,10 @@ async function assertFlagshipHud(page) {
     });
     await page.goto(BASE + '/tycoon/play.html', { waitUntil: 'load' });
     await page.locator('#welcome-start-btn').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-    await dismiss('#welcome-start-btn');
+    const welcome = page.locator('#welcome-start-btn');
+    if (await welcome.count() && await welcome.first().isVisible().catch(() => false)) {
+      await welcome.first().click({ timeout: 15000 });
+    }
     await page.waitForSelector('#elevator-btn');
     if (size.touch) {
       try {

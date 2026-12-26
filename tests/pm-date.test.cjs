@@ -138,4 +138,7 @@ test('a name is trimmed, capped, and survives a save', () => {
   assert.equal(Story.restore({ v: 1, phase: 'nope', meter: 10, sceneIndex: 0 }), null);
   assert.equal(Story.restore({ v: 1, phase: 'line', meter: 'twelve', sceneIndex: 0 }), null);
   assert.equal(Story.restore({ v: 1, phase: 'ending', meter: 10, sceneIndex: 0 }), null);
+  const zeroed = Story.restore({ v: 1, phase: 'line', meter: 0, sceneIndex: 1 });
+  assert.equal(zeroed.phase, 'done');
+  assert.equal(zeroed.ending, 'churn');
 });

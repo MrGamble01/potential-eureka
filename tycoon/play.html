@@ -2751,7 +2751,7 @@
     <div class="help-section">
       <div class="help-section-title">Interface</div>
       <div class="help-row"><span class="help-keys"><span class="help-key">☰</span></span><span class="help-desc">Sidebar on mobile (hires, rooms, upgrades)</span></div>
-      <div class="help-row"><span class="help-keys"><span class="help-key">Esc</span></span><span class="help-desc">Close any open modal</span></div>
+      <div class="help-row"><span class="help-keys"><span class="help-key">Esc</span></span><span class="help-desc">Close browsing dialogs. Board meetings and design-partner talks need a choice.</span></div>
       <div class="help-row"><span class="help-keys"><span class="help-key">?</span></span><span class="help-desc">Open this help screen</span></div>
     </div>
     <div class="help-section">
@@ -14686,8 +14686,13 @@ addEventListener('keydown', e => {
   const fireOpen = document.getElementById('fire-modal')?.classList.contains('open');
   if (fireOpen && (k === 'escape' || (k === 'enter' && !e.repeat))) {
     e.preventDefault();
-    if (k === 'enter') confirmFire();
-    else closeFireModal();
+    if (k === 'enter') {
+      // Keep them is focused on open. Enter must honor that button
+      // instead of always confirming the layoff.
+      const focused = document.activeElement;
+      if (focused && focused.id === 'fire-confirm') confirmFire();
+      else closeFireModal();
+    } else closeFireModal();
     return;
   }
   keys[k] = true;
@@ -15470,6 +15475,13 @@ function loop(now) {
   if (loopStopped) return;
   requestAnimationFrame(loop);
   if (window.EurekaFocus && EurekaFocus.held()) return;
+  const welcome = document.getElementById('welcome-modal');
+  if (welcome && welcome.classList.contains('open')) {
+    // Paint the office once behind the first-minute card, then yield
+    // the main thread so Let's go stays clickable on a slow tablet.
+    if (loop.welcomePainted) return;
+    loop.welcomePainted = true;
+  }
   try {
     frameBody(now);
     if (frameErrors) frameErrors--; // recovered — don't hold blips against it
@@ -16037,19 +16049,19 @@ const SAVE_SCHEMA = [
   {
     key: 'cash',
     write: p => { p.cash = state.cash; },
-    read:  p => { state.cash = p.cash || 0; },
+    read:  p => { state.cash = readMoney(p.cash); },
   },
   {
     key: 'allTimeCash',
     write: p => { p.allTimeCash = state.allTimeCash; },
-    read:  p => { state.allTimeCash = p.allTimeCash || 0; },
+    read:  p => { state.allTimeCash = readMoney(p.allTimeCash); },
   },
   {
     key: 'lifetimeCash',
     write: p => { p.lifetimeCash = state.lifetimeCash; },
     // Migration: old saves have no lifetimeCash — seed it from the
     // season total (best available lower bound).
-    read: p => { state.lifetimeCash = Number.isFinite(p.lifetimeCash) ? p.lifetimeCash : (p.allTimeCash || 0); },
+    read: p => { state.lifetimeCash = Number.isFinite(p.lifetimeCash) && p.lifetimeCash >= 0 ? p.lifetimeCash : readMoney(p.allTimeCash); },
   },
   {
     key: 'partnerChain', // TYC-62: mid-season design-partner choices
@@ -16250,7 +16262,8 @@ const SAVE_SCHEMA = [
       const qualities = Array.isArray(p.ideaWorkerQuality) ? p.ideaWorkerQuality : [];
       const shipped = Array.isArray(p.ideaWorkerShipped) ? p.ideaWorkerShipped : [];
       const morales = Array.isArray(p.ideaWorkerMorale) ? p.ideaWorkerMorale : [];
-      for (let i = 0; i < p.ideaWorkers; i++) {
+      const workerCount = saveCount(p.ideaWorkers, 64);
+      for (let i = 0; i < workerCount; i++) {
         const opts = { external: !!flags[i] };
         if (typeof names[i] === 'string' && names[i].trim()) opts.name = names[i].slice(0, 24);
         if (typeof pays[i] === 'number' && pays[i] > 0) opts.weeklyPay = Math.min(999, Math.round(pays[i]));
@@ -16268,7 +16281,7 @@ const SAVE_SCHEMA = [
   {
     key: 'eaCount',
     write: p => { p.eaCount = eas.length; },
-    read: p => { if (typeof p.eaCount === 'number') for (let i = 0; i < p.eaCount; i++) spawnExecutiveAssistant(); },
+    read: p => { const n = saveCount(p.eaCount, 16); for (let i = 0; i < n; i++) spawnExecutiveAssistant(); },
   },
   {
     key: 'bdrCount', // count + per-BDR external flags travel together
@@ -16277,15 +16290,16 @@ const SAVE_SCHEMA = [
       p.bdrExternals = bdrs.map(b => !!b.external);
     },
     read: p => {
-      if (typeof p.bdrCount !== 'number') return;
+      const bdrN = saveCount(p.bdrCount, 64);
+      if (!bdrN) return;
       const bflags = Array.isArray(p.bdrExternals) ? p.bdrExternals : [];
-      for (let i = 0; i < p.bdrCount; i++) spawnBDR({ external: !!bflags[i] });
+      for (let i = 0; i < bdrN; i++) spawnBDR({ external: !!bflags[i] });
     },
   },
   {
     key: 'aeCount',
     write: p => { p.aeCount = aes.length; },
-    read: p => { if (typeof p.aeCount === 'number') for (let i = 0; i < p.aeCount; i++) spawnAE(); },
+    read: p => { const n = saveCount(p.aeCount, 64); for (let i = 0; i < n; i++) spawnAE(); },
   },
   {
     key: 'vpCount', // count + tier travel together
@@ -16858,11 +16872,22 @@ function attachTechDebt() {
     console.warn('Tech debt meter failed to start', err);
   }
 }
+function readMoney(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || v < 0) return 0;
+  return v;
+}
+function saveCount(n, max) {
+  const v = Math.floor(Number(n));
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  return Math.min(max, v);
+}
 function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     const p = JSON.parse(raw);
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return;
     // Version gate. The on-disk shape hasn't changed since v7, and
     // every field's read() above already tolerates missing/legacy data
     // via its own guard + migration fallback (lifetimeCash,
@@ -16948,7 +16973,10 @@ initRival(false);   // TYC-3: name the rival (kept from the save when mid-season
 // Fresh-start players get $400 (enough to hire engineer #1 with
 // change toward #2, so the loop catches fire fast). Returning players
 // keep the existing +$100 welcome-back bonus.
-const _isFreshStart = state.allTimeCash === 0;
+// A broken purse is sanitized to 0. That must not look like a brand-new
+// office if the save already staffed desks.
+const _isFreshStart = state.allTimeCash === 0 && ideaWorkers.length === 0
+  && eas.length === 0 && bdrs.length === 0 && aes.length === 0 && vps.length === 0;
 const _bootGrant = _isFreshStart ? (VARIANT.freshCash != null ? VARIANT.freshCash : 400) : 100;
 if (_isFreshStart) {
   // The opening purse already clears the first cash marks. Skip those
