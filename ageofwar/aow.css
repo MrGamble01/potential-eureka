@@ -2365,3 +2365,86 @@
     letter-spacing: 0.3px;
   }
 }
+
+/* Anti-slop craft: locked counters, press feedback, 1px HUD cards,
+   quieter secondary orders, and a reduced-motion path. */
+.aow-resource-value, .aow-era-sub, .aow-wave-num, .aow-wave-sub,
+.aow-combo-x, .aow-side-hp, .aow-spawn-cost, .aow-action-cd,
+.aow-train-status, .aow-modal-prog, #aow-gold {
+  font-variant-numeric: tabular-nums;
+}
+.aow-topbar, .aow-stage, .aow-resource, .aow-era-pill, .aow-wave,
+.aow-spawn-btn, .aow-action, .aow-coach, .aow-modal-card {
+  border-width: 1px;
+}
+.aow-action, .aow-spawn-btn, .aow-tab, .aow-diff button, .aow-endless-btn,
+.aow-settings-btn, .aow-welcome-start, .aow-coach-x, .aow-modal-close,
+.aow-setting-action, .aow-setting-toggle, .aow-cta, .aow-turret-buy,
+.aow-turret-sell, .aow-train-slot {
+  transition: transform 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out, filter 180ms ease-out;
+}
+.aow-action:active:not(:disabled),
+.aow-spawn-btn:active:not(:disabled),
+.aow-tab:active,
+.aow-diff button:active,
+.aow-endless-btn:active,
+.aow-settings-btn:active,
+.aow-welcome-start:active,
+.aow-coach-x:active,
+.aow-modal-close:active,
+.aow-setting-action:active,
+.aow-setting-toggle:active,
+.aow-turret-buy:active,
+.aow-turret-sell:active,
+.aow-train-slot:not(.aow-train-empty):active {
+  transform: scale(0.97);
+}
+.aow-welcome-start {
+  background: #fcd34d;
+  color: #1a1208;
+  border-color: transparent;
+  font-weight: 800;
+}
+.aow-action-restart,
+.aow-action-ach {
+  background: transparent;
+  border-color: rgba(255,255,255,0.12);
+  color: var(--text-dim);
+}
+.aow-cta-hub, .aow-cta-ghost {
+  background: transparent;
+}
+@media (max-width: 720px) {
+  html.hud #spark-toast,
+  html.hud .spark-toast {
+    top: 140px;
+    left: auto;
+    right: 8px;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aow-combo, .aow-wave.aow-wave-boss, .aow-spawn-btn.aow-spawn-next,
+  .aow-era-fill, .aow-side-fill, .aow-action, .aow-spawn-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+  .aow-action:hover:not(:disabled),
+  .aow-spawn-btn:hover:not(:disabled),
+  .aow-combo[data-tier="1"],
+  .aow-combo[data-tier="2"],
+  .aow-combo[data-tier="3"] {
+    transform: none;
+  }
+  .aow-action:active:not(:disabled),
+  .aow-spawn-btn:active:not(:disabled),
+  .aow-tab:active,
+  .aow-diff button:active,
+  .aow-welcome-start:active,
+  .aow-coach-x:active,
+  .aow-turret-buy:active,
+  .aow-turret-sell:active,
+  .aow-train-slot:not(.aow-train-empty):active {
+    transform: none;
+  }
+}

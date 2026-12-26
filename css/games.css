@@ -1948,3 +1948,79 @@ body:has(#view-crateescape.view.active) #spark-toast {
     transform: none;
   }
 }
+
+/* Crate Escape craft: locked counters, Undo as the play CTA, quieter
+   level skips, press feedback, and a reduced-motion path. */
+#view-crateescape .game-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 6px 12px;
+  border: 1px solid rgba(213, 222, 234, 0.18);
+  border-radius: 12px;
+  background: rgba(8, 12, 18, 0.55);
+}
+@media (max-width: 700px) and (min-height: 640px) {
+  #view-crateescape .game-info {
+    gap: 6px 10px;
+    padding: 4px 8px;
+  }
+}
+#view-crateescape .game-info strong,
+#view-crateescape .game-info #crate-level,
+#view-crateescape .game-info #crate-moves-hud,
+#view-crateescape .game-info #crate-pads,
+#view-crateescape .game-info #crate-par,
+#view-crateescape .game-info #crate-solved {
+  font-variant-numeric: tabular-nums;
+}
+#view-crateescape .game-controls button {
+  transition: transform 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
+}
+#view-crateescape .game-controls button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#view-crateescape #crate-undo {
+  background: #f2c14e;
+  color: #1a1408;
+  border-color: #f2c14e;
+  font-weight: 800;
+}
+#view-crateescape #crate-undo:hover:not(:disabled) {
+  background: #f6d27a;
+  color: #1a1408;
+  border-color: #f6d27a;
+  box-shadow: none;
+}
+#view-crateescape #crate-undo:focus-visible {
+  outline: 2px solid #f6d27a;
+  outline-offset: 2px;
+}
+#view-crateescape #crate-prev,
+#view-crateescape #crate-next,
+#view-crateescape #crate-restart {
+  background: transparent;
+  border-color: rgba(213, 222, 234, 0.28);
+  color: #d5deea;
+}
+#view-crateescape #crate-overlay button {
+  transition: transform 180ms ease-out, filter 180ms ease-out;
+}
+#view-crateescape #crate-overlay button:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-crateescape .game-controls button,
+  #view-crateescape #crate-overlay button,
+  #view-crateescape .game-overlay {
+    transition: none !important;
+    animation: none !important;
+  }
+  #view-crateescape .game-controls button:active:not(:disabled),
+  #view-crateescape #crate-overlay button:active {
+    transform: none;
+  }
+}

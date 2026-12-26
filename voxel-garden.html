@@ -621,6 +621,58 @@ body:has(#pauseOv.open) #vox-tray{display:none!important}
 }
 #saveFlag[hidden]{display:none!important}
 body.photo #pauseOv,body.photo #coach,body.photo #saveFlag{display:none!important}
+
+/* Anti-slop craft: locked counters, press feedback, 1px HUD cards,
+   and a reduced-motion path. Identity and layout stay put. */
+#coins,#lvl,#xpTxt,#day,#qProg,#resumeDay,#resumeLv,
+#goodsHud,#dareTxt,#kilnTxt,#gullTxt,.alm-stat .v,.p-item .pr,.ach-prog-txt{
+  font-variant-numeric:tabular-nums;
+}
+.chip,#goodsHud,#quests,#vox-audio,#mateName,#mateDock button[data-order],
+#hotbar,.slot,.panel,.toast,#coach,#saveFlag,#helpOv .card,#pauseOv .card,
+#achOv .card,#almanacOv .card{
+  border-width:1px;
+}
+#back a,#back button,#camPad button,#hotbar .slot,#mateDock button[data-order],
+#mateName,#helpOv button,#pauseOv button,#achOv button,#almanacOv button,
+.help-ghost,.build-modes button,#buildBar button,.p-item,#darePanel button,
+#gullPanel button,#resumeNewIsle{
+  transition:transform 180ms ease-out,border-color 180ms ease-out,background 180ms ease-out,color 180ms ease-out,box-shadow 180ms ease-out;
+}
+#back a:active,#back button:active,#camPad button:active,#hotbar .slot:active,
+#mateDock button[data-order]:active,#mateName:active,#helpOv button:active,
+#pauseOv button:active,#achOv button:active,#almanacOv button:active,
+.help-ghost:active,.build-modes button:active,#buildBar button:active,
+.p-item:active,#darePanel button:active,#gullPanel button:active,#resumeNewIsle:active{
+  transform:scale(0.97);
+}
+html.hud-b[data-game="voxel"] #helpOv #helpClose,
+html.hud-b[data-game="voxel"] #pauseOv #pauseClose{
+  box-shadow:0 0 0 1px rgba(126,200,255,.35);
+}
+html.hud-b[data-game="voxel"] #hotbar .slot.sel{
+  box-shadow:0 0 0 1px #7ec8ff,0 8px 16px rgba(126,200,255,.22);
+}
+@media (max-width:640px){
+  /* Brine sat 8px into the crop-policy tray. Lift the dock clear of it. */
+  #mateDock{bottom:calc(228px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){
+  #coinChip,#coinChip.pulse,.slot,.slot.boop,#dareChip.ready,#gullChip.live,
+  .toast,#banner,#juiceFlash,.fxText,#hotbar .slot{
+    animation:none!important;transition:none!important;
+  }
+  #coinChip.pulse,.slot.sel,html.hud-b[data-game="voxel"] #hotbar .slot:hover{
+    transform:none;
+  }
+  #back a:active,#back button:active,#camPad button:active,#hotbar .slot:active,
+  #mateDock button[data-order]:active,#mateName:active,#helpOv button:active,
+  #pauseOv button:active,#achOv button:active,#almanacOv button:active,
+  .help-ghost:active,.build-modes button:active,#buildBar button:active,
+  .p-item:active,#darePanel button:active,#gullPanel button:active,#resumeNewIsle:active{
+    transform:none;
+  }
+}
 </style>
 </head>
 <body>
