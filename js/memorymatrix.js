@@ -299,8 +299,15 @@ const MemoryMatrixGame = (() => {
     paintNext();
   }
 
+  function paintCta() {
+    const startBtn = document.querySelector('#view-memorymatrix .game-controls button[data-key="R"]');
+    const idle = phase === 'idle' || phase === 'over';
+    if (startBtn) startBtn.classList.toggle('primary', idle);
+  }
+
   function paintNext() {
     const next = document.getElementById('mm-next');
+    paintCta();
     if (!next) return;
     if (phase === 'over') next.textContent = 'Click or R to try again';
     else if (phase === 'showing') next.textContent = 'Watch the pattern';

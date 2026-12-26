@@ -509,8 +509,17 @@ const VectorDefenseGame = (() => {
     paintNext();
   }
 
+  function paintCta() {
+    const restart = document.querySelector('#view-vectordefense .game-controls button[data-key="R"]');
+    const pauseBtn = document.getElementById('vd-pause-btn');
+    const idle = !running || over;
+    if (restart) restart.classList.toggle('primary', idle);
+    if (pauseBtn) pauseBtn.classList.toggle('primary', !!paused && !idle);
+  }
+
   function paintNext() {
     const next = document.getElementById('vd-next');
+    paintCta();
     if (!next) return;
     if (over) next.textContent = 'Click or Space to play again';
     else if (paused) next.textContent = 'Esc resumes';

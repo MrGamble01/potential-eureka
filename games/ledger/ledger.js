@@ -255,6 +255,7 @@ function paint(forceCrew) {
   const pause = $('pause');
   pause.textContent = state.paused ? 'Resume' : 'Pause';
   pause.setAttribute('aria-pressed', state.paused ? 'true' : 'false');
+  pause.classList.toggle('primary', !!state.paused);
   const lay = $('laylow');
   lay.textContent = state.lay > 0 ? 'Laying low' : 'Lay low';
   lay.disabled = state.lay > 0;

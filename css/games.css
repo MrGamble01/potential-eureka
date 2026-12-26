@@ -2296,3 +2296,269 @@ body:has(#view-stacker.view.active) .hub-footer {
     transform: none;
   }
 }
+
+/* Catalogue craft: Vector Defense, Memory Matrix, Game of Life, Inkflip.
+   Locked counters, one solid CTA per state, quieter secondary actions,
+   HUD cards that stay off the board, and a reduced-motion path. */
+body:has(#view-vectordefense.view.active) .hub-footer,
+body:has(#view-memorymatrix.view.active) .hub-footer,
+body:has(#view-life.view.active) .hub-footer,
+body:has(#view-inkflip.view.active) .hub-footer {
+  display: none !important;
+}
+
+#view-vectordefense .game-info,
+#view-memorymatrix .game-info,
+#view-life .game-info,
+#view-inkflip .game-info {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 5px 14px;
+  border: 1px solid rgba(213, 222, 234, 0.22);
+  border-radius: 12px;
+  background: rgba(8, 12, 18, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+#view-vectordefense .game-info strong,
+#view-memorymatrix .game-info strong,
+#view-life .game-info strong,
+#view-inkflip .game-info strong,
+#vd-cash, #vd-lives, #vd-wave, #vd-best,
+#mm-round, #mm-len, #mm-best,
+#life-gen, #life-pop,
+#inkflip-you, #inkflip-them, #inkflip-best {
+  font-variant-numeric: tabular-nums;
+}
+
+#view-vectordefense canvas.game-canvas,
+#view-memorymatrix canvas.game-canvas,
+#view-life canvas.game-canvas,
+#view-inkflip canvas.game-canvas {
+  border-color: rgba(213, 222, 234, 0.24);
+}
+
+#view-vectordefense .game-controls button,
+#view-memorymatrix .game-controls button,
+#view-life .game-controls button,
+#view-inkflip .game-controls button,
+#view-life .life-presets button,
+#view-vectordefense .game-back-btn,
+#view-memorymatrix .game-back-btn,
+#view-life .game-back-btn,
+#view-inkflip .game-back-btn,
+#view-vectordefense .game-controls select,
+#view-memorymatrix .game-info select,
+#view-life .game-controls select {
+  transition: transform 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+#view-vectordefense .game-controls button:not(.primary),
+#view-memorymatrix .game-controls button:not(.primary),
+#view-life .game-controls button:not(.primary):not(.danger),
+#view-inkflip .game-controls button:not(.primary),
+#view-life .life-presets button {
+  background: transparent;
+  border-color: rgba(213, 222, 234, 0.28);
+  color: #d5deea;
+  box-shadow: none;
+}
+#view-vectordefense .game-controls button:not(.primary):hover,
+#view-memorymatrix .game-controls button:not(.primary):hover,
+#view-life .game-controls button:not(.primary):not(.danger):hover,
+#view-inkflip .game-controls button:not(.primary):hover,
+#view-life .life-presets button:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(213, 222, 234, 0.5);
+  color: #f4efe4;
+  box-shadow: none;
+}
+
+#view-vectordefense .game-controls button.active:not(.primary) {
+  border-color: #22d3ee;
+  color: #7ee0ff;
+  background: rgba(34, 211, 238, 0.12);
+  box-shadow: none;
+}
+
+#view-life .game-controls button.danger {
+  background: transparent;
+  border-color: rgba(248, 81, 73, 0.45);
+  color: #f85149;
+  box-shadow: none;
+}
+#view-life .game-controls button.danger:hover {
+  background: rgba(248, 81, 73, 0.1);
+  border-color: rgba(248, 81, 73, 0.7);
+  color: #ff7b72;
+  box-shadow: none;
+}
+
+#view-vectordefense .game-controls button.primary {
+  background: #22d3ee;
+  border-color: #22d3ee;
+  color: #041418;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-vectordefense .game-controls button.primary:hover {
+  background: #67e8f9;
+  border-color: #67e8f9;
+  color: #041418;
+  box-shadow: none;
+}
+#view-memorymatrix .game-controls button.primary {
+  background: #6c63ff;
+  border-color: #8b83ff;
+  color: #f7f5ff;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-memorymatrix .game-controls button.primary:hover {
+  background: #7b73ff;
+  border-color: #a39cff;
+  color: #fff;
+  box-shadow: none;
+}
+#view-life .game-controls button.primary {
+  background: #3fb950;
+  border-color: #3fb950;
+  color: #07140a;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-life .game-controls button.primary:hover {
+  background: #56c768;
+  border-color: #56c768;
+  color: #07140a;
+  box-shadow: none;
+}
+#view-inkflip .game-controls button.primary {
+  background: #f2c14e;
+  border-color: #f2c14e;
+  color: #1a1408;
+  font-weight: 800;
+  box-shadow: none;
+}
+#view-inkflip .game-controls button.primary:hover {
+  background: #f6d06a;
+  border-color: #f6d06a;
+  color: #1a1408;
+  box-shadow: none;
+}
+
+#view-vectordefense .game-controls button:active,
+#view-memorymatrix .game-controls button:active,
+#view-life .game-controls button:active,
+#view-inkflip .game-controls button:active,
+#view-life .life-presets button:active,
+#view-vectordefense .game-back-btn:active,
+#view-memorymatrix .game-back-btn:active,
+#view-life .game-back-btn:active,
+#view-inkflip .game-back-btn:active {
+  transform: scale(0.97);
+}
+#view-vectordefense .game-controls button:focus-visible,
+#view-memorymatrix .game-controls button:focus-visible,
+#view-life .game-controls button:focus-visible,
+#view-inkflip .game-controls button:focus-visible,
+#view-life .life-presets button:focus-visible,
+#view-vectordefense .game-back-btn:focus-visible,
+#view-memorymatrix .game-back-btn:focus-visible,
+#view-life .game-back-btn:focus-visible,
+#view-inkflip .game-back-btn:focus-visible,
+#view-vectordefense .game-controls select:focus-visible,
+#view-memorymatrix .game-info select:focus-visible,
+#view-life .game-controls select:focus-visible {
+  outline: 2px solid #8b83ff;
+  outline-offset: 2px;
+}
+#view-vectordefense .game-controls button:focus-visible,
+#view-vectordefense .game-back-btn:focus-visible,
+#view-vectordefense .game-controls select:focus-visible {
+  outline-color: #67e8f9;
+}
+#view-life .game-controls button:focus-visible,
+#view-life .game-back-btn:focus-visible,
+#view-life .life-presets button:focus-visible,
+#view-life .game-controls select:focus-visible {
+  outline-color: #7dcea0;
+}
+#view-inkflip .game-controls button:focus-visible,
+#view-inkflip .game-back-btn:focus-visible {
+  outline-color: #f2c14e;
+}
+
+#view-vectordefense .game-overlay,
+#view-memorymatrix .game-overlay,
+#view-inkflip .game-overlay {
+  transition: opacity 180ms ease-out;
+}
+
+#view-vectordefense .companion-note,
+#mm-lark,
+#inkflip-next {
+  max-width: min(40rem, 100%);
+}
+
+@media (max-width: 700px) {
+  #view-vectordefense .game-subtitle,
+  #view-memorymatrix .game-subtitle,
+  #view-life .game-subtitle,
+  #view-inkflip .game-subtitle {
+    display: none;
+  }
+  #view-vectordefense .game-info,
+  #view-memorymatrix .game-info,
+  #view-life .game-info,
+  #view-inkflip .game-info {
+    gap: 4px 10px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1099px) and (min-height: 700px) {
+  #view-vectordefense .game-container,
+  #view-memorymatrix .game-container,
+  #view-life .game-container,
+  #view-inkflip .game-container {
+    max-width: min(100%, 920px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-vectordefense .game-controls button,
+  #view-memorymatrix .game-controls button,
+  #view-life .game-controls button,
+  #view-inkflip .game-controls button,
+  #view-life .life-presets button,
+  #view-vectordefense .game-back-btn,
+  #view-memorymatrix .game-back-btn,
+  #view-life .game-back-btn,
+  #view-inkflip .game-back-btn,
+  #view-vectordefense .game-controls select,
+  #view-memorymatrix .game-info select,
+  #view-life .game-controls select,
+  #view-vectordefense .game-overlay,
+  #view-memorymatrix .game-overlay,
+  #view-inkflip .game-overlay {
+    transition: none;
+  }
+  #view-vectordefense .game-controls button:active,
+  #view-memorymatrix .game-controls button:active,
+  #view-life .game-controls button:active,
+  #view-inkflip .game-controls button:active,
+  #view-life .life-presets button:active,
+  #view-vectordefense .game-back-btn:active,
+  #view-memorymatrix .game-back-btn:active,
+  #view-life .game-back-btn:active,
+  #view-inkflip .game-back-btn:active {
+    transform: none;
+  }
+}
