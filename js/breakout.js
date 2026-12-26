@@ -509,7 +509,16 @@ const BreakoutGame = (() => {
     paintNext();
   }
 
+  function paintCta() {
+    const restart = document.querySelector('#view-breakout .game-controls button[data-key="R"]');
+    const pauseBtn = document.getElementById('breakout-pause');
+    const idle = !running || gameOver;
+    if (restart) restart.classList.toggle('primary', idle);
+    if (pauseBtn) pauseBtn.classList.toggle('primary', !!paused && !idle);
+  }
+
   function paintNext() {
+    paintCta();
     const next = document.getElementById('breakout-next');
     if (!next) return;
     if (gameOver) next.textContent = 'Click or Space for a new run';

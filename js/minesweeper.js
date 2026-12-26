@@ -132,7 +132,8 @@ const MinesweeperGame = (() => {
     const btn = document.getElementById('mines-flag-btn');
     if (btn) {
       btn.textContent = flagMode ? '🚩 Flag mode: ON' : '🚩 Flag mode: OFF';
-      btn.classList.toggle('primary', flagMode);
+      btn.classList.toggle('active', flagMode);
+      btn.classList.remove('primary');
     }
   }
 
@@ -679,7 +680,8 @@ const MinesweeperGame = (() => {
 
   function syncControls() {
     document.querySelectorAll('.mines-diff-btn').forEach(btn => {
-      btn.classList.toggle('primary', btn.dataset.diff === diff);
+      btn.classList.toggle('active', btn.dataset.diff === diff);
+      btn.classList.remove('primary');
     });
     updateHud();
   }

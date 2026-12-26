@@ -100,7 +100,7 @@ async function exhaustOver(page, ms) {
 // clear of it. The wait covers the 90-frame invulnerable blink, during which
 // the ship is drawn only every other few frames.
 async function newGame(page) {
-  await page.click('#view-asteroids .game-controls button.primary');
+  await page.click('#view-asteroids .game-controls button[data-key="R"]');
   await page.waitForTimeout(1700);
 }
 

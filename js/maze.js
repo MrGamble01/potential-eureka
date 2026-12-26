@@ -644,7 +644,10 @@ const MazeGame = (() => {
   setInterval(() => {
     if (!playing || !viewActive()) return;
     const el = document.getElementById('maze-time');
-    if (el) el.textContent = fmtTime(elapsed);
+    if (el) {
+      el.textContent = fmtTime(elapsed);
+      el.style.fontVariantNumeric = 'tabular-nums';
+    }
   }, 100);
 
   function cancelSolve() {

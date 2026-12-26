@@ -167,7 +167,13 @@ const WordFiveGame = (() => {
     if (/^[a-z]$/.test(key) && current.length < LEN) { current += key; paintCurrent(); Utils.sfx('move'); }
   }
 
+  function paintCta() {
+    const neu = document.getElementById('word5-new');
+    if (neu) neu.classList.toggle('primary', state === 'won' || state === 'lost');
+  }
+
   function paintNext() {
+    paintCta();
     const next = document.getElementById('word5-next');
     if (!next) return;
     if (state === 'won' || state === 'lost') next.textContent = 'Enter, N, or R deals a new word';
