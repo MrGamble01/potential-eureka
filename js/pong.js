@@ -44,6 +44,7 @@ const PongGame = (() => {
     best = Utils.highScore.load('pong-streak');
     resetMatch(false);
     updateInfo();
+    syncPause();
     paintNext();
 
     document.addEventListener('keydown', Utils.whenViewActive('view-pong', e => {
@@ -364,6 +365,7 @@ const PongGame = (() => {
               (twoPlayer ? '' : ` &nbsp;·&nbsp; Streak: ${streak} &nbsp;·&nbsp; Best: ${best}`)],
       hint: 'Click, Space, or tap to play again',
     });
+    syncPause();
     paintNext();
   }
 
@@ -377,6 +379,7 @@ const PongGame = (() => {
     updateInfo();
     const ov = document.getElementById('pong-overlay');
     if (ov) ov.style.display = 'none';
+    syncPause();
     paintNext();
     draw();
   }
@@ -485,9 +488,18 @@ const PongGame = (() => {
     }
   }
 
+  function paintCta() {
+    const restart = document.querySelector('#view-pong .game-controls button[data-key="R"]');
+    const pauseBtn = document.getElementById('pong-pause');
+    const idle = !running || matchOver;
+    if (restart) restart.classList.toggle('primary', idle);
+    if (pauseBtn) pauseBtn.classList.toggle('primary', !!paused);
+  }
+
   function syncPause() {
     const btn = document.getElementById('pong-pause');
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    paintCta();
   }
 
   function togglePause() {

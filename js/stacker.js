@@ -170,6 +170,7 @@ const StackerGame = (() => {
       lines: [`Height: ${floors} floor${floors === 1 ? '' : 's'} &nbsp;·&nbsp; Best: ${best}`],
       hint: 'Click, Space, or tap to build again',
     });
+    syncPause();
     paintNext();
   }
 
@@ -294,9 +295,18 @@ const StackerGame = (() => {
     else next.textContent = 'Click the tower to start';
   }
 
+  function paintCta() {
+    const restart = document.querySelector('#view-stacker .game-controls button[data-key="R"]');
+    const pauseBtn = document.getElementById('stacker-pause');
+    const idle = !running || over;
+    if (restart) restart.classList.toggle('primary', idle);
+    if (pauseBtn) pauseBtn.classList.toggle('primary', !!paused);
+  }
+
   function syncPause() {
     const btn = document.getElementById('stacker-pause');
     if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+    paintCta();
   }
 
   function togglePause() {
