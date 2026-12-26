@@ -21,6 +21,7 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--ink);
+  overflow-x: hidden;
 }
 
 body {
@@ -419,6 +420,12 @@ button, input, a { font: inherit; }
   font-size: 22px;
   line-height: 1.35;
   cursor: pointer;
+}
+
+.line:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .hint {
